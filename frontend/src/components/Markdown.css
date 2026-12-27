@@ -149,6 +149,12 @@
     padding-inline: var(--space-8);
   }
 
+  /* Long words don't wrap, so three columns need smaller text and padding to fit. */
+  .markdown table:has(th:nth-child(3)) :is(th, td) {
+    padding-inline-end: var(--space-4);
+    font-size: var(--text-caption);
+  }
+
   /* A table of data has many narrow columns. Smaller text and padding let five of them fit. */
   .markdown table:has(th:nth-child(4)) :is(th, td) {
     padding-inline: var(--space-4) calc(var(--space-4) / 2);
