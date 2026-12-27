@@ -1,6 +1,7 @@
 # Scenarios: order, difficulty and sources
 
-Seven scenarios are built (2026-12-26). They unlock in file order, from easy to hard, and each earns up to 100 XP.
+Nine scenarios are built (2026-12-27), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
 |---|---|---|---|---|
@@ -11,6 +12,10 @@ Seven scenarios are built (2026-12-26). They unlock in file order, from easy to 
 | `005-someone-elses-balance` | `backend-005` | A CDN hands one customer's balance to another | Statelessness | Intermediate |
 | `006-missing-qr-codes` | `backend-006` | A storage timeout is sent as `404`, and the CDN keeps repeating it | HTTP status codes | Advanced |
 | `007-spent-twice` | `backend-007` | Two withdrawals at the same moment spend one balance | Idempotency | Advanced |
+| `008-empty-list` | `backend-008` | A list of unpaid charges is empty because of `= NULL` | Reading the right rows | Beginner |
+| `009-limit-for-everyone` | `backend-009` | An `UPDATE` without `WHERE` changes the limit of every account | Changing data safely | Intermediate |
+
+Scenarios 001 to 007 belong to REST APIs, and 008 and 009 to Databases.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -43,6 +48,8 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 005 Someone else's balance | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
 | 006 The missing QR codes | 1 | 2 | 2 | 2 | 1 | 1 | 9 |
 | 007 One balance, spent twice | 2 | 2 | 1 | 1 | 1 | 1 | 8 |
+| 008 The empty list | 1 | 0 | 1 | 0 | 0 | 1 | 3 |
+| 009 The same limit for everyone | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 
 **How far to trust this:** research on problem difficulty supports looking at things like
 [breadth of knowledge, complexity and structure](https://doi.org/10.7771/1541-5015.1080). The scale, equal weights,
@@ -52,7 +59,7 @@ there is usage data, compare the labels with how often learners answer correctly
 ## What is real and what is invented
 
 Every company, person, log and line of code is fictional. Some stories follow a real incident. The pages below were
-opened and checked on 2026-12-26.
+opened and checked on 2026-12-26. For 008 and 009, one web search each was made on 2026-12-27.
 
 | Scenario | Real case | What it shares with the story |
 |---|---|---|
@@ -64,6 +71,8 @@ opened and checked on 2026-12-26.
 | 005 | [Railway, 2026](https://blog.railway.com/p/incident-report-march-30-2026-accidental-cdn-caching) and [Zulip, 2021](https://blog.zulip.com/2021/03/20/zulip-cloud-security-incident/) | A CDN served answers meant for one user to others. The causes were CDN settings, not a wrong header as in the story |
 | 006 | [Node.js website, 2023](https://nodejs.org/en/blog/announcements/node-js-march-17-incident) | An overloaded server sent `404` for files that existed, and the CDN kept those answers |
 | 007 | [Starbucks gift cards, 2015](https://sakurity.com/blog/2015/05/21/starbucks.html) | Two transfers at once spent the same balance. This is an outside researcher's account |
+| 008 | None found | No company's own report of a `NULL` comparison that hid records was found |
+| 009 | None found | Only personal accounts of an `UPDATE` without `WHERE` were found, no company's own report |
 
 Most of the wrong answers are invented too. Don't present them as what real teams believed.
 
@@ -72,5 +81,7 @@ Most of the wrong answers are invented too. Don't present them as what real team
 - Give each question one right answer and explain every choice, right or wrong.
 - A false lead must be believable, and the evidence shown must rule it out.
 - Don't let the right answer stand out. Vary its position, and don't make it the longest choice every time.
-- Put a scenario among others of the same difficulty. `RealContentTest` fails when a harder one comes before an easier one.
+- Number it so that the scenarios of its module go from easy to hard. `RealContentTest` fails when a harder one comes before
+  an easier one in the same module.
+- Don't insert it before a scenario that learners may have open already. It would lock that one again.
 - `AcceptanceTest` plays every scenario from its file, so it needs no change.

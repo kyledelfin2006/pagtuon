@@ -1,0 +1,131 @@
+{
+  "id": "backend-009",
+  "track": "backend",
+  "title": "The same limit for everyone",
+  "skill": "Can recover from a wrong change to live data",
+  "difficulty": "intermediate",
+  "lessonId": "changing-data-safely",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Tomas", "role": "Customer", "text": "I set my son's daily limit to 200 pesos. He just spent 4,000 in a game shop!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "31 calls since 15:05, all about limits. Every account I open says 20,000." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "We raised a limit today, but only for Aling Nena. Her account is number 7." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "One customer asked for this. One! How fast can you put it back?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Don't run anything yet. Read what the database answered at 15:02." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "15:02:10  script raise-limit.sql started\n15:02:10  BEGIN\n15:02:10  SELECT 1\n15:02:11  UPDATE 48210\n15:02:11  SELECT 1\n15:02:11  COMMIT\n15:02:11  script finished, 0 errors" },
+    { "type": "ticket", "content": "Ticket 212, Customer Support\nPlease raise the daily limit of account 7 from 5,000 to 20,000 pesos." },
+    { "type": "ticket", "content": "Notes from Operations\nLast backup: today, 03:00\nLimit history: 12 customers changed their own limit today, between 03:00 and 15:02. The history has the value that each one chose." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What happened at 15:02?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What does the number after UPDATE count?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The script changed the limit of 48,210 accounts", "correct": true, "feedback": "Right. The number counts the changed rows. It should have been 1." },
+        { "id": "b", "text": "The app shows Aling Nena's limit on every screen", "correct": false, "feedback": "Then the son's payment would have been refused. The limits really changed." },
+        { "id": "c", "text": "The script failed halfway", "correct": false, "feedback": "It finished without errors. The database did exactly what it was told." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This is the script. Which line changed everyone's limit?",
+      "lines": [
+        "BEGIN;",
+        "SELECT id, daily_limit FROM accounts WHERE id = 7;",
+        "UPDATE accounts SET daily_limit = 20000;",
+        "SELECT id, daily_limit FROM accounts WHERE id = 7;",
+        "COMMIT;"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. It has no WHERE. The check in line 4 looked fine, because it only looked at account 7.",
+        "incorrect": "This line changes no limits. Which one does, and for which accounts?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Two of these lines say which account they mean. What about the others?" }
+      ],
+      "next": "stop"
+    },
+    "stop": {
+      "type": "choice",
+      "question": "Customers are still spending. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Stop the damage without touching the data. We may still need it." },
+        { "from": "Kuya Migs", "text": "The log says COMMIT. Which of these is too late?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Run ROLLBACK", "correct": false, "feedback": "The script ended with COMMIT. There is no open transaction left to undo." },
+        { "id": "b", "text": "Restore last night's backup over the live database", "correct": false, "feedback": "The limits would be right, but every payment made since 03:00 would disappear." },
+        { "id": "c", "text": "Tell the team, and pause payments over 200 pesos in the app", "correct": true, "feedback": "Right. It is unpleasant for a short time, but it stops the damage and leaves the data as it is." }
+      ],
+      "next": "source"
+    },
+    "source": {
+      "type": "choice",
+      "question": "20,000 has replaced every old limit. Where do you get the right values?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The backup is from 03:00. Who changed something after that?" },
+        { "from": "Kuya Migs", "text": "You need two sources, and one account keeps its new limit." }
+      ],
+      "choices": [
+        { "id": "a", "text": "From the backup, for all accounts", "correct": false, "feedback": "Then 12 customers lose the limit they chose today, and Aling Nena loses her new one." },
+        { "id": "b", "text": "From the backup, and from the limit history for the 12 customers. Account 7 stays at 20,000", "correct": true, "feedback": "Right. Each account gets the value that it should have had at 15:02." },
+        { "id": "c", "text": "Set everyone to 5,000, the limit that Aling Nena had before", "correct": false, "feedback": "That is the same mistake again. Mang Tomas's son would get 5,000 instead of 200." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Put the repair in order.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "You can't compare with values that you don't have yet." },
+        { "from": "Kuya Migs", "text": "Look at the number while you can still undo it." },
+        { "from": "Kuya Migs", "text": "Backup, update, compare, commit, then payments." }
+      ],
+      "items": [
+        { "id": "commit", "text": "Commit if the number is right. If not, roll back" },
+        { "id": "update", "text": "Begin a transaction and put back the right limits" },
+        { "id": "resume", "text": "Allow payments over 200 pesos again" },
+        { "id": "backup", "text": "Restore the backup next to the live database" },
+        { "id": "compare", "text": "Compare the number of changed rows with the number you expected" }
+      ],
+      "correctOrder": ["backup", "update", "compare", "commit", "resume"],
+      "feedback": {
+        "correct": "Exactly. The live data stays in place, and you check the number before anything is final.",
+        "incorrect": "Not safe yet. Get the old values first, check before you commit, and let customers continue only at the end."
+      },
+      "next": "prevent"
+    },
+    "prevent": {
+      "type": "choice",
+      "question": "What would have stopped this script?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What was wrong in the log, a second before COMMIT?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Roll back unless exactly one row was changed", "correct": true, "feedback": "Right. The script had the number 48,210 before it committed. Nobody compared it with 1." },
+        { "id": "b", "text": "A constraint: CHECK (daily_limit <= 20000)", "correct": false, "feedback": "20,000 is allowed, so the constraint would accept all 48,210 changes. It stops impossible values, not wrong ones." },
+        { "id": "c", "text": "A reminder to everyone to be more careful", "correct": false, "feedback": "The author was careful: there is a transaction and a check. People still make mistakes, so let the script count." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The next day you raise the limit of account 70412. The database answers UPDATE 0, without an error. What does that mean?",
+      "choices": [
+        { "id": "a", "text": "It worked, because there was no error", "correct": false, "feedback": "Changing no rows isn't an error. The customer would still have the old limit." },
+        { "id": "b", "text": "The limit of the account is now 0", "correct": false, "feedback": "The number counts rows. It says nothing about the value." },
+        { "id": "c", "text": "No row matched, so nothing was changed. Check the account number", "correct": true, "feedback": "Correct. Always compare the number with what you expected, whether it is too high or too low." }
+      ],
+      "next": null
+    }
+  }
+}

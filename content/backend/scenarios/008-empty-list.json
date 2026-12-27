@@ -1,0 +1,107 @@
+{
+  "id": "backend-008",
+  "track": "backend",
+  "title": "The empty list",
+  "skill": "Can find records with missing values",
+  "difficulty": "beginner",
+  "lessonId": "reading-the-right-rows",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Ben", "role": "Store Owner", "text": "Two customers owe me money, but your list of unpaid charges is empty. Did you lose them?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "That list also sends the payment reminders. We haven't sent a single one since it went live on Monday." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "An empty list means that everyone has paid. Isn't that good news?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I looked up his store, Mabini Mart. I put what I found in the ticket." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "No rows and no error. Compare the ticket with the log before you believe the list." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "06:00:00  reminders: started\n06:00:01  reminders: query finished, 0 rows\n06:00:01  reminders: finished, 0 sent, 0 errors" },
+    { "type": "ticket", "content": "Ticket 207, Customer Support\nCharges of Mabini Mart:\nid 1   250 pesos   paid_at 2026-12-01 09:16\nid 3   980 pesos   paid_at NULL\nid 5    75 pesos   paid_at 2026-12-03 17:55\nid 8   140 pesos   paid_at NULL" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why is the list empty?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look for charges in the ticket that have no payment time." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Every customer has paid", "correct": false, "feedback": "Charges 3 and 8 have no payment time, so nobody has paid them." },
+        { "id": "b", "text": "The query failed", "correct": false, "feedback": "The log says that it finished, with 0 errors." },
+        { "id": "c", "text": "The query ran, but it doesn't match the unpaid charges", "correct": true, "feedback": "Right. The charges are there. The query asks for them in the wrong way." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Which line makes the query return nothing?",
+      "lines": [
+        "SELECT id, customer, amount",
+        "FROM charges",
+        "WHERE store = 'Mabini Mart'",
+        "  AND paid_at = NULL",
+        "ORDER BY created_at;"
+      ],
+      "correctLine": 4,
+      "feedback": {
+        "correct": "Yes. Comparing anything with NULL gives 'unknown', and WHERE keeps only what is true.",
+        "incorrect": "This line does its job. Look for the condition that can never be true."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "NULL means that there is no value. Can something be equal to that?" }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "What should that condition be?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "SQL has a test that is made for missing values." },
+        { "from": "Kuya Migs", "text": "It reads almost like English: the payment time is ..." }
+      ],
+      "choices": [
+        { "id": "a", "text": "paid_at <> NULL", "correct": false, "feedback": "This is unknown for every row too, so the list stays empty." },
+        { "id": "b", "text": "paid_at IS NULL", "correct": true, "feedback": "Right. It is true for exactly the charges without a payment time." },
+        { "id": "c", "text": "paid_at = ''", "correct": false, "feedback": "Empty text isn't a time. PostgreSQL refuses this with an error." }
+      ],
+      "next": "stores"
+    },
+    "stores": {
+      "type": "choice",
+      "question": "Rizal Bakery wants the same list. Which condition finds only the unpaid charges of both stores?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "AND is applied before OR. What does that do to the first store?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "store IN ('Mabini Mart', 'Rizal Bakery') AND paid_at IS NULL", "correct": true, "feedback": "Right. The store must be one of the two, and the charge must be unpaid." },
+        { "id": "b", "text": "store = 'Mabini Mart' OR store = 'Rizal Bakery' AND paid_at IS NULL", "correct": false, "feedback": "AND comes first. This also lists the paid charges of Mabini Mart, and those customers would get a reminder." },
+        { "id": "c", "text": "store = 'Mabini Mart' AND store = 'Rizal Bakery' AND paid_at IS NULL", "correct": false, "feedback": "No charge belongs to both stores, so this list is always empty." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "What do you write to Mang Ben?",
+      "choices": [
+        { "id": "a", "text": "The NULL comparison in our WHERE clause was wrong. It is fixed now.", "correct": false, "feedback": "True, but he can't do anything with it. He wants to know about his money." },
+        { "id": "b", "text": "Everything works again. Please check the list.", "correct": false, "feedback": "He still doesn't know whether his charges were lost." },
+        { "id": "c", "text": "Nothing was lost. Two charges are unpaid, 980 and 140 pesos, and our list left them out by mistake. It shows them now.", "correct": true, "feedback": "Clear. It answers his question, gives the amounts and admits the mistake." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Another report shows late charges with: due_at < now() AND paid_at > due_at. Which late charges does it miss?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What is paid_at when nobody has paid yet?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "None, it finds them all", "correct": false, "feedback": "Try it with a charge that has no payment time. The second condition is unknown." },
+        { "id": "b", "text": "The ones that were never paid", "correct": true, "feedback": "Correct. Their paid_at is NULL, so the comparison is unknown. Add: OR paid_at IS NULL, in parentheses." },
+        { "id": "c", "text": "The ones that were paid a day late", "correct": false, "feedback": "Those have a payment time after the due time, so both conditions are true." }
+      ],
+      "next": null
+    }
+  }
+}
