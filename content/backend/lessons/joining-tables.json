@@ -1,0 +1,37 @@
+{
+  "id": "joining-tables",
+  "module": "databases",
+  "title": "Joining tables",
+  "order": 2,
+  "body": "joining-tables.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "What does the foreign key store_id in charges tell you?",
+      "choices": ["The position of the charge in the table", "How many charges the store has", "Which row of stores the charge belongs to"],
+      "answer": 2,
+      "explanation": "A foreign key holds the primary key of a row in another table. Here it points to one store."
+    },
+    {
+      "id": "q2",
+      "question": "Which condition joins each charge to its own store?",
+      "choices": ["ON c.store_id = s.id", "ON c.id = s.id", "ON c.store_id = s.name"],
+      "answer": 0,
+      "explanation": "The foreign key must equal the primary key it points to. Comparing the two id columns pairs rows that have nothing to do with each other."
+    },
+    {
+      "id": "q3",
+      "question": "A charge has three refunds. You join charges to refunds. How often does the charge appear?",
+      "choices": ["Once", "Three times", "Four times"],
+      "answer": 1,
+      "explanation": "A join returns one row for every matching pair, so the charge is repeated for each refund."
+    },
+    {
+      "id": "q4",
+      "question": "You add up charge amounts after joining refunds. What can go wrong?",
+      "choices": ["The database refuses to add them", "The total is always 0", "Charges with several refunds are counted several times"],
+      "answer": 2,
+      "explanation": "SUM adds every row of the result, including the repeated ones. The total is too big, and there is no error."
+    }
+  ]
+}
