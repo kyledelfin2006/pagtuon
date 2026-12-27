@@ -174,7 +174,7 @@ export const lesson: Api.Lesson = {
   "id" : "first-lesson",
   "module" : "module-one",
   "title" : "First lesson",
-  "markdown" : "# First lesson\r\n",
+  "markdown" : "# First lesson\n",
   "quickCheck" : [ {
     "id" : "q1",
     "question" : "Pick B",

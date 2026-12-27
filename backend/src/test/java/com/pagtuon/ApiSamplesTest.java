@@ -87,7 +87,9 @@ class ApiSamplesTest extends IntegrationTest {
         JsonNode body = response.json();
         makeRepeatable(body);
         samples.append("\nexport const ").append(name).append(": Api.").append(type).append(" = ")
-                .append(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(body).replace("\r\n", "\n"))
+                .append(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(body).replace("\r\n", "\n")
+                        // Content files have Windows line endings in a Windows checkout.
+                        .replace("\\r\\n", "\\n"))
                 .append('\n');
     }
 
