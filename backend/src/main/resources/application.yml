@@ -11,6 +11,14 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:pagtuon}?logServerErrorDetail=false
     username: ${POSTGRES_USER:pagtuon}
     password: ${POSTGRES_PASSWORD:}
+    hikari:
+      # How long a request waits for a free connection, in milliseconds.
+      connection-timeout: 5000
+      data-source-properties:
+        # In seconds. Without them, a database that stops replying would hold a request for good. socketTimeout must
+        # stay above the transaction timeout below. It also ends any migration statement that takes longer.
+        connectTimeout: 5
+        socketTimeout: 15
   jpa:
     open-in-view: false
     hibernate:
@@ -59,3 +67,7 @@ pagtuon:
     failed-logins:
       max: 10
       window: 15m
+    # Per user. Far more than anyone reading the questions needs.
+    answers:
+      max: 30
+      window: 1m

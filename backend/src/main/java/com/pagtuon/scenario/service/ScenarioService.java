@@ -20,6 +20,7 @@ import com.pagtuon.scenario.repository.AttemptRepository;
 import com.pagtuon.scenario.repository.HintUsageRepository;
 import com.pagtuon.scenario.service.Grader.Grade;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -130,24 +131,37 @@ public class ScenarioService {
     }
 
     /**
-     * Reveals the next hint of the current step and records its cost.
+     * Reveals a hint of the current step and records its cost. Asking again for a hint that was already revealed
+     * returns it at no extra cost, so a request whose reply was lost can safely be repeated.
      *
      * @param userId     the signed-in user
      * @param scenarioId the scenario being played
      * @param stepId     must be the user's current step
+     * @param level      which hint, counted from 1: one already revealed, or the next one
      * @return the hint
-     * @throws ApiException 409 when the step has no hints left, or the step cannot be played now
+     * @throws ApiException 409 when there is no such hint, an earlier one comes first, or the step cannot be
+     *                      played now
      */
     @Transactional
-    public HintView revealHint(long userId, String scenarioId, String stepId) {
+    public HintView revealHint(long userId, String scenarioId, String stepId, int level) {
         Scenario scenario = catalog.scenario(scenarioId);
         // The same guards and lock as answering, so two requests cannot reveal the same hint.
         ScenarioProgress locked = lockCurrentStep(userId, scenario, stepId);
 
-        // Hints come in order, so the next level is one more than the number already revealed.
-        int level = 1 + countForStep(hints.findByUserIdAndScenarioIdOrderById(userId, scenario.id()), stepId);
         if (level > scenario.steps().get(stepId).hints().size()) {
             throw ApiException.conflict("NO_MORE_HINTS", "There are no more hints for this step.");
+        }
+        List<HintUsage> used = hints.findByUserIdAndScenarioIdOrderById(userId, scenario.id());
+        // Already revealed: the same hint again, without a second charge.
+        Optional<HintUsage> repeated = used.stream()
+                .filter(usage -> usage.stepId().equals(stepId) && usage.hintLevel() == level)
+                .findFirst();
+        if (repeated.isPresent()) {
+            return ScenarioViewMapper.hint(scenario, repeated.get());
+        }
+        // Hints come in order, so the only new one allowed is the one after those already revealed.
+        if (level != countForStep(used, stepId) + 1) {
+            throw ApiException.conflict("HINT_MISMATCH", "Ask for the earlier hints first.");
         }
         // A replay earns no XP, so its hints cost nothing.
         int cost = locked.isCompleted() ? 0 : XpRules.hintCost(level);

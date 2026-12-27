@@ -79,7 +79,8 @@ public final class ScenarioViewMapper {
         if (hintsUsed >= step.hints().size()) {
             return null;
         }
-        return new NextHint(step.hints().get(hintsUsed).from(), replay ? 0 : XpRules.hintCost(hintsUsed + 1));
+        int level = hintsUsed + 1;
+        return new NextHint(level, step.hints().get(hintsUsed).from(), replay ? 0 : XpRules.hintCost(level));
     }
 
     /**

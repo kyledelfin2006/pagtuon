@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pagtuon.ApiClient;
 import com.pagtuon.ApiClient.Response;
 import com.pagtuon.IntegrationTest;
+import com.zaxxer.hikari.HikariDataSource;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.io.ByteArrayInputStream;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -26,6 +30,9 @@ class AccountTest extends IntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    HikariDataSource pool;
 
     @Test
     void registerLogInAndLogOut() {
@@ -238,6 +245,29 @@ class AccountTest extends IntegrationTest {
                 .post("/api/auth/login", Map.of("email", email, "password", PASSWORD));
 
         assertThat(correct.status()).isEqualTo(429);
+    }
+
+    /** Takes every database connection, so the log in gives up after the pool's connection timeout. */
+    @Test
+    void aBusyDatabaseIsNotReportedAsAWrongPassword() throws SQLException {
+        String email = register(newClient(), newEmail());
+        ApiClient client = newClient().fetchCsrf();
+        List<Connection> taken = new ArrayList<>();
+        Response response;
+        try {
+            for (int i = 0; i < pool.getMaximumPoolSize(); i++) {
+                taken.add(pool.getConnection());
+            }
+            response = client.post("/api/auth/login", Map.of("email", email, "password", PASSWORD));
+        } finally {
+            for (Connection connection : taken) {
+                connection.close();
+            }
+        }
+
+        assertThat(response.status()).isEqualTo(500);
+        assertThat(response.code()).isEqualTo("INTERNAL_ERROR");
+        logIn(newClient(), email);
     }
 
     @Test

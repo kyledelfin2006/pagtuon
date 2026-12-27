@@ -19,7 +19,11 @@ import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 
 /** The "Done when" list of the build spec, played over HTTP with the real content. */
-@TestPropertySource(properties = "pagtuon.content.path=../content")
+@TestPropertySource(properties = {
+        "pagtuon.content.path=../content",
+        // One learner plays every scenario within seconds here.
+        "pagtuon.rate-limit.answers.max=1000"
+})
 class AcceptanceTest extends IntegrationTest {
 
     @Autowired
@@ -35,9 +39,11 @@ class AcceptanceTest extends IntegrationTest {
         assertThat(learner.post("/api/lessons/http-status-codes/quiz",
                 Map.of("answers", Map.of("q1", 1, "q2", 2, "q3", 0))).json().get("passed").asBoolean()).isTrue();
         assertThat(answer(learner, "spot", "line", 4).json().get("correct").asBoolean()).isTrue();
-        for (int cost : List.of(10, 15, 25)) {
-            JsonNode hint = learner.post("/api/scenarios/backend-001/hints", Map.of("stepId", "fix")).json();
-            assertThat(hint.get("cost").asInt()).isEqualTo(cost);
+        List<Integer> costs = List.of(10, 15, 25);
+        for (int level = 1; level <= 3; level++) {
+            JsonNode hint = learner.post("/api/scenarios/backend-001/hints",
+                    Map.of("stepId", "fix", "level", level)).json();
+            assertThat(hint.get("cost").asInt()).isEqualTo(costs.get(level - 1));
         }
         answer(learner, "fix", "choiceId", "b");
         answer(learner, "message", "choiceId", "c");

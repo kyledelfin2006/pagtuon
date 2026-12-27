@@ -22,7 +22,7 @@ public record StepView(
     public record Option(String id, String text) {
     }
 
-    /** Whom to message for the next hint and what it costs. Null when no hints are left. */
-    public record NextHint(String from, int cost) {
+    /** Which hint is next, counted from 1, whom to message for it and what it costs. Null when no hints are left. */
+    public record NextHint(int level, String from, int cost) {
     }
 }

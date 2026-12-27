@@ -27,7 +27,8 @@ export type Option = { id: string; text: string }
 type StepBase = {
   id: string
   question: string
-  nextHint: { from: string; cost: number } | null
+  /** Level counts from 1. Null when no hints are left. */
+  nextHint: { level: number; from: string; cost: number } | null
   suggestHint: boolean
 }
 export type ChoiceStep = StepBase & { type: 'choice'; choices: Option[] }

@@ -14,7 +14,7 @@ const pick: Step = {
     { id: 'a', text: 'The server' },
     { id: 'b', text: 'The status code' },
   ],
-  nextHint: { from: 'Kuya Migs', cost: 10 },
+  nextHint: { level: 1, from: 'Kuya Migs', cost: 10 },
   suggestHint: false,
 }
 
@@ -76,7 +76,7 @@ test('a wrong answer keeps the step open, and the second one suggests a hint', a
 
 test('asking for a hint opens a personal chat with the character', async () => {
   const hint = { stepId: 'pick', level: 1, from: 'Kuya Migs', text: 'Read the log', cost: 10 }
-  vi.spyOn(api, 'hint').mockResolvedValue(hint)
+  const ask = vi.spyOn(api, 'hint').mockResolvedValue(hint)
   await open()
   vi.mocked(api.scenario).mockResolvedValue({
     ...scenario,
@@ -87,6 +87,7 @@ test('asking for a hint opens a personal chat with the character', async () => {
   await userEvent.click(screen.getByRole('button', { name: /Ask Kuya Migs for a hint Costs 10 XP/ }))
 
   const chat = await screen.findByRole('log', { name: 'Messages in Kuya Migs' })
+  expect(ask).toHaveBeenCalledWith('s1', 'pick', 1)
   expect(within(chat).getByText('Read the log')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /for a hint/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Group chat' }))

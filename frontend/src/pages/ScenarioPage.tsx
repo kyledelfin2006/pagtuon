@@ -107,7 +107,7 @@ function ScenarioPlayer({ id }: { id: string }) {
 
   const askForHint = () =>
     run('hint', async () => {
-      const hint = await api.hint(id, step!.id)
+      const hint = await api.hint(id, step!.id, step!.nextHint!.level)
       await reload()
       setOpenChat(directId(hint.from))
       setChosenView('chat')
