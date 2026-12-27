@@ -307,7 +307,7 @@ Display names are 1 to 50 characters without control characters. They are stored
 |---|---|
 | **A01 Broken access control** | Deny by default. User id comes only from the session, and no endpoint accepts one. Locked scenarios are checked on every write. `/api/admin/**` is admin only. CSRF tokens on every POST; no CORS. The server makes no outbound requests from user input, so there is no SSRF path |
 | **A02 Security misconfiguration** | Security headers, including `Referrer-Policy` and `Permissions-Policy`. Actuator exposes health only and nginx does not proxy it. No stack traces in errors. The API and nginx run as non-root; Caddy keeps only the permission to open ports 80 and 443. The demo publishes its ports on `127.0.0.1` only; production publishes only Caddy |
-| **A03 Supply chain failures** | Dependabot; `npm ci` with a lockfile; Trivy scans dependencies and images in CI and fails on fixable high or critical findings. GitHub Actions are pinned to commit SHAs with read-only permissions |
+| **A03 Supply chain failures** | Dependabot; `npm ci` with a lockfile; Trivy scans dependencies and images in CI and fails on fixable high or critical findings, or only critical ones in the PostgreSQL and Caddy images, which others build. GitHub Actions are pinned to commit SHAs with read-only permissions |
 | **A04 Cryptographic failures** | BCrypt at cost 12. Secrets only in `.env` or the environment. Secure cookies. In production Caddy provides HTTPS, renews the certificate and sends HSTS |
 | **A05 Injection** | Bound parameters for all SQL, never string building. Validated request records with length limits. Lesson file paths cannot leave the lessons folder. XSS as above |
 | **A06 Insecure design** | Answers are never in response types. Grading and XP are server only. Row lock and unique constraints prevent double awards |
@@ -372,7 +372,7 @@ Display names are 1 to 50 characters without control characters. They are stored
 
 The Java tests start PostgreSQL through Testcontainers, so Docker must be running.
 
-**CI** runs on every pull request: `content`, `backend`, `frontend`, `end-to-end` (builds the images, plays the scenario, scans both images) and `security` (dependencies, secrets, configuration).
+**CI** runs on every pull request: `content`, `backend`, `frontend`, `end-to-end` (builds the images, plays the scenario, scans all four images) and `security` (dependencies, secrets, configuration).
 
 ---
 

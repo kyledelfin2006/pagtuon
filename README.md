@@ -75,6 +75,7 @@ The everyday commands below now apply to production. There, `docker compose down
 | Start after changing code | `docker compose up -d --build` |
 | See what is running | `docker compose ps` |
 | Read the API logs | `docker compose logs api` |
+| Get security updates for every image | `docker compose pull --ignore-buildable`, then `docker compose build --pull`, then `docker compose up -d` |
 | Stop and keep the data | `docker compose down` |
 | Stop and **delete all accounts and progress** | `docker compose down -v` |
 

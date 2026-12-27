@@ -4,7 +4,7 @@
 #   content      the published lessons and scenarios are valid
 #   backend      the Java code builds and its tests pass
 #   frontend     the web app has no unsafe HTML, type-checks, builds and passes its tests
-#   end-to-end   the whole demo starts in Docker, works in a real browser, and its images have no known holes
+#   end-to-end   the whole demo starts in Docker, works in a real browser, and its images are scanned for known holes
 #   security     the repository has no vulnerable dependencies, committed secrets or unsafe configuration
 #
 # Actions are pinned to a commit (the version is in the comment after it), so a moved tag cannot change
@@ -166,6 +166,33 @@ jobs:
         with:
           image-ref: pagtuon-web
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+
+      # Read from the Compose file, so the scans below always check the versions that are really used.
+      - name: Find the database and Caddy images
+        id: images
+        run: |
+          docker compose config --format json |
+            jq -r '"db=\(.services.db.image)", "caddy=\(.services.caddy.image)"' >> "$GITHUB_OUTPUT"
+
+      # Others build these two, so we can only wait for a new version. That is why only CRITICAL stops a change here.
+      - name: Scan the Caddy image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.images.outputs.caddy }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+
+      # gosu is skipped: it only switches to another user when the container starts. The holes reported in it are in
+      # network code that it never runs.
+      - name: Scan the database image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.images.outputs.db }}
+          skip-files: usr/local/bin/gosu
+          severity: CRITICAL
           ignore-unfixed: true
           exit-code: 1
 
