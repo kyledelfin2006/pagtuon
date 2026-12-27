@@ -55,13 +55,14 @@ export const landingScenario = {
   clearMessage: 'Your balance is too low. Cash in and try again.',
 }
 
-/** Every scenario, in the order they are played. */
+/** Every scenario by difficulty. Within a module, this is the order they are played in. */
 export const scenarioGroups = [
   {
     difficulty: 'Beginner',
     scenarios: [
       { title: 'Something went wrong', skill: 'Can return useful API errors' },
       { title: 'The vanishing payees', skill: 'Can design URLs that are safe to open' },
+      { title: 'The empty list', skill: 'Can find records with missing values' },
     ],
   },
   {
@@ -70,6 +71,7 @@ export const scenarioGroups = [
       { title: 'Logged out again', skill: 'Can keep an API working across several servers' },
       { title: 'Charged twice', skill: 'Can make payments safe to retry' },
       { title: "Someone else's balance", skill: 'Can keep personal answers out of shared caches' },
+      { title: 'The same limit for everyone', skill: 'Can recover from a wrong change to live data' },
     ],
   },
   {

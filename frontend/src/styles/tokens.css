@@ -42,6 +42,7 @@
   --text-card: 1.25rem;
   --text-body: 1rem;
   --text-caption: 0.875rem;
+  --text-small: 0.8125rem;
   /* The lesson page, where the text is read for a long time. */
   --text-reading: 1.125rem;
   --text-reading-title: 2.75rem;

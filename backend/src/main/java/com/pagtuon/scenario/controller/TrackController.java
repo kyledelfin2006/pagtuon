@@ -22,13 +22,13 @@ class TrackController {
         this.progress = progress;
     }
 
-    /** {@code GET /api/tracks/backend}: every scenario in unlock order, marked locked, open or done. */
+    /** {@code GET /api/tracks/backend}: every scenario in file order, marked locked, open or done. */
     @GetMapping("/api/tracks/backend")
     TrackView backend(@AuthenticationPrincipal CurrentUser user) {
         Set<String> completed = progress.completedScenarioIds(user.id());
         return new TrackView(catalog.scenarios().stream()
-                .map(scenario -> new ScenarioSummary(scenario.id(), scenario.title(), scenario.skill(),
-                        scenario.difficulty(), scenario.xp(), progress.status(scenario, completed),
+                .map(scenario -> new ScenarioSummary(scenario.id(), scenario.title(), catalog.moduleOf(scenario),
+                        scenario.skill(), scenario.difficulty(), scenario.xp(), progress.status(scenario, completed),
                         scenario.messages().getFirst()))
                 .toList());
     }

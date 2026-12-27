@@ -8,7 +8,7 @@ import type {
   Progress,
   QuizResult,
   Scenario,
-  ScenarioSummary,
+  Track,
   User,
 } from './types'
 
@@ -22,6 +22,9 @@ export class ApiError extends Error {
     this.code = code
   }
 }
+
+/** Longer than the server lets any request wait for the database, so that its own error arrives first. */
+const TIMEOUT_MS = 25_000
 
 let csrf: { headerName: string; token: string } | null = null
 let onSignedOut: () => void = () => {}
@@ -39,19 +42,27 @@ async function send<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
     headers['Content-Type'] = 'application/json'
   }
 
+  const signal = AbortSignal.timeout(TIMEOUT_MS)
+  // The time can also run out while the body arrives, so both places that wait use this.
+  const timedOut = () =>
+    new ApiError(0, 'TIMEOUT', 'Pagtuon is taking too long to answer. Check your connection and try again.')
+
   let response: Response
   try {
     response = await fetch('/api' + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     })
   } catch {
+    if (signal.aborted) throw timedOut()
     throw new ApiError(0, 'OFFLINE', 'Pagtuon cannot be reached. Check your connection and try again.')
   }
 
   if (response.status === 204) return undefined as T
   const data = await response.json().catch(() => null)
+  if (data === null && signal.aborted) throw timedOut()
   if (response.ok && data !== null) return data as T
   throw new ApiError(
     response.status,
@@ -93,12 +104,13 @@ export const api = {
     csrf = null
   },
 
-  track: () => request<{ scenarios: ScenarioSummary[] }>('GET', '/tracks/backend'),
+  track: () => request<Track>('GET', '/tracks/backend'),
   scenario: (scenarioId: string) => request<Scenario>('GET', `/scenarios/${id(scenarioId)}`),
   answer: (scenarioId: string, stepId: string, answer: Answer) =>
     request<AnswerResult>('POST', `/scenarios/${id(scenarioId)}/answers`, { stepId, ...answer }),
-  hint: (scenarioId: string, stepId: string) =>
-    request<Hint>('POST', `/scenarios/${id(scenarioId)}/hints`, { stepId }),
+  /** The level makes this safe to repeat: the same hint is never charged twice. */
+  hint: (scenarioId: string, stepId: string, level: number) =>
+    request<Hint>('POST', `/scenarios/${id(scenarioId)}/hints`, { stepId, level }),
 
   lessons: () => request<LessonModule[]>('GET', '/lessons'),
   lesson: (lessonId: string) => request<Lesson>('GET', `/lessons/${id(lessonId)}`),

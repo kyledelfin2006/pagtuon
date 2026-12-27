@@ -9,7 +9,7 @@ const opening = { from: 'Aling Nena', role: 'Customer', text: 'Help', channel: '
 
 beforeEach(() => {
   vi.spyOn(api, 'track').mockResolvedValue({
-    scenarios: [{ id: 's2', title: 'Lost money', skill: 'Can find money', difficulty: 'beginner', xp: 100, status: 'open', opening }],
+    scenarios: [{ id: 's2', title: 'Lost money', module: 'rest-apis', skill: 'Can find money', difficulty: 'beginner', xp: 100, status: 'open', opening }],
   })
   vi.spyOn(api, 'progress').mockResolvedValue({
     totalXp: 90,

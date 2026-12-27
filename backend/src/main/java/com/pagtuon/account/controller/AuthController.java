@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import java.time.Duration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -124,6 +125,9 @@ class AuthController {
             // Loads the user and compares the password with the stored hash.
             return authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(login.email(), login.password()));
+        } catch (InternalAuthenticationServiceException e) {
+            // The check itself failed, for example because the database is busy. That says nothing about the password.
+            throw e;
         } catch (AuthenticationException e) {
             // Count it against the account and log it.
             attempts.recordFailure(login.email());

@@ -1,0 +1,37 @@
+{
+  "id": "changing-data-safely",
+  "module": "databases",
+  "title": "Changing data safely",
+  "order": 3,
+  "body": "changing-data-safely.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "What does UPDATE accounts SET status = 'active' change?",
+      "choices": ["Nothing, because WHERE is missing", "Every account", "Only the first account"],
+      "answer": 1,
+      "explanation": "Without WHERE, an UPDATE applies to every row. The database doesn't ask whether you meant it."
+    },
+    {
+      "id": "q2",
+      "question": "You want to change one account. The database answers UPDATE 4. What does that mean?",
+      "choices": ["Four rows were changed", "Account 4 was changed", "The change took 4 milliseconds"],
+      "answer": 0,
+      "explanation": "The number is a count of rows. You expected 1, so something is wrong."
+    },
+    {
+      "id": "q3",
+      "question": "You ran BEGIN, and then an UPDATE that changed too many rows. How do you undo it?",
+      "choices": ["COMMIT", "DELETE", "ROLLBACK"],
+      "answer": 2,
+      "explanation": "ROLLBACK drops every change since BEGIN. COMMIT would keep them, and then ROLLBACK can't help any more."
+    },
+    {
+      "id": "q4",
+      "question": "What is the job of CHECK (balance >= 0)?",
+      "choices": ["It changes a negative balance to 0", "It refuses any change that makes a balance negative", "It lists the accounts with a negative balance"],
+      "answer": 1,
+      "explanation": "A constraint is a rule in the database. A change that breaks it fails, whichever program sent it."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "reading-the-right-rows",
+  "module": "databases",
+  "title": "Reading the right rows",
+  "order": 1,
+  "body": "reading-the-right-rows.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "Which condition finds the charges that have no payment time?",
+      "choices": ["WHERE paid_at = NULL", "WHERE paid_at IS NULL", "WHERE paid_at = ''"],
+      "answer": 1,
+      "explanation": "NULL means that there is no value, so nothing equals it. IS NULL is the test made for it."
+    },
+    {
+      "id": "q2",
+      "question": "What identifies exactly one row of a table?",
+      "choices": ["The primary key", "The first column", "The row's position in the table"],
+      "answer": 0,
+      "explanation": "A primary key is unique and never NULL. Names and amounts can repeat, and rows have no fixed position."
+    },
+    {
+      "id": "q3",
+      "question": "A query has no ORDER BY. In which order do the rows come back?",
+      "choices": ["Oldest first", "By id", "In no promised order"],
+      "answer": 2,
+      "explanation": "The database may return them in any order. It can look sorted today and differ tomorrow."
+    },
+    {
+      "id": "q4",
+      "question": "Which query gives the 3 newest charges?",
+      "choices": [
+        "SELECT * FROM charges LIMIT 3",
+        "SELECT * FROM charges ORDER BY created_at DESC LIMIT 3",
+        "SELECT * FROM charges ORDER BY created_at LIMIT 3"
+      ],
+      "answer": 1,
+      "explanation": "DESC puts the newest first and LIMIT keeps 3. Without DESC you get the oldest, and without ORDER BY you get any 3."
+    }
+  ]
+}

@@ -37,7 +37,7 @@ class ScenarioTest extends IntegrationTest {
 
     @Test
     void aFullPlaythroughEarnsAHundredXpAndUnlocksTheNextScenario() {
-        assertThat(statuses(learner)).containsExactly("open", "locked");
+        assertThat(statuses(learner)).containsExactly("open", "locked", "open");
         assertThat(view().get("currentStep").get("id").asString()).isEqualTo("pick");
         assertStepNumber(1);
 
@@ -52,7 +52,7 @@ class ScenarioTest extends IntegrationTest {
                 "SECRET feedback sort wrong", null, "sort");
         assertResult(answer("sort", "order", SORTED), true, "SECRET feedback sort right", 100, null);
 
-        assertThat(statuses(learner)).containsExactly("done", "open");
+        assertThat(statuses(learner)).containsExactly("done", "open", "open");
         assertThat(jdbc.sql("SELECT skill FROM skills_earned WHERE user_id = ?").param(userId)
                 .query(String.class).list()).containsExactly("Skill one");
         assertThat(jdbc.sql("SELECT answer_json ->> 'choiceId' FROM attempts WHERE user_id = ? ORDER BY id LIMIT 1")
@@ -68,10 +68,10 @@ class ScenarioTest extends IntegrationTest {
 
     @Test
     void threeHintsOnOneStepLeaveFiftyXp() {
-        assertHint(hint("pick"), 1, "Ben", "SECRET hint pick 1", 10);
-        assertHint(hint("pick"), 2, "Ben", "SECRET hint pick 2", 15);
-        assertHint(hint("pick"), 3, "Ana", "SECRET hint pick 3", 25);
-        assertThat(hint("pick").code()).isEqualTo("NO_MORE_HINTS");
+        assertHint(hint("pick", 1), 1, "Ben", "SECRET hint pick 1", 10);
+        assertHint(hint("pick", 2), 2, "Ben", "SECRET hint pick 2", 15);
+        assertHint(hint("pick", 3), 3, "Ana", "SECRET hint pick 3", 25);
+        assertThat(hint("pick", 4).code()).isEqualTo("NO_MORE_HINTS");
         assertThat(view().get("currentStep").get("nextHint").isNull()).isTrue();
 
         assertThat(finishFrom("pick").json().get("xpEarned").asInt()).isEqualTo(50);
@@ -79,12 +79,12 @@ class ScenarioTest extends IntegrationTest {
 
     @Test
     void moreHintsNeverGoBelowFiftyXp() {
-        for (int i = 0; i < 3; i++) {
-            hint("pick");
+        for (int level = 1; level <= 3; level++) {
+            hint("pick", level);
         }
         answer("pick", "choiceId", "b");
         passLesson("first-lesson");
-        hint("spot");
+        hint("spot", 1);
 
         assertThat(finishFrom("spot").json().get("xpEarned").asInt()).isEqualTo(50);
     }
@@ -104,10 +104,10 @@ class ScenarioTest extends IntegrationTest {
 
     @Test
     void messagesHaveAChannelAndHintsStayInTheHistory() {
-        hint("pick");
+        hint("pick", 1);
         answer("pick", "choiceId", "b");
         passLesson("first-lesson");
-        hint("spot");
+        hint("spot", 1);
 
         JsonNode view = view();
 
@@ -124,7 +124,7 @@ class ScenarioTest extends IntegrationTest {
         assertThat(view.get("currentStep").isNull()).isTrue();
         assertThat(view.get("requiredLessonId").asString()).isEqualTo("first-lesson");
         assertError(answer("spot", "line", 2), 409, "LESSON_REQUIRED");
-        assertError(hint("spot"), 409, "LESSON_REQUIRED");
+        assertError(hint("spot", 1), 409, "LESSON_REQUIRED");
 
         passLesson("first-lesson");
         assertThat(view().get("currentStep").get("id").asString()).isEqualTo("spot");
@@ -138,7 +138,7 @@ class ScenarioTest extends IntegrationTest {
         JsonNode view = view();
         assertThat(view.get("status").asString()).isEqualTo("done");
         assertThat(view.get("currentStep").get("id").asString()).isEqualTo("pick");
-        assertHint(hint("pick"), 1, "Ben", "SECRET hint pick 1", 0);
+        assertHint(hint("pick", 1), 1, "Ben", "SECRET hint pick 1", 0);
         assertThat(finishFrom("pick").json().get("xpEarned").asInt()).isZero();
         assertThat(jdbc.sql("SELECT xp_earned FROM scenario_progress WHERE user_id = ?").param(userId)
                 .query(Integer.class).single()).isEqualTo(100);
@@ -167,12 +167,37 @@ class ScenarioTest extends IntegrationTest {
     }
 
     @Test
-    void askingForHintsAtTheSameTimeNeverChargesTwiceForOneHint() throws Exception {
-        List<Response> responses = atTheSameTime(8, () -> hint("pick"));
+    void askingForAHintManyTimesAtOnceRevealsAndChargesItOnce() throws Exception {
+        List<Response> responses = atTheSameTime(8, () -> hint("pick", 1));
 
-        assertThat(responses).extracting(Response::status).containsOnly(200, 409);
+        assertThat(responses).allSatisfy(response -> assertHint(response, 1, "Ben", "SECRET hint pick 1", 10));
         assertThat(jdbc.sql("SELECT cost FROM hint_usage WHERE user_id = ? ORDER BY id").param(userId)
-                .query(Integer.class).list()).containsExactly(10, 15, 25);
+                .query(Integer.class).list()).containsExactly(10);
+    }
+
+    @Test
+    void anEarlierHintCanBeAskedForAgainButNoneCanBeSkipped() {
+        assertError(hint("pick", 2), 409, "HINT_MISMATCH");
+        hint("pick", 1);
+        hint("pick", 2);
+
+        assertHint(hint("pick", 1), 1, "Ben", "SECRET hint pick 1", 10);
+        assertThat(view().get("currentStep").get("nextHint").get("level").asInt()).isEqualTo(3);
+        assertThat(finishFrom("pick").json().get("xpEarned").asInt()).isEqualTo(75);
+    }
+
+    @Test
+    void answersAreLimitedPerUser() {
+        for (int i = 0; i < 30; i++) {
+            assertThat(answer("pick", "choiceId", "a").status()).isEqualTo(200);
+        }
+
+        assertError(answer("pick", "choiceId", "a"), 429, "RATE_LIMITED");
+
+        assertThat(jdbc.sql("SELECT count(*) FROM attempts WHERE user_id = ?").param(userId)
+                .query(Integer.class).single()).isEqualTo(30);
+        assertThat(newLearner().post("/api/scenarios/first/answers", Map.of("stepId", "pick", "choiceId", "a"))
+                .status()).as("another user").isEqualTo(200);
     }
 
     @Test
@@ -180,7 +205,15 @@ class ScenarioTest extends IntegrationTest {
         assertError(learner.get("/api/scenarios/second"), 403, "SCENARIO_LOCKED");
         assertError(learner.post("/api/scenarios/second/answers", Map.of("stepId", "one", "choiceId", "a")),
                 403, "SCENARIO_LOCKED");
-        assertError(learner.post("/api/scenarios/second/hints", Map.of("stepId", "one")), 403, "SCENARIO_LOCKED");
+        assertError(learner.post("/api/scenarios/second/hints", Map.of("stepId", "one", "level", 1)),
+                403, "SCENARIO_LOCKED");
+    }
+
+    @Test
+    void theFirstScenarioOfEachModuleIsOpen() {
+        assertThat(learner.get("/api/tracks/backend").json().get("scenarios").findValuesAsString("module"))
+                .containsExactly("module-one", "module-one", "module-two");
+        assertThat(learner.get("/api/scenarios/third").status()).isEqualTo(200);
     }
 
     @Test
@@ -193,6 +226,8 @@ class ScenarioTest extends IntegrationTest {
         assertError(learner.post("/api/scenarios/first/answers", Map.of("choiceId", "a")), 400, "INVALID_REQUEST");
         assertError(learner.post("/api/scenarios/first/answers", "{\"stepId\":"), 400, "INVALID_REQUEST");
         assertError(answer("pick", "line", "one"), 400, "INVALID_REQUEST");
+        assertError(hint("pick", 0), 400, "INVALID_REQUEST");
+        assertError(learner.post("/api/scenarios/first/hints", Map.of("stepId", "pick")), 400, "INVALID_REQUEST");
 
         assertThat(jdbc.sql("SELECT count(*) FROM attempts WHERE user_id = ?").param(userId)
                 .query(Integer.class).single()).isZero();
@@ -203,14 +238,14 @@ class ScenarioTest extends IntegrationTest {
     @Test
     void usersDoNotAffectEachOther() {
         ApiClient other = newLearner();
-        hint("pick");
+        hint("pick", 1);
         answer("pick", "choiceId", "a");
         answer("pick", "choiceId", "a");
         finishFrom("pick");
 
         JsonNode theirs = other.get("/api/scenarios/first").json();
 
-        assertThat(statuses(other)).containsExactly("open", "locked");
+        assertThat(statuses(other)).containsExactly("open", "locked", "open");
         assertThat(theirs.get("status").asString()).isEqualTo("open");
         assertThat(theirs.get("revealedHints").isEmpty()).isTrue();
         assertThat(theirs.get("currentStep").get("suggestHint").asBoolean()).isFalse();
@@ -254,8 +289,8 @@ class ScenarioTest extends IntegrationTest {
         return learner.post("/api/scenarios/first/answers", Map.of("stepId", stepId, field, value));
     }
 
-    private Response hint(String stepId) {
-        return learner.post("/api/scenarios/first/hints", Map.of("stepId", stepId));
+    private Response hint(String stepId, int level) {
+        return learner.post("/api/scenarios/first/hints", Map.of("stepId", stepId, "level", level));
     }
 
     private void assertStepNumber(int number) {

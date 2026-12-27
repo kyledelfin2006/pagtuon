@@ -75,6 +75,7 @@ The everyday commands below now apply to production. There, `docker compose down
 | Start after changing code | `docker compose up -d --build` |
 | See what is running | `docker compose ps` |
 | Read the API logs | `docker compose logs api` |
+| Get security updates for every image | `docker compose pull --ignore-buildable`, then `docker compose build --pull`, then `docker compose up -d` |
 | Stop and keep the data | `docker compose down` |
 | Stop and **delete all accounts and progress** | `docker compose down -v` |
 
@@ -121,7 +122,8 @@ Registration is limited to 5 per hour for each address, so repeated browser test
 Lessons and scenarios are files in `content/backend`. They are checked when the API starts and in CI, and a mistake is
 reported with its file name.
 
-- Scenario files start with a number, such as `002-`, which sets the order they unlock in. Keep easy ones first.
+- Scenario files start with a number, such as `002-`, which sets the order they unlock in within their module.
+  The module is that of the scenario's lesson. Keep easy ones first.
 - Every scenario needs a `difficulty`: `beginner`, `intermediate` or `advanced`. [The scenario guide](docs/scenarios.md)
   shows how to choose one.
 - A message is part of the group chat unless it has `"channel": "direct"`.
@@ -131,7 +133,8 @@ reported with its file name.
 - Give every table column a heading. An empty one fails the accessibility check.
 
 The REST APIs module has a [roadmap and plan](docs/lessons/rest-apis.md) and a
-[source log](docs/lessons/rest-apis-sources.md).
+[source log](docs/lessons/rest-apis-sources.md). The Databases module has a
+[roadmap with its sources](docs/lessons/databases.md).
 
 ## Learn how it works
 

@@ -10,6 +10,7 @@ export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
 export type ScenarioSummary = {
   id: string
   title: string
+  module: string
   skill: string
   difficulty: Difficulty
   xp: number
@@ -17,6 +18,8 @@ export type ScenarioSummary = {
   /** The first message, which shows what the scenario is about. */
   opening: Message
 }
+
+export type Track = { scenarios: ScenarioSummary[] }
 
 export type Message = { from: string; role: string; text: string; channel: 'group' | 'direct' }
 export type Evidence = { type: 'log' | 'ticket' | 'code'; content: string }
@@ -26,7 +29,8 @@ export type Option = { id: string; text: string }
 type StepBase = {
   id: string
   question: string
-  nextHint: { from: string; cost: number } | null
+  /** Level counts from 1. Null when no hints are left. */
+  nextHint: { level: number; from: string; cost: number } | null
   suggestHint: boolean
 }
 export type ChoiceStep = StepBase & { type: 'choice'; choices: Option[] }

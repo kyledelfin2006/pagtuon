@@ -39,7 +39,7 @@ class LeakTest extends IntegrationTest {
     @Test
     void onlyTheRequestedHintIsSent() {
         ApiClient learner = newLearner();
-        learner.post("/api/scenarios/first/hints", Map.of("stepId", "pick"));
+        learner.post("/api/scenarios/first/hints", Map.of("stepId", "pick", "level", 1));
 
         assertThat(learner.get("/api/scenarios/first").body())
                 .contains("SECRET hint pick 1").doesNotContain("SECRET hint pick 2", "SECRET hint pick 3", "spot 1");

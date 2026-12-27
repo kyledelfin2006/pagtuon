@@ -45,7 +45,7 @@ class ContentLoaderTest {
     void readsEveryStepTypeAndKeepsScenariosInFileOrder() {
         ContentCatalog catalog = new ContentLoader().load(root);
 
-        assertThat(catalog.scenarios()).extracting(Scenario::id).containsExactly("first", "second");
+        assertThat(catalog.scenarios()).extracting(Scenario::id).containsExactly("first", "second", "third");
         Scenario first = catalog.scenario("first");
         assertThat(first.steps().get("pick")).isInstanceOf(ChoiceStep.class);
         assertThat(first.steps().get("spot")).isInstanceOf(SpotBugStep.class);
@@ -53,6 +53,7 @@ class ContentLoaderTest {
         assertThat(first.messages()).extracting(Message::channel).containsExactly(Channel.GROUP, Channel.DIRECT);
         assertThat(catalog.previousOf(first)).isEmpty();
         assertThat(catalog.previousOf(catalog.scenario("second"))).contains(first);
+        assertThat(catalog.previousOf(catalog.scenario("third"))).as("the first of another module").isEmpty();
     }
 
     static Stream<Arguments> brokenContent() {

@@ -1,5 +1,6 @@
 package com.pagtuon.scenario.controller;
 
+import com.pagtuon.account.security.AnswerLimiter;
 import com.pagtuon.account.security.CurrentUser;
 import com.pagtuon.scenario.dto.AnswerRequest;
 import com.pagtuon.scenario.dto.AnswerResult;
@@ -22,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ScenarioController {
 
     private final ScenarioService scenarios;
+    private final AnswerLimiter limiter;
 
-    ScenarioController(ScenarioService scenarios) {
+    ScenarioController(ScenarioService scenarios, AnswerLimiter limiter) {
         this.scenarios = scenarios;
+        this.limiter = limiter;
     }
 
     /** {@code GET /api/scenarios/{id}}: the scenario and the user's current step. */
@@ -39,15 +42,16 @@ class ScenarioController {
             @AuthenticationPrincipal CurrentUser user,
             @PathVariable String id,
             @Valid @RequestBody AnswerRequest request) {
+        limiter.requireAllowed(user.id());
         return scenarios.answer(user.id(), id, request);
     }
 
-    /** {@code POST /api/scenarios/{id}/hints}: reveals the next hint of the current step. */
+    /** {@code POST /api/scenarios/{id}/hints}: reveals a hint of the current step. */
     @PostMapping("/hints")
     HintView hint(
             @AuthenticationPrincipal CurrentUser user,
             @PathVariable String id,
             @Valid @RequestBody HintRequest request) {
-        return scenarios.revealHint(user.id(), id, request.stepId());
+        return scenarios.revealHint(user.id(), id, request.stepId(), request.level());
     }
 }

@@ -29,7 +29,9 @@ The five jobs run in parallel on separate Ubuntu machines. One failing does not 
 3. **Build and start the demo** and wait for every health check.
 4. **Run the browser tests** in `frontend/e2e`: playing scenario 001 with a keyboard, accessibility checks, the
    Content Security Policy, and small screens.
-5. **Scan the two images**, `pagtuon-api` and `pagtuon-web`.
+5. **Scan the images.** `pagtuon-api` and `pagtuon-web` fail on high and critical vulnerabilities that have a fix. The
+   PostgreSQL and Caddy images fail only on critical ones, because others build them and we can only wait for a new
+   version.
 6. **Show the container logs**, only if something failed.
 
 ## Running the checks on your computer
@@ -82,11 +84,14 @@ trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfi
 |---|---|
 | `content` | The test output names each broken file and what is wrong with it |
 | `backend` | The first failing test in the log |
+| `backend`, `ApiSamplesTest` | An API response changed. The comment on that class says how to update the samples |
+| `frontend`, type errors in `samples.ts` | `frontend/src/api/types.ts` does not match what the API sends |
 | `frontend`, unsafe HTML | The log lists the file and line. Render the text as React content instead |
 | `frontend`, install | `package.json` and `package-lock.json` disagree. Run `npm install` and commit both |
 | `end-to-end`, production settings | A change to `compose.yaml` or `compose.prod.yaml` published a port or made a fixed value configurable |
 | `end-to-end`, start or browser tests | The "Show the container logs" step |
-| Any Trivy scan | Upgrade the package or base image named in the report to the fixed version it lists |
+| Trivy, database or Caddy image | Run the job again once a fixed image is published, or change the version in `compose.yaml` |
+| Any other Trivy scan | Upgrade the package or base image named in the report to the fixed version it lists |
 
 A scan can start failing without any change of yours, when a new vulnerability is published.
 

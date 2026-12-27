@@ -26,8 +26,8 @@ beforeEach(async () => {
 test('posts send a CSRF token, which is fetched once', async () => {
   serverReplies(csrf('one'), { status: 200, body: {} }, { status: 200, body: {} })
 
-  await api.hint('s', 'a')
-  await api.hint('s', 'a')
+  await api.hint('s', 'a', 1)
+  await api.hint('s', 'a', 1)
 
   expect(calls.map((call) => call.token)).toEqual([undefined, 'one', 'one'])
 })
@@ -35,7 +35,7 @@ test('posts send a CSRF token, which is fetched once', async () => {
 test('an outdated token is replaced and the request sent once more', async () => {
   serverReplies(csrf('old'), failure(403, 'CSRF_INVALID'), csrf('new'), { status: 200, body: { level: 1 } })
 
-  await expect(api.hint('s', 'a')).resolves.toEqual({ level: 1 })
+  await expect(api.hint('s', 'a', 1)).resolves.toEqual({ level: 1 })
   expect(calls.at(-1)!.token).toBe('new')
 })
 
@@ -65,4 +65,31 @@ test('a broken gateway page becomes a readable error', async () => {
   vi.stubGlobal('fetch', async () => new Response('<html>502</html>', { status: 502 }))
 
   await expect(api.progress()).rejects.toMatchObject({ code: 'UNKNOWN', status: 502 })
+})
+
+test('a server that never answers becomes a readable error', async () => {
+  const clock = new AbortController()
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal)
+  vi.stubGlobal('fetch', (_path: string, { signal }: RequestInit) =>
+    new Promise((_resolve, reject) => signal!.addEventListener('abort', () => reject(signal!.reason))),
+  )
+
+  const progress = api.progress()
+  clock.abort()
+
+  await expect(progress).rejects.toMatchObject({ code: 'TIMEOUT' })
+})
+
+test('an answer that stops halfway becomes the same error', async () => {
+  const clock = new AbortController()
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal)
+  const body = new ReadableStream({
+    pull(stream) {
+      clock.abort()
+      stream.error(clock.signal.reason)
+    },
+  }, { highWaterMark: 0 })
+  vi.stubGlobal('fetch', async () => new Response(body, { status: 200 }))
+
+  await expect(api.progress()).rejects.toMatchObject({ code: 'TIMEOUT' })
 })

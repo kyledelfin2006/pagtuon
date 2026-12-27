@@ -12,6 +12,15 @@ updates:
     directories: [/backend, /frontend]
     schedule:
       interval: weekly
+  # The images that compose.yaml uses as they are: PostgreSQL and Caddy.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # A new major version cannot read the old one's data files, so that upgrade has to be planned.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

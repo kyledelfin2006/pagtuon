@@ -30,6 +30,10 @@ async function expectAccessible(page: Page) {
   expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([])
 }
 
+/** The REST APIs part of the lessons page. Other modules may have the same number of lessons. */
+const restApis = (page: Page) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name: 'REST APIs', exact: true }) })
+
 async function register(page: Page) {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Train for the job, not just the exam.' })).toBeVisible()
@@ -194,7 +198,7 @@ test('the scenario fits a phone in one column', async ({ page }) => {
 
   await press(page, 'link', 'Dashboard')
   await press(page, 'link', 'Lessons')
-  await expect(page.getByText('0 of 4 passed')).toBeVisible()
+  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
   await fits()
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
@@ -280,7 +284,7 @@ test('the dark theme is readable and remembered', async ({ page }, testInfo) => 
   await expect(page.getByRole('log').first()).toBeVisible()
   await check('scenario')
   await page.goto('/lessons')
-  await expect(page.getByText('0 of 4 passed')).toBeVisible()
+  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
   await check('lessons')
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()

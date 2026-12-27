@@ -51,7 +51,7 @@ scenario ──> progress ──> content
 | `scenario` | Playing a scenario: grading, hints, track list | `attempts`, `hint_usage` |
 | `common` | Errors, request size limit, security event log (an addition to the spec's tree) | none |
 
-Controllers in `scenario` and `progress` also use `account.security.CurrentUser` to learn who is calling. No arrow points backwards, so each package can be read after the ones it depends on.
+Controllers in `scenario` and `progress` also use `account.security.CurrentUser` to learn who is calling, and `ScenarioController` uses `AnswerLimiter` from the same package. No arrow points backwards, so each package can be read after the ones it depends on.
 
 Inside each feature, classes are grouped by layer:
 
@@ -64,7 +64,7 @@ Inside each feature, classes are grouped by layer:
 | `dto` | Request and response records | `account`, `progress`, `scenario`, `common` |
 | Others | `account.security`, `scenario.mapper`, `content.config`, `content.exception`, `common.exception`, `common.web`, `common.logging` | as named |
 
-Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are a convention that the compiler does not enforce.
+Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are not enforced by the compiler, so `PackageRulesTest` checks them.
 
 The code uses plain controller → service → repository layers, not hexagonal ports and adapters, because ports with a single implementation would add files without benefit.
 
@@ -145,7 +145,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 | `ContentProperties` | `path` | `pagtuon.content.path`, set by environment variable |
 | `ContentLoader` | `ContentCatalog load(Path root)` | Reads files with a strict `JsonMapper` (unknown fields and duplicate keys fail), then validates |
 | `ContentValidator` | `List<String> validate(...)` | Collects **every** problem with its file name, so an author fixes them in one pass |
-| `ContentCatalog` | `scenario(id)`, `scenarios()`, `previousOf(scenario)`, `lesson(id)`, `lessons()`, `markdown(lesson)` | Immutable lookup. Unknown id throws a 404 `ApiException` |
+| `ContentCatalog` | `scenario(id)`, `scenarios()`, `moduleOf(scenario)`, `previousOf(scenario)`, `lesson(id)`, `lessons()`, `markdown(lesson)` | Immutable lookup. Unknown id throws a 404 `ApiException` |
 | `ContentConfig` | `@Bean ContentCatalog` | Loads at startup; an `InvalidContentException` stops the application |
 
 **Validation rules**
@@ -156,7 +156,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 - At most three hints, each with `from` and `text`; evidence type is log, ticket or code; message channel, when given, is group or direct.
 - choice: unique ids, at least one correct, feedback on every choice. spot_bug: `correctLine` within `lines`. order_steps: `correctOrder` lists each item exactly once.
 
-**Scenario order** comes from the file name prefix (`001-`), since the schema has no order field.
+**Scenario order** comes from the file name prefix (`001-`), since the schema has no order field. A scenario's module is that of its lesson. Each module unlocks by itself, so `previousOf` looks only at scenarios of the same module.
 
 ### 3.3 `account`
 
@@ -169,8 +169,9 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 | `SecurityConfig` | `securityFilterChain`, `passwordEncoder`, `authenticationManager`, `sessionAuthenticationStrategy` | Deny by default; JSON 401 and 403 responses |
 | `RateLimitFilter` | `doFilterInternal` | Counts per IP; returns 429 `RATE_LIMITED` |
 | `LoginAttemptLimiter` | `requireAllowed(email)`, `recordFailure`, `reset` | Counts failed log ins per account |
+| `AnswerLimiter` | `requireAllowed(userId)` | Counts scenario answers per user, because each one is stored |
 | `DemoUsers` | `run` | With `DEMO_USERS=true`, creates the two demo accounts in the README at startup. Off by default |
-| `AttemptCounter` | `tryAcquire(key)`, `isExhausted(key)`, `reset(key)` | The fixed-window counter behind both, in a Caffeine cache |
+| `AttemptCounter` | `tryAcquire(key)`, `isExhausted(key)`, `reset(key)` | The fixed-window counter behind all three, in a Caffeine cache |
 
 **Roles:** `enum Role { USER, ADMIN }`, stored in `users.role`.
 
@@ -201,7 +202,7 @@ Details:
 - Passwords need at least 8 characters and at most 72 bytes, the BCrypt limit.
 - Wrong email and wrong password give the same 401.
 - Cookies are HttpOnly, Secure and SameSite=Lax. `SESSION_COOKIE_SECURE` defaults to true; Chrome and Firefox accept that on `http://localhost`, Safari does not.
-- Limits are properties: per IP, log in 10 per minute and registration 5 per hour; per account, 10 failed log ins in 15 minutes. Caddy overwrites `X-Forwarded-For` with the address the visitor connected from. nginx accepts it only from private addresses and publishes no port, so clients cannot forge an address. IPv6 is on in the Docker network; without it, visitors using IPv6 would share one address.
+- Limits are properties: per IP, log in 10 per minute and registration 5 per hour; per account, 10 failed log ins in 15 minutes; per user, 30 scenario answers per minute. Caddy overwrites `X-Forwarded-For` with the address the visitor connected from. nginx accepts it only from private addresses and publishes no port, so clients cannot forge an address. IPv6 is on in the Docker network; without it, visitors using IPv6 would share one address.
 - Sessions and counters live in memory: a restart signs everyone out, and this suits one API instance.
 
 ### 3.4 `progress`
@@ -232,10 +233,11 @@ Details:
 **Request and responses**
 - `AnswerRequest(stepId, choiceId, line, order)`: exactly the one field matching the step type must be set.
 - `AnswerResult(correct, feedback, xpEarned, nextStepId)`
+- `HintRequest(stepId, level)`: the level says which hint is meant, counted from 1.
 - `HintView(stepId, level, from, text, cost)`, shown as a personal message from `from`
 - Messages and evidence hold nothing secret, so the content records are sent as they are
 - `ScenarioView(id, title, skill, xp, status, messages, evidence, stepNumber, stepCount, currentStep, requiredLessonId, revealedHints)`
-- `StepView` holds id, type, question and choices (id and text), lines or items, plus `nextHint` (whom to message and the cost, never the text; null when none are left) and `suggestHint` (true after two wrong answers).
+- `StepView` holds id, type, question and choices (id and text), lines or items, plus `nextHint` (its level, whom to message and the cost, never the text; null when none are left) and `suggestHint` (true after two wrong answers).
 - `revealedHints` covers the whole scenario, in the order revealed.
 - order_steps items use a shuffle seeded by user, scenario and step, so they do not jump around on reload. They are sorted by id first, so that undoing the shuffle cannot reveal the order in the file. Authors should not use ids that give the order away.
 
@@ -259,7 +261,7 @@ ScenarioController.answer(currentUser, id, request)
 
 **Double submit of the last answer.** Both requests reach step 4 and one waits. The first awards XP and commits. The second then reads the updated row, no longer matches the current step and gets 409. The lock query must be the first read of that row in the transaction, otherwise Hibernate would return a stale cached copy.
 
-**Hints** use the same guards and lock, then insert the next level into `hint_usage`; its unique constraint is the backstop. No hint left gives 409 `NO_MORE_HINTS`.
+**Hints** use the same guards and lock, then insert the requested level into `hint_usage`; its unique constraint is the backstop. A level that was already revealed returns the same hint at no extra cost, so repeating a request whose reply was lost is safe. Skipping a level gives 409 `HINT_MISMATCH`, and a level the step does not have gives 409 `NO_MORE_HINTS`.
 
 ---
 
@@ -305,14 +307,14 @@ Display names are 1 to 50 characters without control characters. They are stored
 |---|---|
 | **A01 Broken access control** | Deny by default. User id comes only from the session, and no endpoint accepts one. Locked scenarios are checked on every write. `/api/admin/**` is admin only. CSRF tokens on every POST; no CORS. The server makes no outbound requests from user input, so there is no SSRF path |
 | **A02 Security misconfiguration** | Security headers, including `Referrer-Policy` and `Permissions-Policy`. Actuator exposes health only and nginx does not proxy it. No stack traces in errors. The API and nginx run as non-root; Caddy keeps only the permission to open ports 80 and 443. The demo publishes its ports on `127.0.0.1` only; production publishes only Caddy |
-| **A03 Supply chain failures** | Dependabot; `npm ci` with a lockfile; Trivy scans dependencies and images in CI and fails on fixable high or critical findings. GitHub Actions are pinned to commit SHAs with read-only permissions |
+| **A03 Supply chain failures** | Dependabot; `npm ci` with a lockfile; Trivy scans dependencies and images in CI and fails on fixable high or critical findings, or only critical ones in the PostgreSQL and Caddy images, which others build. GitHub Actions are pinned to commit SHAs with read-only permissions |
 | **A04 Cryptographic failures** | BCrypt at cost 12. Secrets only in `.env` or the environment. Secure cookies. In production Caddy provides HTTPS, renews the certificate and sends HSTS |
 | **A05 Injection** | Bound parameters for all SQL, never string building. Validated request records with length limits. Lesson file paths cannot leave the lessons folder. XSS as above |
 | **A06 Insecure design** | Answers are never in response types. Grading and XP are server only. Row lock and unique constraints prevent double awards |
 | **A07 Authentication failures** | Limits per IP and per account. Same message and similar timing for unknown email and wrong password. New session id at log in, session destroyed at log out, 2-hour idle timeout, and 15 minutes for visitors who have not logged in |
 | **A08 Integrity failures** | Strict JSON with a fixed list of step types and no open-ended deserialization. Content validated in CI and at startup. Flyway checksums detect edited migrations |
 | **A09 Logging and alerting failures** | `SecurityEventLogger` records log ins, failures, rate limits and refused access as structured JSON, which also blocks forged log lines. Passwords, tokens, session ids, emails and answers are never logged. Alerting waits for a host |
-| **A10 Exceptional conditions** | One error handler with generic 500s. Failures roll back the transaction and refuse access. Request bodies are capped at 64 KB and transactions at 10 seconds |
+| **A10 Exceptional conditions** | One error handler with generic 500s. Failures roll back the transaction and refuse access. Request bodies are capped at 64 KB and transactions at 10 seconds. A request waits at most 5 seconds for a database connection and 15 for a reply from the database, and the web app gives up after 25 |
 
 ### Accepted limits in the MVP
 
@@ -342,8 +344,8 @@ Display names are 1 to 50 characters without control characters. They are stored
 | Lesson passed earlier from the lesson list | It counts; the learner is not asked again |
 | Registering | Returns the user only, as the spec's table says; the web app then logs in |
 | Role values | `USER` and `ADMIN`. No admin screens or endpoints, since the spec leaves the admin editor out of the MVP |
-| Extra statuses | 429 for rate limits; 409 also for `EMAIL_TAKEN`, `LESSON_REQUIRED`, `NO_MORE_HINTS` |
-| Two quick hint requests | Reveal two hints, since the body has only `stepId`. The button is disabled while a request runs |
+| Extra statuses | 429 for rate limits; 409 also for `EMAIL_TAKEN`, `LESSON_REQUIRED`, `HINT_MISMATCH`, `NO_MORE_HINTS` |
+| Two quick hint requests | Reveal one hint, since both ask for the same `level`. The button is also disabled while a request runs |
 | How long a lesson may be | Each opens with "The essentials", which is enough for the quick check and the scenario. The rest goes deeper and is not graded |
 | Lessons in the REST APIs module | Four are built. [The roadmap](lessons/rest-apis.md) lists the others and records the decisions |
 
@@ -360,6 +362,9 @@ Display names are 1 to 50 characters without control characters. They are stored
 | `DemoUsersTest` | The accounts in the README can log in with the right role, and restarting does not duplicate them |
 | `ScenarioTest` | A full playthrough, XP, replays, simultaneous submits, two users kept apart |
 | `LessonTest` | Quick checks and retries |
+| `PackageRulesTest` | Packages depend on each other only as section 1 allows |
+| `MethodSecurityTest` | A refusal by `@PreAuthorize` would be a 403, not a 500 |
+| `ApiSamplesTest` | `frontend/src/api/samples.ts` holds what the API really sends, so the web app's type check compares it with `types.ts` |
 | `LeakTest` | No response holds answers, feedback or hints that were not earned |
 | `AcceptanceTest` | The spec's "Done when" list with the real content, and every scenario played to the end from its content file |
 | `frontend/src/**/*.test.*` | Keyboard use, chat grouping, harmless Markdown, error handling, returning to the right page after log in |
@@ -367,7 +372,7 @@ Display names are 1 to 50 characters without control characters. They are stored
 
 The Java tests start PostgreSQL through Testcontainers, so Docker must be running.
 
-**CI** runs on every pull request: `content`, `backend`, `frontend`, `end-to-end` (builds the images, plays the scenario, scans both images) and `security` (dependencies, secrets, configuration).
+**CI** runs on every pull request: `content`, `backend`, `frontend`, `end-to-end` (builds the images, plays the scenario, scans all four images) and `security` (dependencies, secrets, configuration).
 
 ---
 
@@ -375,7 +380,7 @@ The Java tests start PostgreSQL through Testcontainers, so Docker must be runnin
 
 React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 
-- `api/client.ts`: one `request()` that adds the CSRF header, parses `ApiError`, and redirects to log in on 401. `api/types.ts` mirrors the Java views.
+- `api/client.ts`: one `request()` that adds the CSRF header, gives up after 25 seconds, parses `ApiError`, and redirects to log in on 401. `api/types.ts` mirrors the Java views, and `api/samples.ts` proves it: real responses, written by a backend test, that must fit those types.
 - `pages/`: `LandingPage` (`/`, for visitors), `AccountPage` (log in and register), `HomePage` (`/scenarios`, the dashboard), `ScenarioPage`, `LessonsPage`, `LessonPage`, `ProgressPage`, `NotFoundPage`.
 - `components/`: `Layout`, `ChatPanel`, `EvidencePanel`, `StepForm`, `ChoiceInput`, `SpotBugInput`, `OrderStepsInput`, `LessonContent`, `QuickCheck`, `LevelBar`, `StepMeter`, `Markdown`, `HowItWorks`, `ChatMessage`, `PublicHeader`, `AppHeader`, and the shared parts in `ui/` (`Button`, `Card`, `Alert`, `Field`, `PasswordField`, `Badge`, `ProgressBar`, `LoadState`, `Tabs`, `BackLink`).
 - `styles/tokens.css` holds every colour, font, size and distance. `tokens.test.ts` refuses raw values in any other stylesheet. `styles/base.css` sets the defaults for plain elements, and each component has its own stylesheet next to it.

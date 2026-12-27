@@ -3,7 +3,6 @@ package com.pagtuon.content.service;
 import com.pagtuon.common.exception.ApiException;
 import com.pagtuon.content.domain.Lesson;
 import com.pagtuon.content.domain.Scenario;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +39,7 @@ public class ContentCatalog {
         return markdownByLesson.get(lesson.id());
     }
 
-    /** In the order they unlock. */
+    /** In the order of their files. Within a module, this is the order in which they unlock. */
     public List<Scenario> scenarios() {
         return List.copyOf(scenarios.values());
     }
@@ -50,11 +49,18 @@ public class ContentCatalog {
         return found(scenarios.get(id), "SCENARIO_NOT_FOUND", "This scenario does not exist.");
     }
 
-    /** The scenario that must be completed before this one opens. Empty for the first. */
+    /** A scenario belongs to the module of the lesson it requires. */
+    public String moduleOf(Scenario scenario) {
+        return lesson(scenario.lessonId()).module();
+    }
+
+    /** The scenario that must be completed before this one opens. Empty for the first of each module. */
     public Optional<Scenario> previousOf(Scenario scenario) {
-        List<Scenario> all = new ArrayList<>(scenarios.values());
-        int index = all.indexOf(scenario);
-        return index <= 0 ? Optional.empty() : Optional.of(all.get(index - 1));
+        List<Scenario> sameModule = scenarios.values().stream()
+                .filter(other -> moduleOf(other).equals(moduleOf(scenario)))
+                .toList();
+        int index = sameModule.indexOf(scenario);
+        return index <= 0 ? Optional.empty() : Optional.of(sameModule.get(index - 1));
     }
 
     private static <T> T found(T value, String code, String message) {
