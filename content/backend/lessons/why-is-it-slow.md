@@ -44,7 +44,7 @@ How do you know what a query does? Put `EXPLAIN` in front of it. The database an
 | In the plan | Meaning |
 |---|---|
 | `Seq Scan on payments` | [Reads the whole table][pg-explain] |
-| `Index Scan using payments_account_created` | Looks up the rows in that index |
+| `Index Scan using …` | Looks up the rows in the index named there |
 
 Look at the plan **first**. Without it you are guessing.
 
