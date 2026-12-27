@@ -1,0 +1,37 @@
+{
+  "id": "why-is-it-slow",
+  "module": "databases",
+  "title": "Why is it slow?",
+  "order": 4,
+  "body": "why-is-it-slow.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A plan says Seq Scan on payments. What does the database do?",
+      "choices": ["It reads the whole table", "It uses an index", "It sorts the payments by date"],
+      "answer": 0,
+      "explanation": "A sequential scan goes through every row and keeps the ones that match. The more rows, the more work."
+    },
+    {
+      "id": "q2",
+      "question": "What does an index on account_id let the database do?",
+      "choices": ["Keep fewer payments", "Go straight to the payments of one account", "Skip the WHERE condition"],
+      "answer": 1,
+      "explanation": "An index is sorted, like the one at the back of a book. The database looks up the account and finds where its rows are."
+    },
+    {
+      "id": "q3",
+      "question": "What does every extra index cost?",
+      "choices": ["Nothing, once it is built", "Every SELECT gets slower", "Every INSERT has more to do, and it takes up space"],
+      "answer": 2,
+      "explanation": "A new row must be added to each index too. That is why you don't put an index on every column."
+    },
+    {
+      "id": "q4",
+      "question": "A query is slow. What do you do first?",
+      "choices": ["Add an index on every column in it", "Look at its plan with EXPLAIN", "Buy a bigger server"],
+      "answer": 1,
+      "explanation": "The plan shows where the work is. Without it you are guessing, and a wrong index costs something but helps nobody."
+    }
+  ]
+}
