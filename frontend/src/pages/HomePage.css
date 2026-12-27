@@ -66,8 +66,12 @@
   color: var(--color-muted);
 }
 
+.module-scenarios {
+  margin-top: var(--space-24);
+}
+
 .scenario-list {
-  margin-top: var(--space-16);
+  margin-top: var(--space-12);
 }
 
 .scenario-list li {

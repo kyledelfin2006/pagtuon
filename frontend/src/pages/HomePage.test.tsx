@@ -6,9 +6,9 @@ import { api, ApiError } from '../api/client'
 import type { Difficulty, Scenario, ScenarioStatus, ScenarioSummary } from '../api/types'
 import { HomePage } from './HomePage'
 
-function scenario(id: string, title: string, status: ScenarioStatus, difficulty: Difficulty): ScenarioSummary {
+function scenario(id: string, title: string, status: ScenarioStatus, difficulty: Difficulty, module = 'rest-apis'): ScenarioSummary {
   const opening = { from: 'Aling Nena', role: 'Customer', text: `Help with ${title}`, channel: 'group' as const }
-  return { id, title, skill: `Can fix ${title}`, difficulty, xp: 100, status, opening }
+  return { id, title, module, skill: `Can fix ${title}`, difficulty, xp: 100, status, opening }
 }
 
 const details = (changes: Partial<Scenario>): Scenario => ({
@@ -54,8 +54,21 @@ test('offers the next scenario, and shows which are done or locked', async () =>
 
   const rows = within(screen.getByRole('list')).getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent('Bad errors, DoneBeginner')
-  expect(rows[1]).toHaveTextContent('Lost money, Up nextIntermediate')
+  expect(rows[1]).toHaveTextContent('Lost money, OpenIntermediate')
   expect(rows[2]).toHaveTextContent('Slow page, LockedAdvanced')
+})
+
+test('groups the scenarios by module, and every open one can be played', async () => {
+  vi.mocked(api.track).mockResolvedValue({
+    scenarios: [...scenarios, scenario('d1', 'Unpaid charges', 'open', 'beginner', 'databases')],
+  })
+  open()
+
+  const databases = await screen.findByRole('region', { name: 'Databases' })
+  expect(within(databases).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(databases).getByRole('link', { name: 'Play: Unpaid charges' })).toHaveAttribute('href', '/scenarios/d1')
+  expect(within(screen.getByRole('region', { name: 'REST APIs' })).getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getByRole('link', { name: 'Start: Lost money' })).toBeInTheDocument()
 })
 
 test('a scenario that was started shows how far it is', async () => {

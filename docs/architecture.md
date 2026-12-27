@@ -145,7 +145,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 | `ContentProperties` | `path` | `pagtuon.content.path`, set by environment variable |
 | `ContentLoader` | `ContentCatalog load(Path root)` | Reads files with a strict `JsonMapper` (unknown fields and duplicate keys fail), then validates |
 | `ContentValidator` | `List<String> validate(...)` | Collects **every** problem with its file name, so an author fixes them in one pass |
-| `ContentCatalog` | `scenario(id)`, `scenarios()`, `previousOf(scenario)`, `lesson(id)`, `lessons()`, `markdown(lesson)` | Immutable lookup. Unknown id throws a 404 `ApiException` |
+| `ContentCatalog` | `scenario(id)`, `scenarios()`, `moduleOf(scenario)`, `previousOf(scenario)`, `lesson(id)`, `lessons()`, `markdown(lesson)` | Immutable lookup. Unknown id throws a 404 `ApiException` |
 | `ContentConfig` | `@Bean ContentCatalog` | Loads at startup; an `InvalidContentException` stops the application |
 
 **Validation rules**
@@ -156,7 +156,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 - At most three hints, each with `from` and `text`; evidence type is log, ticket or code; message channel, when given, is group or direct.
 - choice: unique ids, at least one correct, feedback on every choice. spot_bug: `correctLine` within `lines`. order_steps: `correctOrder` lists each item exactly once.
 
-**Scenario order** comes from the file name prefix (`001-`), since the schema has no order field.
+**Scenario order** comes from the file name prefix (`001-`), since the schema has no order field. A scenario's module is that of its lesson. Each module unlocks by itself, so `previousOf` looks only at scenarios of the same module.
 
 ### 3.3 `account`
 

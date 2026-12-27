@@ -46,13 +46,13 @@ public class ProgressService {
         return progress.findCompleted(userId).stream().map(ScenarioProgress::scenarioId).collect(Collectors.toSet());
     }
 
-    /** Scenarios unlock in order: each one opens when the one before it is completed. */
+    /** The scenarios of a module unlock in order: each one opens when the one before it is completed. */
     public ScenarioStatus status(Scenario scenario, Set<String> completedIds) {
         // Already completed.
         if (completedIds.contains(scenario.id())) {
             return ScenarioStatus.DONE;
         }
-        // Open if the one before it is completed. The first has none before it, so it is always open.
+        // Open if the one before it is completed. The first of a module has none before it, so it is always open.
         boolean open = catalog.previousOf(scenario)
                 .map(previous -> completedIds.contains(previous.id()))
                 .orElse(true);

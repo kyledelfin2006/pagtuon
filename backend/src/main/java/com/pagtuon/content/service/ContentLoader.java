@@ -45,7 +45,7 @@ public class ContentLoader {
         Path lessonFolder = root.resolve(TRACK).resolve("lessons");
         // Parse the lessons, collecting problems instead of stopping at the first.
         Map<String, Lesson> lessons = readAll(lessonFolder, Lesson.class, problems);
-        // File names start with a number (001-), so sorting them gives the order in which scenarios unlock.
+        // File names start with a number (001-), so sorting them gives the order in which a module's scenarios unlock.
         Map<String, Scenario> scenarios = readAll(root.resolve(TRACK).resolve("scenarios"), Scenario.class, problems);
         // Check the rules only when every file parsed, so a broken file does not cause more errors.
         if (problems.isEmpty()) {

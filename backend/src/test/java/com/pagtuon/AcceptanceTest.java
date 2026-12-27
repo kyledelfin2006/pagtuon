@@ -56,7 +56,7 @@ class AcceptanceTest extends IntegrationTest {
 
     /** Plays the content files themselves, so a new scenario is covered without a change here. */
     @Test
-    void theScenariosUnlockInOrderAndCanAllBeFinished() {
+    void theScenariosUnlockInOrderWithinTheirModuleAndCanAllBeFinished() {
         ApiClient learner = newLearner();
 
         for (Scenario scenario : catalog.scenarios()) {

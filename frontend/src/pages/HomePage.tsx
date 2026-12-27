@@ -6,6 +6,7 @@ import type { Difficulty, Scenario, ScenarioStatus, ScenarioSummary } from '../a
 import { useLoad } from '../api/useLoad'
 import { ChatMessage } from '../components/ChatMessage'
 import { LevelBar } from '../components/LevelBar'
+import { moduleName } from '../components/moduleName'
 import { Badge } from '../components/ui/Badge'
 import { ButtonLink } from '../components/ui/Button'
 import { LoadState } from '../components/ui/LoadState'
@@ -21,7 +22,7 @@ const DIFFICULTY: Record<Difficulty, string> = {
 
 const STATUS: Record<ScenarioStatus, { icon: ReactNode; label: string }> = {
   done: { icon: <CircleCheck />, label: 'Done' },
-  open: { icon: <CirclePlay />, label: 'Up next' },
+  open: { icon: <CirclePlay />, label: 'Open' },
   locked: { icon: <Lock />, label: 'Locked' },
 }
 
@@ -99,6 +100,7 @@ function AllDone() {
 
 function AllScenarios({ scenarios }: { scenarios: ScenarioSummary[] }) {
   const done = scenarios.filter((scenario) => scenario.status === 'done').length
+  const modules = [...new Set(scenarios.map((scenario) => scenario.module))]
   return (
     <section aria-labelledby="all-title">
       <div className="all-top">
@@ -107,7 +109,20 @@ function AllScenarios({ scenarios }: { scenarios: ScenarioSummary[] }) {
           {done} of {scenarios.length} done
         </p>
       </div>
-      {scenarios.some((scenario) => scenario.status === 'locked') && <p>Finish a scenario to unlock the one after it.</p>}
+      {scenarios.some((scenario) => scenario.status === 'locked') && (
+        <p>Finish a scenario to unlock the one after it. You can start with any module.</p>
+      )}
+      {modules.map((module) => (
+        <ModuleScenarios key={module} module={module} scenarios={scenarios.filter((scenario) => scenario.module === module)} />
+      ))}
+    </section>
+  )
+}
+
+function ModuleScenarios({ module, scenarios }: { module: string; scenarios: ScenarioSummary[] }) {
+  return (
+    <section className="module-scenarios" aria-labelledby={`module-${module}`}>
+      <h3 id={`module-${module}`}>{moduleName(module)}</h3>
       <ol className="rows scenario-list">
         {scenarios.map(({ id, title, difficulty, status }) => (
           <li key={id} className={status}>
@@ -119,9 +134,10 @@ function AllScenarios({ scenarios }: { scenarios: ScenarioSummary[] }) {
               <span className="visually-hidden">, {STATUS[status].label}</span>
             </span>
             <Badge>{DIFFICULTY[difficulty]}</Badge>
-            {status === 'done' && (
+            {status !== 'locked' && (
               <Link to={`/scenarios/${id}`}>
-                Practise again<span className="visually-hidden">: {title}</span>
+                {status === 'done' ? 'Practise again' : 'Play'}
+                <span className="visually-hidden">: {title}</span>
               </Link>
             )}
           </li>

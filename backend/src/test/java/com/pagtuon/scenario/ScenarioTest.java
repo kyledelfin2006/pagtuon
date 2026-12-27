@@ -37,7 +37,7 @@ class ScenarioTest extends IntegrationTest {
 
     @Test
     void aFullPlaythroughEarnsAHundredXpAndUnlocksTheNextScenario() {
-        assertThat(statuses(learner)).containsExactly("open", "locked");
+        assertThat(statuses(learner)).containsExactly("open", "locked", "open");
         assertThat(view().get("currentStep").get("id").asString()).isEqualTo("pick");
         assertStepNumber(1);
 
@@ -52,7 +52,7 @@ class ScenarioTest extends IntegrationTest {
                 "SECRET feedback sort wrong", null, "sort");
         assertResult(answer("sort", "order", SORTED), true, "SECRET feedback sort right", 100, null);
 
-        assertThat(statuses(learner)).containsExactly("done", "open");
+        assertThat(statuses(learner)).containsExactly("done", "open", "open");
         assertThat(jdbc.sql("SELECT skill FROM skills_earned WHERE user_id = ?").param(userId)
                 .query(String.class).list()).containsExactly("Skill one");
         assertThat(jdbc.sql("SELECT answer_json ->> 'choiceId' FROM attempts WHERE user_id = ? ORDER BY id LIMIT 1")
@@ -184,6 +184,13 @@ class ScenarioTest extends IntegrationTest {
     }
 
     @Test
+    void theFirstScenarioOfEachModuleIsOpen() {
+        assertThat(learner.get("/api/tracks/backend").json().get("scenarios").findValuesAsString("module"))
+                .containsExactly("module-one", "module-one", "module-two");
+        assertThat(learner.get("/api/scenarios/third").status()).isEqualTo(200);
+    }
+
+    @Test
     void requestsThatMakeNoSenseAreRefusedWithoutCountingAsAttempts() {
         assertError(learner.get("/api/scenarios/nope"), 404, "SCENARIO_NOT_FOUND");
         assertError(answer("nope", "choiceId", "a"), 404, "STEP_NOT_FOUND");
@@ -210,7 +217,7 @@ class ScenarioTest extends IntegrationTest {
 
         JsonNode theirs = other.get("/api/scenarios/first").json();
 
-        assertThat(statuses(other)).containsExactly("open", "locked");
+        assertThat(statuses(other)).containsExactly("open", "locked", "open");
         assertThat(theirs.get("status").asString()).isEqualTo("open");
         assertThat(theirs.get("revealedHints").isEmpty()).isTrue();
         assertThat(theirs.get("currentStep").get("suggestHint").asBoolean()).isFalse();

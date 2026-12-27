@@ -10,6 +10,7 @@ export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
 export type ScenarioSummary = {
   id: string
   title: string
+  module: string
   skill: string
   difficulty: Difficulty
   xp: number
