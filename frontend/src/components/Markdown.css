@@ -152,7 +152,7 @@
   /* A table of data has many narrow columns. Smaller text and padding let five of them fit. */
   .markdown table:has(th:nth-child(4)) :is(th, td) {
     padding-inline: var(--space-4) calc(var(--space-4) / 2);
-    font-size: 0.8125rem;
+    font-size: var(--text-small);
   }
 
   .markdown table:has(th:nth-child(4)) code {
