@@ -8,7 +8,7 @@ import type {
   Progress,
   QuizResult,
   Scenario,
-  ScenarioSummary,
+  Track,
   User,
 } from './types'
 
@@ -104,7 +104,7 @@ export const api = {
     csrf = null
   },
 
-  track: () => request<{ scenarios: ScenarioSummary[] }>('GET', '/tracks/backend'),
+  track: () => request<Track>('GET', '/tracks/backend'),
   scenario: (scenarioId: string) => request<Scenario>('GET', `/scenarios/${id(scenarioId)}`),
   answer: (scenarioId: string, stepId: string, answer: Answer) =>
     request<AnswerResult>('POST', `/scenarios/${id(scenarioId)}/answers`, { stepId, ...answer }),

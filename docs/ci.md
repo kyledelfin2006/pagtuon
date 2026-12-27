@@ -82,6 +82,8 @@ trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfi
 |---|---|
 | `content` | The test output names each broken file and what is wrong with it |
 | `backend` | The first failing test in the log |
+| `backend`, `ApiSamplesTest` | An API response changed. The comment on that class says how to update the samples |
+| `frontend`, type errors in `samples.ts` | `frontend/src/api/types.ts` does not match what the API sends |
 | `frontend`, unsafe HTML | The log lists the file and line. Render the text as React content instead |
 | `frontend`, install | `package.json` and `package-lock.json` disagree. Run `npm install` and commit both |
 | `end-to-end`, production settings | A change to `compose.yaml` or `compose.prod.yaml` published a port or made a fixed value configurable |

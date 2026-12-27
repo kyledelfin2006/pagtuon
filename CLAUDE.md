@@ -32,7 +32,8 @@ Search for an existing version first. The usual ones:
 | Colours, sizes, distances | `frontend/src/styles/tokens.css`. A test refuses raw values elsewhere |
 
 Packages depend one way: `scenario → progress → content → common`, and `account → common`. The only extra arrows are
-controllers using `CurrentUser` and `AnswerLimiter` from `account.security`. The compiler does not check this, so check your imports.
+controllers using `CurrentUser` and `AnswerLimiter` from `account.security`. `PackageRulesTest` checks this. Change its rules
+only when the design changes, not to let an import through.
 
 Do not add an interface with one implementation, or a layer, setting or option that nothing uses yet.
 
@@ -51,8 +52,8 @@ Do not add an interface with one implementation, or a layer, setting or option t
   a user's rows filters by that id. If an endpoint ever takes the id of a row someone owns, look it up by id *and* user id,
   and answer 404 when it is not theirs.
 - Every scenario read or write goes through `requireUnlocked`.
-- Do not use `@PreAuthorize` yet: `ApiExceptionHandler` would turn its refusal into a 500. Restrict by path in
-  `SecurityConfig`, or teach the handler about it first, with a test.
+- Restrict by path in `SecurityConfig`. `@PreAuthorize` is **ignored without any warning** until `@EnableMethodSecurity` is
+  added there. Refusals from it already become a 403, as `MethodSecurityTest` shows.
 - Never return an entity or a content record that holds answers. Return a `View` record and extend `LeakTest`.
 - Every request record has `@Valid` at the controller and a `@Size` limit on each string, list and map.
 - A new endpoint that is public, slow, or adds a row on every call needs a limit. Say which one, or why none is needed.
@@ -81,7 +82,8 @@ Do not add an interface with one implementation, or a layer, setting or option t
 - Backend: extend `IntegrationTest`, which uses real HTTP and PostgreSQL. Do not mock our own services or repositories.
   Pure rules such as `Grader` and `XpRules` get plain unit tests.
 - Frontend: render the page and replace only `api` or `fetch`. `frontend/src/api/types.ts` copies the Java `View` records by
-  hand and nothing compares them, so change both together.
+  hand, so change both together. `ApiSamplesTest` fails when a response changes; its comment says how to update
+  `samples.ts`, which `npm run build` then checks against the types. Add new endpoints to that test.
 - Cover the refusals too: signed out, another user, locked, invalid, repeated.
 - Never weaken, skip or delete a test to make it pass.
 
@@ -94,6 +96,7 @@ PowerShell, from the repository root. Docker must be running for the backend tes
 | Backend, everything | `cd backend; .\mvnw.cmd verify` |
 | Backend, one class | `cd backend; .\mvnw.cmd test "-Dtest=ScenarioTest"` |
 | Content files only | `cd backend; .\mvnw.cmd test "-Dtest=RealContentTest"` |
+| Rewrite the API samples | `cd backend; .\mvnw.cmd test "-Dtest=ApiSamplesTest" "-Dsamples.update=true"` |
 | Frontend | `cd frontend; npm run build; npm test` |
 | Browser, against the running demo | `cd frontend; npm run e2e` |
 

@@ -19,6 +19,8 @@ export type ScenarioSummary = {
   opening: Message
 }
 
+export type Track = { scenarios: ScenarioSummary[] }
+
 export type Message = { from: string; role: string; text: string; channel: 'group' | 'direct' }
 export type Evidence = { type: 'log' | 'ticket' | 'code'; content: string }
 export type Hint = { stepId: string; level: number; from: string; text: string; cost: number }

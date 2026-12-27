@@ -64,7 +64,7 @@ Inside each feature, classes are grouped by layer:
 | `dto` | Request and response records | `account`, `progress`, `scenario`, `common` |
 | Others | `account.security`, `scenario.mapper`, `content.config`, `content.exception`, `common.exception`, `common.web`, `common.logging` | as named |
 
-Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are a convention that the compiler does not enforce.
+Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are not enforced by the compiler, so `PackageRulesTest` checks them.
 
 The code uses plain controller → service → repository layers, not hexagonal ports and adapters, because ports with a single implementation would add files without benefit.
 
@@ -362,6 +362,9 @@ Display names are 1 to 50 characters without control characters. They are stored
 | `DemoUsersTest` | The accounts in the README can log in with the right role, and restarting does not duplicate them |
 | `ScenarioTest` | A full playthrough, XP, replays, simultaneous submits, two users kept apart |
 | `LessonTest` | Quick checks and retries |
+| `PackageRulesTest` | Packages depend on each other only as section 1 allows |
+| `MethodSecurityTest` | A refusal by `@PreAuthorize` would be a 403, not a 500 |
+| `ApiSamplesTest` | `frontend/src/api/samples.ts` holds what the API really sends, so the web app's type check compares it with `types.ts` |
 | `LeakTest` | No response holds answers, feedback or hints that were not earned |
 | `AcceptanceTest` | The spec's "Done when" list with the real content, and every scenario played to the end from its content file |
 | `frontend/src/**/*.test.*` | Keyboard use, chat grouping, harmless Markdown, error handling, returning to the right page after log in |
@@ -377,7 +380,7 @@ The Java tests start PostgreSQL through Testcontainers, so Docker must be runnin
 
 React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 
-- `api/client.ts`: one `request()` that adds the CSRF header, gives up after 25 seconds, parses `ApiError`, and redirects to log in on 401. `api/types.ts` mirrors the Java views.
+- `api/client.ts`: one `request()` that adds the CSRF header, gives up after 25 seconds, parses `ApiError`, and redirects to log in on 401. `api/types.ts` mirrors the Java views, and `api/samples.ts` proves it: real responses, written by a backend test, that must fit those types.
 - `pages/`: `LandingPage` (`/`, for visitors), `AccountPage` (log in and register), `HomePage` (`/scenarios`, the dashboard), `ScenarioPage`, `LessonsPage`, `LessonPage`, `ProgressPage`, `NotFoundPage`.
 - `components/`: `Layout`, `ChatPanel`, `EvidencePanel`, `StepForm`, `ChoiceInput`, `SpotBugInput`, `OrderStepsInput`, `LessonContent`, `QuickCheck`, `LevelBar`, `StepMeter`, `Markdown`, `HowItWorks`, `ChatMessage`, `PublicHeader`, `AppHeader`, and the shared parts in `ui/` (`Button`, `Card`, `Alert`, `Field`, `PasswordField`, `Badge`, `ProgressBar`, `LoadState`, `Tabs`, `BackLink`).
 - `styles/tokens.css` holds every colour, font, size and distance. `tokens.test.ts` refuses raw values in any other stylesheet. `styles/base.css` sets the defaults for plain elements, and each component has its own stylesheet next to it.

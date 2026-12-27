@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,6 +25,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> handleExpected(ApiException ex) {
         return ResponseEntity.status(ex.status()).body(new ApiError(ex.code(), ex.getMessage()));
+    }
+
+    /** A refusal by a security annotation: hand it back to Spring Security, which logs it and answers 401 or 403. */
+    @ExceptionHandler(AccessDeniedException.class)
+    void handleRefusal(AccessDeniedException ex) {
+        throw ex;
     }
 
     /** Anything else: log the details and send a message that reveals none of them. */
