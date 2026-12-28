@@ -80,6 +80,8 @@ Start with the **innermost** line, the one furthest to the right. It runs first 
 | The last `rows` | How many rows there really were |
 | `Rows Removed by Filter` | How many rows were [read and thrown away][pg-explain-analyze] |
 
+A real plan also shows `loops`, how often a step ran. If it is more than 1, the actual time and rows are [averages for one run][pg-explain-analyze], so multiply them by `loops`.
+
 **A large number in the last line of that table is the best sign of a missing index.** Here the database read a million rows to keep 100.
 
 With the index, the plan is:
@@ -180,7 +182,9 @@ A sequential scan isn't a mistake in itself. For a small table, or a report over
 CREATE INDEX CONCURRENTLY payments_created ON payments (created_at);
 ```
 
-Indexes that no query uses only cost something. [Remove them][pg-index-intro].
+It can't run [inside a transaction][pg-create-index]. If it fails, it leaves an invalid index behind, which still slows down writes. Drop it and try again.
+
+An index that no query uses still costs something. [Remove it][pg-index-intro], unless it [enforces a primary key or a `UNIQUE` rule][pg-unique-index].
 
 ## When an index isn't the answer
 

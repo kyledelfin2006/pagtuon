@@ -120,7 +120,7 @@ WHERE c.store_id = 1;
 
 Now sales are 1,305 and refunds are 150.
 
-The part in parentheses is a **subquery**, a query whose result is used like a table. `GROUP BY charge_id` [makes one row for each charge][pg-group], so charge 3 has one row with 150.
+The part in parentheses is a **subquery**, a query whose result is used like a table. `GROUP BY charge_id` [makes one row for each charge that has refunds][pg-group], so charge 3 has one row with 150.
 
 If you don't need the refunds, don't join them at all.
 

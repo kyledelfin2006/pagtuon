@@ -72,6 +72,8 @@ export const scenarioGroups = [
       { title: 'Charged twice', skill: 'Can make payments safe to retry' },
       { title: "Someone else's balance", skill: 'Can keep personal answers out of shared caches' },
       { title: 'The same limit for everyone', skill: 'Can recover from a wrong change to live data' },
+      { title: 'Too good to be true', skill: 'Can get the right total from joined tables' },
+      { title: 'The page that grew slow', skill: 'Can find and fix a slow query' },
     ],
   },
   {

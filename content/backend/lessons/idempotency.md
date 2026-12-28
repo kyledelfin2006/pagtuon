@@ -136,7 +136,7 @@ The status code helps, but it doesn't replace these rules.
 
 `Retry-After` tells the client [how long to wait][9110-retry-after]. It doesn't say that repeating is harmless.
 
-Which errors to retry is a matter of convention, and guides disagree. Google's API guideline retries [only one error code, `UNAVAILABLE`][aip-194], automatically. Google Cloud Storage retries [408, 429 and every 5xx][gcs-retry], provided that the operation is idempotent.
+Which errors to retry is a matter of convention, and guides disagree. Google's API guideline retries [only one error code, `UNAVAILABLE`][aip-194], automatically. Google Cloud Storage advises retrying [408, 429 and 5xx][gcs-retry], provided that the operation is idempotent.
 
 ### Retry politely
 

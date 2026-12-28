@@ -4,6 +4,7 @@ Every source that a lesson cites, with what it supports. The lessons link to the
 
 **All sources were opened and read on 2026-12-26.** The status of each RFC was checked with the RFC Editor, and the
 status of each draft with the IETF Datatracker, on the same day.
+On 2026-12-28, every cited claim was compared with its source, and MDN's page on `302` was added.
 
 - **Standard:** published by the IETF. A lesson may say "must" or "should" because of it.
 - **Registry:** an official list kept by IANA.
@@ -54,7 +55,7 @@ status of each draft with the IETF Datatracker, on the same day.
 | [PayPal API responses](https://developer.paypal.com/api/rest/responses/) | Convention | `422` for business rules |
 | [Adyen refusal reasons](https://docs.adyen.com/development-resources/refusal-reasons) | Convention | `200` for refused payments |
 | [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | No technical details in errors |
-| MDN: [301](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301), [402](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/402) | Convention | Browsers change `POST` to `GET`; `402` has no standard use |
+| MDN: [301](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301), [302](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/302), [402](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/402) | Convention | Browsers change `POST` to `GET`; `402` has no standard use |
 
 ## Lesson 3: Statelessness
 

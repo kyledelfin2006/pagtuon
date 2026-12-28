@@ -1,6 +1,6 @@
 # Scenarios: order, difficulty and sources
 
-Nine scenarios are built (2026-12-27), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+Eleven scenarios are built (2026-12-28), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
 a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
@@ -14,8 +14,10 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `007-spent-twice` | `backend-007` | Two withdrawals at the same moment spend one balance | Idempotency | Advanced |
 | `008-empty-list` | `backend-008` | A list of unpaid charges is empty because of `= NULL` | Reading the right rows | Beginner |
 | `009-limit-for-everyone` | `backend-009` | An `UPDATE` without `WHERE` changes the limit of every account | Changing data safely | Intermediate |
+| `010-too-good-to-be-true` | `backend-010` | A join with refunds counts a charge twice, so a sales total is too big | Joining tables | Intermediate |
+| `011-page-that-grew-slow` | `backend-011` | The payment history times out because its table has grown | Why is it slow? | Intermediate |
 
-Scenarios 001 to 007 belong to REST APIs, and 008 and 009 to Databases.
+Scenarios 001 to 007 belong to REST APIs, and 008 to 011 to Databases.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -50,6 +52,8 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 007 One balance, spent twice | 2 | 2 | 1 | 1 | 1 | 1 | 8 |
 | 008 The empty list | 1 | 0 | 1 | 0 | 0 | 1 | 3 |
 | 009 The same limit for everyone | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
+| 010 Too good to be true | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
+| 011 The page that grew slow | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 
 **How far to trust this:** research on problem difficulty supports looking at things like
 [breadth of knowledge, complexity and structure](https://doi.org/10.7771/1541-5015.1080). The scale, equal weights,
@@ -60,6 +64,7 @@ there is usage data, compare the labels with how often learners answer correctly
 
 Every company, person, log and line of code is fictional. Some stories follow a real incident. The pages below were
 opened and checked on 2026-12-26. For 008 and 009, one web search each was made on 2026-12-27.
+The pages for 010 and 011 were opened on 2026-12-28.
 
 | Scenario | Real case | What it shares with the story |
 |---|---|---|
@@ -73,6 +78,8 @@ opened and checked on 2026-12-26. For 008 and 009, one web search each was made 
 | 007 | [Starbucks gift cards, 2015](https://sakurity.com/blog/2015/05/21/starbucks.html) | Two transfers at once spent the same balance. This is an outside researcher's account |
 | 008 | None found | No company's own report of a `NULL` comparison that hid records was found |
 | 009 | None found | Only personal accounts of an `UPDATE` without `WHERE` were found, no company's own report |
+| 010 | [Fivetran's Stripe package, 2026](https://github.com/fivetran/dbt_stripe/issues/161), fixed in [v1.12.0](https://github.com/fivetran/dbt_stripe/blob/main/CHANGELOG.md) | A join repeated invoice lines when a charge had several refunds. The fix adds up the refunds of each charge first. It was a bug report with test data. No company's own report of a wrong sales total from this was found |
+| 011 | [Vapi, 2024](https://status.vapi.ai/incident/438296) | The same kind of query on their largest table, helped by the same two-column index. Switching to a backup didn't help. Their outage began when an index build failed unnoticed, not because the table grew |
 
 Most of the wrong answers are invented too. Don't present them as what real teams believed.
 
