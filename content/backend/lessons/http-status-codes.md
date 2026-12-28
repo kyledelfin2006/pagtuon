@@ -134,7 +134,7 @@ This is a [common pattern][ms-async], not a rule. The standard only says that th
 
 The name "Unauthorized" is misleading, because `401` is about proving who you are.
 
-A `403` can reveal that something exists. If that is a secret, the server [may answer `404` instead][c403]. GitHub [does this for private repositories][github-404]. Google [prefers `403` for both cases][aip-211], because `404` makes problems harder to find. Either way, "missing" and "forbidden" must look exactly the same, or the difference gives it away.
+A `403` can reveal that something exists. If that is a secret, the server [may answer `404` instead][c403]. GitHub [does this for private repositories][github-404]. Google [prefers `403` for both cases][aip-211] when the caller has no permission, because `404` makes problems harder to find. Either way, "missing" and "forbidden" must look exactly the same, or the difference gives it away.
 
 ### 400 or 422?
 
@@ -157,7 +157,8 @@ The request is perfect, and the rules still say no. There is no agreed answer:
 | Choice | Reasoning | Seen at |
 |---|---|---|
 | `422` | The instructions can't be carried out | [PayPal][paypal-codes], for business rules |
-| `409` | It clashes with the current state | [Azure][azure-errors], for state problems |
+| `403` | Understood, but refused | [RFC 9457][9457-example], in its example, and [PayPal][paypal-auth], for low funds |
+| `409` | It clashes with the current state | [Azure][azure-errors], for conflicts while a request runs |
 | `402` | Payment required | [Stripe][stripe-errors], for valid requests that fail |
 | `400` | The general choice | [Zalando][zalando-400], for business rules |
 
@@ -167,7 +168,7 @@ The request is perfect, and the rules still say no. There is no agreed answer:
 
 First ask whether the move is permanent. Then ask whether the method must survive.
 
-After `301` or `302`, a client [may change `POST` to `GET`][c301], and [browsers do][mdn-301]. The body is lost, so a moved payment endpoint would receive a `GET` and create nothing. `307` and `308` keep the method.
+After `301` or `302`, a client [may change `POST` to `GET`][c301], and browsers do, for both [`301`][mdn-301] and [`302`][mdn-302]. The body is lost, so a moved payment endpoint would receive a `GET` and create nothing. `307` and `308` keep the method.
 
 | Move | May change `POST` to `GET` | Keeps the method |
 |---|---|---|
@@ -205,7 +206,7 @@ After a `502` or `504`, the work may still have been done. Lesson 4 explains how
 | [`WWW-Authenticate`][h-www] | `401` | Required |
 | [`Allow`][h-allow] | `405` | Required |
 | [`Location`][h-location] | `201` after `POST` | Recommended |
-| [`Location`][c301] | `301`, `302`, `307`, `308` | Recommended |
+| `Location` | [`301`][c301], [`302`][c302], [`307`][c307], [`308`][c308] | Recommended |
 | [`Retry-After`][h-retry] | [`429`][c429], [`503`][c503] | Optional |
 
 "Required" means that the standard says **must**. `Allow` lists the methods that would work:
@@ -231,7 +232,7 @@ Retry-After: 120
 
 ## Error bodies
 
-A number can't say **which** field is wrong. The standard says that a 4xx or 5xx response [should explain the error][c4xx].
+A number can't say **which** field is wrong. The standard says that a [4xx][c4xx] or [5xx][c5xx] response should explain the error.
 
 [RFC 9457][9457] defines a common format called **Problem Details**:
 
@@ -266,7 +267,7 @@ All of them are optional. You may add your own, like `code` above, and clients [
 - For mistakes the caller can fix, be precise: name the field and the limit.
 - For a `500`, be vague: apologize, and give a number that support can look up. Keep the details in your logs.
 
-OWASP warns against sending [technical details such as call stacks][owasp-errors]. They help attackers and nobody else.
+OWASP warns against sending [technical details such as call stacks][owasp-errors]. They can help attackers, and customers can't use them.
 
 ## How to choose
 
@@ -326,7 +327,7 @@ Choose a code, and name any header that belongs to it.
 
 ## References
 
-All sources were opened on 26 December 2026.
+All sources were opened on 26 December 2026, and MDN's page on `302` on 28 December.
 
 **Standards**
 
@@ -346,7 +347,7 @@ All sources were opened on 26 December 2026.
 - [PayPal: API responses][paypal-codes]
 - [Adyen: Refusal reasons][adyen-200]
 - [OWASP: REST Security Cheat Sheet][owasp-errors]
-- MDN: [301][mdn-301] and [402][mdn-402]
+- MDN: [301][mdn-301], [302][mdn-302] and [402][mdn-402]
 
 [9110-codes]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15
 [9110-expect]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.1.1
@@ -379,6 +380,7 @@ All sources were opened on 26 December 2026.
 [c422]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.21
 [c428]: https://www.rfc-editor.org/rfc/rfc6585.html#section-3
 [c429]: https://www.rfc-editor.org/rfc/rfc6585.html#section-4
+[c5xx]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6
 [c500]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.1
 [c501]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.2
 [c502]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.3
@@ -388,6 +390,7 @@ All sources were opened on 26 December 2026.
 [h-allow]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.1
 [h-location]: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.3
 [h-retry]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3
+[9457-example]: https://www.rfc-editor.org/rfc/rfc9457.html#section-3
 [p-type]: https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.1
 [p-status]: https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.2
 [p-title]: https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.3
@@ -397,7 +400,7 @@ All sources were opened on 26 December 2026.
 [ms-async]: https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply
 [google-codes]: https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto
 [aip-211]: https://google.aip.dev/211#guidance
-[azure-validation]: https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#http-parameter-validation
+[azure-validation]: https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#rest-fail-for-unknown-fields
 [azure-errors]: https://github.com/microsoft/api-guidelines/blob/vNext/azure/ConsiderationsForServiceDesign.md#errors
 [stripe-errors]: https://docs.stripe.com/api/errors
 [github-404]: https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api#404-not-found-for-an-existing-resource
@@ -405,7 +408,9 @@ All sources were opened on 26 December 2026.
 [zalando-400]: https://opensource.zalando.com/restful-api-guidelines/#status-code-400
 [zalando-422]: https://opensource.zalando.com/restful-api-guidelines/#status-code-422
 [paypal-codes]: https://developer.paypal.com/api/rest/responses/#http-status-codes
+[paypal-auth]: https://developer.paypal.com/api/rest/responses/#authorization-errors
 [adyen-200]: https://docs.adyen.com/development-resources/refusal-reasons
 [owasp-errors]: https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html#error-handling
 [mdn-301]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301
+[mdn-302]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/302
 [mdn-402]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/402

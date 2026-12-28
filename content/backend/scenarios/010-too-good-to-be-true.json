@@ -1,0 +1,123 @@
+{
+  "id": "backend-010",
+  "track": "backend",
+  "title": "Too good to be true",
+  "skill": "Can get the right total from joined tables",
+  "difficulty": "intermediate",
+  "lessonId": "joining-tables",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Sir Ramon", "role": "CEO", "text": "Rizal Bakery sold for 4,650 pesos yesterday! I want to show that to the investors at noon." },
+    { "from": "Aling Rosa", "role": "Store Owner", "text": "I own Rizal Bakery. My notebook says 3,150 before refunds. I would love to have sold that much, but I didn't." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "We added refunds to the sales report last night. We tested it with Luna Pharmacy, and every number was right." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I copied the charges and refunds of both stores into the tickets." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Two numbers for the same day. Find out where the difference comes from before anyone shows either of them." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "06:00:00  sales report: started\n06:00:01  Rizal Bakery    5 rows  sales 4650  refunded 500\n06:00:01  Luna Pharmacy   2 rows  sales 1150  refunded 100\n06:00:01  sales report: finished, 0 errors" },
+    { "type": "ticket", "content": "Ticket 219, Rizal Bakery\nCharges:\nid 41    600 pesos\nid 42  1,500 pesos\nid 43    450 pesos\nid 44    600 pesos\nRefunds:\nid 11    200 pesos, for charge 42\nid 12    300 pesos, for charge 42" },
+    { "type": "ticket", "content": "Ticket 220, Luna Pharmacy\nCharges:\nid 45    800 pesos\nid 46    350 pesos\nRefunds:\nid 13    100 pesos, for charge 45" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "The report is 1,500 pesos too high for Rizal Bakery. What is the most likely reason?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Is there anything in ticket 219 that is worth exactly 1,500?" },
+        { "from": "Kuya Migs", "text": "The log says 5 rows. How many charges does the store have?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The refunds were added to the sales", "correct": false, "feedback": "The refunds are 500 pesos together, so the report would say 3,650." },
+        { "id": "b", "text": "One charge was counted twice", "correct": true, "feedback": "Right. Charge 42 is 1,500 pesos, and the report read 5 rows for 4 charges." },
+        { "id": "c", "text": "Sales of Luna Pharmacy were mixed in", "correct": false, "feedback": "Luna Pharmacy sold for 1,150. No mix of its charges makes 1,500." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This is the query of the report. Which line makes a charge appear twice?",
+      "lines": [
+        "SELECT s.name, SUM(c.amount) AS sales, SUM(r.amount) AS refunded",
+        "FROM stores AS s",
+        "JOIN charges AS c ON c.store_id = s.id",
+        "LEFT JOIN refunds AS r ON r.charge_id = c.id",
+        "GROUP BY s.id, s.name;"
+      ],
+      "correctLine": 4,
+      "feedback": {
+        "correct": "Yes. Charge 42 has two refunds, so this join returns it twice. SUM then adds 1,500 twice.",
+        "incorrect": "This line doesn't repeat a charge. Look for the join in which one charge can match several rows."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Follow charge 42 through the query, one line at a time." }
+      ],
+      "next": "test"
+    },
+    "test": {
+      "type": "choice",
+      "question": "Luna Pharmacy has a refund too. Why was its total right?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Count the refunds of each charge in both tickets." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Its refund is small, so the difference can't be seen", "correct": false, "feedback": "The size doesn't matter. A charge that is repeated adds its whole amount again." },
+        { "id": "b", "text": "It has fewer charges than Rizal Bakery", "correct": false, "feedback": "The number of charges doesn't matter. One charge with two refunds is enough to break the total." },
+        { "id": "c", "text": "None of its charges has more than one refund", "correct": true, "feedback": "Right. Each charge matched at most one refund, so nothing was repeated. The test missed the one case that breaks the query." }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "How do you fix the query?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try each idea on ticket 219 with a pencil. You need 3,150." },
+        { "from": "Kuya Migs", "text": "Charges 41 and 44 have the same amount. Which idea loses one of them?" },
+        { "from": "Kuya Migs", "text": "Each charge may match at most one row. So what must happen to the refunds before the join?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Add up the refunds of each charge in a subquery, then join that", "correct": true, "feedback": "Right. Charge 42 now matches one row with 500, so sales are 3,150 and refunds are 500." },
+        { "id": "b", "text": "Use SUM(DISTINCT c.amount), so that every amount is added only once", "correct": false, "feedback": "That gives 2,550. Charges 41 and 44 are both 600 pesos, and one of them would be lost." },
+        { "id": "c", "text": "Use JOIN instead of LEFT JOIN for the refunds", "correct": false, "feedback": "That gives 3,000. Charge 42 is still there twice, and the charges without a refund are gone." }
+      ],
+      "next": "check"
+    },
+    "check": {
+      "type": "choice",
+      "question": "Which check would have found this mistake for every store, before the report was sent?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The log already had the clue: 5 rows for 4 charges." }
+      ],
+      "choices": [
+        { "id": "a", "text": "The query finishes without an error", "correct": false, "feedback": "It did. A wrong total isn't an error for the database." },
+        { "id": "b", "text": "The sales are higher than the refunds", "correct": false, "feedback": "4,650 is higher than 500, so the wrong report would pass." },
+        { "id": "c", "text": "After the joins, there are as many rows as different charges", "correct": true, "feedback": "Right. Compare COUNT(*) with COUNT(DISTINCT c.id). For Rizal Bakery that is 5 and 4, so a charge is repeated." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "It is 11:40. What do you write to Sir Ramon?",
+      "choices": [
+        { "id": "a", "text": "Please don't show 4,650. Rizal Bakery sold for 3,150 and refunded 500. Our report counted one charge twice. Other stores may be wrong too, so please wait for the new report.", "correct": true, "feedback": "Clear. He knows what not to show, what the right number is, and that the others aren't safe yet." },
+        { "id": "b", "text": "The join with refunds multiplied the rows, so the SUM was inflated. I am rewriting it with a subquery.", "correct": false, "feedback": "True, but he can't tell from this whether he may show the number at noon." },
+        { "id": "c", "text": "Rizal Bakery is 3,150, not 4,650. All the other numbers in the report are fine.", "correct": false, "feedback": "You haven't checked the other stores. Every charge with several refunds has the same problem." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A new report joins charges to their items and uses COUNT(c.id) to count the charges. A store has 3 charges with 2 items each. What does it show?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "How many rows are there after the join?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "3, because COUNT ignores repeated ids", "correct": false, "feedback": "COUNT ignores only NULL. It counts an id again each time it appears." },
+        { "id": "b", "text": "6, because each charge appears once for every item", "correct": true, "feedback": "Correct. It is the same mistake with COUNT. Here COUNT(DISTINCT c.id) is a real fix, because an id belongs to only one charge." },
+        { "id": "c", "text": "2, because each charge has 2 items", "correct": false, "feedback": "The report counts rows for the whole store, not items for one charge." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -83,7 +83,7 @@ Host: api.example.com
 
 What if the server really must keep unfinished work, for example so that a customer can continue on another phone? Then make it a resource with its own URI, such as `/transfer-drafts/42`. It is now ordinary data that any server can load, and no longer a hidden memory.
 
-**A warning:** the client may hold state, but you can't trust it. If a request says `"isAdmin": true` or `"price": 1`, check it. OWASP lists [passing such state from the client][owasp-rest] to the server as a mistake, because it can be changed or replayed.
+**A warning:** the client may hold state, but you can't trust it. If a request says `"isAdmin": true` or `"price": 1`, check it. OWASP lists [passing such state from the client][owasp-rest] to the server as a mistake, because it can be replayed or used to impersonate someone.
 
 ## Who is this? Sessions and tokens
 
@@ -185,7 +185,7 @@ Automatic sending makes **CSRF** possible: another website makes the browser sen
 
 A customer reports a stolen phone. With a shared session, you delete it, and the next request fails. With a signed token, no server asks anyone, so nothing stops it.
 
-People often say that JWTs can't be revoked. That is too strong. They can, but every way [brings back some state or communication][7009-notes]:
+People often say that JWTs can't be revoked. That is too strong. They can, but ending one at once [costs some state or communication][7009-notes]. These are the usual ways to limit the damage:
 
 | Method | How | Price |
 |---|---|---|
@@ -302,7 +302,7 @@ All sources were opened on 26 December 2026.
 [fielding-cookies]: https://roy.gbiv.com/pubs/dissertation/evaluation.htm#sec_6_3_4_2
 [9110-stateless]: https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3
 [9111-auth]: https://www.rfc-editor.org/rfc/rfc9111.html#section-3.5
-[6265]: https://www.rfc-editor.org/rfc/rfc6265.html#section-1
+[6265]: https://www.rfc-editor.org/rfc/rfc6265.html
 [6265-session]: https://www.rfc-editor.org/rfc/rfc6265.html#section-8.4
 [6265-csrf]: https://www.rfc-editor.org/rfc/rfc6265.html#section-8.2
 [6265bis]: https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/

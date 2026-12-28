@@ -1,6 +1,6 @@
 # Databases module: roadmap and sources
 
-Status: **lessons 1 to 4 and two scenarios are built** (2026-12-27).
+Status: **lessons 1 to 4 and four scenarios are built** (2026-12-28).
 
 ## Why this module
 
@@ -18,9 +18,9 @@ The order is reading, relating, changing, then speed. It follows [SQLBolt](https
 | # | Lesson | Incident | Scenario | Status |
 |---|---|---|---|---|
 | 1 | Reading the right rows | Unpaid charges are missing from a report | 008 | **Built** |
-| 2 | Joining tables | A join makes a store's sales total too big | None yet | **Built** |
+| 2 | Joining tables | A join makes a store's sales total too big | 010 | **Built** |
 | 3 | Changing data safely | An `UPDATE` without `WHERE` changes every account | 009 | **Built** |
-| 4 | Why is it slow? | The payment history times out as its table grows | None yet | **Built** |
+| 4 | Why is it slow? | The payment history times out as its table grows | 011 | **Built** |
 | 5 | SQL injection | Text from a user runs as SQL | None yet | Proposed |
 
 Lesson 3 has a short warning about SQL injection until lesson 5 exists.
@@ -31,6 +31,7 @@ Lesson 3 has a short warning about SQL injection until lesson 5 exists.
 |---|---|
 | Databases comes before REST APIs in the list of lessons | Modules are sorted by name, and databases are the groundwork. The dashboard still suggests scenario 001 first |
 | Each module unlocks its scenarios by itself | A beginner scenario can't follow the advanced 007. Inserting one earlier would lock scenarios that learners have open |
+| Scenarios 010 and 011 come after 009, although lesson 2 comes before lesson 3 | An earlier place would lock 009 again for learners who have it open |
 | Lesson 3 only recaps the conditional `UPDATE` | [Idempotency](../../content/backend/lessons/idempotency.md) and scenario 007 already teach it |
 | All examples are for PostgreSQL | Pagtuon uses it, so every query could be run. The lessons say where other databases differ |
 | Learners choose and order SQL, but don't type it | The app can't run a learner's query. A lesson must not claim more than that |
@@ -46,6 +47,9 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 - Every query and every stated result was run on **PostgreSQL 18.7**, the major version that Pagtuon uses, on 2026-12-27.
 - The plans, times and sizes in lesson 4 come from a table with a million made-up rows, in memory, on one computer. Times
   vary between runs: the query without an index took 26 to 32 ms with one worker.
+- The totals in scenario 010 and the query plan in 011 come from PostgreSQL 18.7 on 2026-12-28. The plan uses three million
+  made-up rows and one worker. The paydays and the notes from Operations in 011 are invented.
+- Every cited claim in the four lessons was compared with its source on 2026-12-28.
 - Every cited page was opened on 2026-12-27, and a script checked that each `#section` exists on it.
 - The links use `/docs/current/`, which was PostgreSQL **19** on that day. Check the lessons again after an upgrade.
 
@@ -60,7 +64,7 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | PostgreSQL: [UPDATE](https://www.postgresql.org/docs/current/sql-update.html), [DELETE](https://www.postgresql.org/docs/current/sql-delete.html), [Returning data](https://www.postgresql.org/docs/current/dml-returning.html) | 3 | Which rows change; the row count; `RETURNING` |
 | PostgreSQL: [BEGIN](https://www.postgresql.org/docs/current/sql-begin.html), [Transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html), [Transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | 3 | Each statement commits by default; all or nothing; waiting for a changed row |
 | OWASP: [SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) | 3 | Placeholders |
-| PostgreSQL: [Introduction to indexes](https://www.postgresql.org/docs/current/indexes-intro.html), [Multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html), [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) | 4 | How an index helps; column order; its cost; `CONCURRENTLY` |
+| PostgreSQL: [Introduction to indexes](https://www.postgresql.org/docs/current/indexes-intro.html), [Multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html), [Indexes and ORDER BY](https://www.postgresql.org/docs/current/indexes-ordering.html), [Unique indexes](https://www.postgresql.org/docs/current/indexes-unique.html), [Examining index usage](https://www.postgresql.org/docs/current/indexes-examine.html), [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) | 4 | How an index helps; column order; reading in sorted order and stopping early; which columns already have an index; when an index is ignored; its cost; `CONCURRENTLY` |
 | PostgreSQL: [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [EXPLAIN](https://www.postgresql.org/docs/current/sql-explain.html), [ANALYZE](https://www.postgresql.org/docs/current/sql-analyze.html) | 4 | Reading a plan; `EXPLAIN ANALYZE` runs the statement; statistics |
 
 ## Changelog
@@ -70,3 +74,5 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | 2026-12-27 | Lessons 1 to 4 written |
 | 2026-12-27 | Tables with many columns made to fit a phone, after lesson 1 scrolled sideways |
 | 2026-12-27 | Scenarios unlock per module; scenarios 008 and 009 added |
+| 2026-12-28 | Claim check: two sentences in lessons 2 and 4 corrected. Lesson 4 now explains `loops` and the limits of `CONCURRENTLY`. Three sources that it already cited added to the list above |
+| 2026-12-28 | Scenarios 010 and 011 added |

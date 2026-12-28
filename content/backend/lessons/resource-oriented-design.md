@@ -51,7 +51,7 @@ Roy Fielding, who defined REST, describes a resource as a [concept that stays th
 
 You never receive the resource itself. You receive a [representation][9110-representation]: data plus information about that data. One resource can have several, for example JSON for the app and CSV for the accountant.
 
-So a resource doesn't have to match a table in your database. Google's guide calls copying the database structure into the API [an anti-pattern][aip-121], because every change to a table would then break your clients.
+So a resource doesn't have to match a table in your database. Google's guide calls an API that is identical to the database structure [an anti-pattern][aip-121], because it ties the two tightly together. A change to a table can then break your clients.
 
 ## Designing URIs
 
@@ -176,7 +176,7 @@ Content-Type: application/json
 { "payment": "81", "amount": 200 }
 ```
 
-**2. Add an action to the item.** Google and Azure write a verb after a colon, as in [`POST /payments/81:cancel`][aip-136]. Stripe uses a last segment, as in [`/cancel`][stripe-cancel]. Zalando [avoids both][zalando-actions] and would create a cancellation.
+**2. Add an action to the item.** Google and Azure write a verb after a colon, as in [`POST /payments/81:cancel`][aip-136]. Stripe uses a last segment, as in [`/cancel`][stripe-cancel]. Zalando [avoids both][zalando-verbs] and would create a cancellation.
 
 **3. Change a field.** `PATCH` with `{ "status": "cancelled" }` looks simple. But it suggests that any status can be set, and it hides that cancelling does more than change a word. Google advises [against changing a state this way][aip-216].
 
@@ -221,7 +221,7 @@ Host: api.example.com
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
-Link: </payments?limit=2&cursor=b3JkXzc>; rel="next"
+Link: </payments?limit=2&cursor=q7Zt9KfX2m>; rel="next"
 
 { "items": [{ "id": "84" }, { "id": "83" }] }
 ```
@@ -280,11 +280,11 @@ Leonard Richardson sorted web APIs into levels, which Martin Fowler [described i
 
 At level 3, called **hypermedia**, the client doesn't build URIs. It follows the links. If the `cancel` link is missing, the payment can't be cancelled.
 
-**Is an API without links REST?** The sources disagree:
+**Is an API without links REST?** Not by the original definition, but not everyone recommends links:
 
 - Fielding says no. In 2008 he wrote that an API that isn't [driven by hypertext][fielding-hypertext] should not be called REST.
 - Zalando requires level 2 and [doesn't generally recommend level 3][zalando-hateoas], because it adds complexity for little gain in their experience.
-- Fowler says that the levels are a [way to learn, not a definition of REST][fowler-meaning].
+- Fowler agrees with Fielding that REST needs level 3. He calls the levels a [way to learn, not a definition of REST][fowler-meaning].
 
 In daily work, "REST API" usually means level 2. That is a useful style. Just know that the person who coined the term means more by it.
 
@@ -398,7 +398,6 @@ All sources were opened on 26 December 2026.
 [zalando-nesting]: https://opensource.zalando.com/restful-api-guidelines/#147
 [zalando-nesting-own]: https://opensource.zalando.com/restful-api-guidelines/#145
 [zalando-ids]: https://opensource.zalando.com/restful-api-guidelines/#144
-[zalando-actions]: https://opensource.zalando.com/restful-api-guidelines/#138
 [zalando-sort]: https://opensource.zalando.com/restful-api-guidelines/#137
 [zalando-paging]: https://opensource.zalando.com/restful-api-guidelines/#160
 [zalando-hateoas]: https://opensource.zalando.com/restful-api-guidelines/#163

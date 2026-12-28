@@ -215,3 +215,4 @@ All of these passed on 2026-12-26.
 | 2026-12-26 | Scenarios about logins and double charges deepened and renumbered 003 and 004; scenario 001 deepened |
 | 2026-12-26 | Four scenarios added: vanishing payees, someone else's balance, missing QR codes, and one balance spent twice |
 | 2026-12-26 | Lesson 2 explains `404` against "could not check"; lesson 4 explains simultaneous requests |
+| 2026-12-28 | Claim check of all four lessons: 14 wordings or links corrected. Lesson 2 adds `403` to the choices for a low balance |

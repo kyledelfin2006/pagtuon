@@ -1,0 +1,146 @@
+{
+  "id": "backend-011",
+  "track": "backend",
+  "title": "The page that grew slow",
+  "skill": "Can find and fix a slow query",
+  "difficulty": "intermediate",
+  "lessonId": "why-is-it-slow",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Tomas", "role": "Customer", "text": "I want to check if my salary arrived. The payment history loads and loads, and then I get an error." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "54 calls since noon, all about the history. Now some payments are getting slow too." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "It's payday, so everyone is online. Do we need a bigger server? I can pay for one today." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "We haven't touched that page since June. How can it break by itself?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "I put the last four paydays next to each other. Look at what changes and what stays the same." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Payment history, paydays at 12:00\nVisits, rows in payments, average query\n\n30 Sep  6,100/min  1.8M rows   55 ms\n30 Oct  5,900/min  2.2M rows   75 ms\n30 Nov  6,050/min  2.6M rows  640 ms\n30 Dec  6,000/min  3.0M rows timeout" },
+    { "type": "log", "content": "EXPLAIN ANALYZE, on a copy that nobody else is using\nHistory of account 7, the 20 newest payments\n\nLimit (actual time=87.847..87.853 rows=20)\n  -> Sort (actual time=87.845..87.849 rows=20)\n     Sort Key: created_at DESC\n    -> Seq Scan on payments (actual time=2.204..87.720 rows=50)\n     Filter: (account_id = 7)\n     Rows Removed by Filter: 2999950\nExecution Time: 87.949 ms" },
+    { "type": "ticket", "content": "Notes from Operations\nThe database has 8 processor cores. All 8 have been at 100% since 12:00.\nThe app gives up on a query after 10 seconds.\nLast release of the history page: 2 June.\nThe history and the payments use the same database." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What has changed since September?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Go through the columns of the first log one by one. Which one keeps growing?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Many more customers open the page on payday", "correct": false, "feedback": "The visits are nearly the same on all four paydays, about 6,000 a minute." },
+        { "id": "b", "text": "A new release made the page slower", "correct": false, "feedback": "The last release was on 2 June. The page was still fast in September." },
+        { "id": "c", "text": "The table has more rows, and the same query takes longer", "correct": true, "feedback": "Right. The code and the visits stayed the same. The table grew from 1.8 to 3 million rows." }
+      ],
+      "next": "plan"
+    },
+    "plan": {
+      "type": "choice",
+      "question": "Now read the plan. What does the database do each time someone opens the page?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Start with the innermost step, and look at what the filter removed." }
+      ],
+      "choices": [
+        { "id": "a", "text": "It reads all 3 million payments to find the 50 of one account", "correct": true, "feedback": "Right. 88 ms looks fast, but 100 visitors a second need about 9 seconds of work every second. Eight cores can't keep up, so everyone waits." },
+        { "id": "b", "text": "It finds the 50 payments quickly, but takes long to sort them", "correct": false, "feedback": "Look at the times. The Seq Scan ends at 87.720 ms and the Sort at 87.849 ms, so sorting takes almost nothing." },
+        { "id": "c", "text": "It sends 3 million payments to the app", "correct": false, "feedback": "Limit returns 20 rows. The others are read and thrown away inside the database." }
+      ],
+      "next": "stop"
+    },
+    "stop": {
+      "type": "choice",
+      "question": "It is 12:20, and payments are getting slow too. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What matters more right now: seeing old payments, or making new ones?" },
+        { "from": "Kuya Migs", "text": "Which idea takes work away from the database?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Raise the timeout from 10 to 60 seconds", "correct": false, "feedback": "Each query would still read 3 million rows, and more of them would pile up. Payments would wait even longer." },
+        { "id": "b", "text": "Tell the team, and switch off the history for now, with a message for customers", "correct": true, "feedback": "Right. The heavy query stops, so the database has time for payments again. Now you can work on the cause." },
+        { "id": "c", "text": "Restart the database", "correct": false, "feedback": "That interrupts every payment. The visitors come back, and so does the same query." }
+      ],
+      "next": "server"
+    },
+    "server": {
+      "type": "choice",
+      "question": "Sir Ramon still offers to buy a server that is twice as big. What do you answer?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The table grows by about 400,000 rows a month. What happens to the work of each visit?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, please. With 16 cores, the problem is solved.", "correct": false, "feedback": "It would help for some months. But every visit still reads the whole table, and the table keeps growing." },
+        { "id": "b", "text": "No. The plan shows a Seq Scan with 2,999,950 rows removed by the filter.", "correct": false, "feedback": "True, but he can't decide anything with that. Tell him what it means for his money." },
+        { "id": "c", "text": "Not now. It would only buy us some months. Each visit reads every payment ever made, and we can fix that today.", "correct": true, "feedback": "Clear. He learns what the money would buy, why that isn't enough and what happens next." }
+      ],
+      "next": "index"
+    },
+    "index": {
+      "type": "choice",
+      "question": "The query has WHERE account_id = 7 ORDER BY created_at DESC LIMIT 20. Which index fits best?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Think of the phone book: last name first, then first name." },
+        { "from": "Kuya Migs", "text": "First the column that you compare with =, then the one that you sort by." }
+      ],
+      "choices": [
+        { "id": "a", "text": "(created_at)", "correct": false, "feedback": "It is sorted by date only. The database walks past everyone's payments until it has 20 of account 7. In our test it threw away over a million rows." },
+        { "id": "b", "text": "(created_at, account_id)", "correct": false, "feedback": "The right columns in the wrong order. The date comes first, so the payments of account 7 are spread over the whole index." },
+        { "id": "c", "text": "(account_id, created_at)", "correct": true, "feedback": "Right. The payments of account 7 are next to each other, already in order of date. In our test, the query took less than 1 ms." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Customers keep paying while you work. Put the repair in order.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try it first where nobody can get hurt." },
+        { "from": "Kuya Migs", "text": "CONCURRENTLY can fail and leave a broken index behind. When do you look?" },
+        { "from": "Kuya Migs", "text": "Copy, build, valid, plan, then the customers." }
+      ],
+      "items": [
+        { "id": "live", "text": "Check in the plan of the live query that it uses the index" },
+        { "id": "build", "text": "Build it on the live database with CREATE INDEX CONCURRENTLY" },
+        { "id": "open", "text": "Switch the payment history on again" },
+        { "id": "copy", "text": "Create the index on the copy and compare the plans" },
+        { "id": "valid", "text": "Check that the build finished and the index is valid" }
+      ],
+      "correctOrder": ["copy", "build", "valid", "live", "open"],
+      "feedback": {
+        "correct": "Exactly. A plain CREATE INDEX would have blocked every new payment until it was done. CONCURRENTLY takes longer, but customers can go on paying.",
+        "incorrect": "Not safe yet. Prove the idea on the copy, make sure that the live index is complete and used, and let customers in at the end."
+      },
+      "next": "prevent"
+    },
+    "prevent": {
+      "type": "choice",
+      "question": "What would have warned you in October?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which number in the first log was already going up?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "An alert when the page shows errors", "correct": false, "feedback": "There were no errors until today. That alert would have come at noon, together with the calls." },
+        { "id": "b", "text": "Watching how long the most frequent queries take, and how that changes from month to month", "correct": true, "feedback": "Right. The query took longer every month, long before the first customer noticed." },
+        { "id": "c", "text": "A test on a developer's computer with 50 payments", "correct": false, "feedback": "With 50 rows every query is fast. A test needs a realistic number of rows to show this." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "spot_bug",
+      "question": "This report has an index on created_at, but its plan still says Seq Scan. Which line keeps the database from using the index?",
+      "lines": [
+        "SELECT COUNT(*), SUM(amount)",
+        "FROM payments",
+        "WHERE date(created_at) = '2026-12-01'",
+        "  AND amount > 0;"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Correct. The index holds created_at, not date(created_at). Write created_at >= '2026-12-01' AND created_at < '2026-12-02'.",
+        "incorrect": "This line isn't the reason. The index is on created_at. Where is that column hidden inside something else?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "An index helps when you compare the column itself." }
+      ],
+      "next": null
+    }
+  }
+}
