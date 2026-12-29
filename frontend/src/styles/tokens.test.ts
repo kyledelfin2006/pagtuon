@@ -44,7 +44,7 @@ test('no two meanings share a colour', () => {
   }
 })
 
-test('the lesson page has a contrast of at least 4.5 for text in both themes, on highlights too', () => {
+test('text has a contrast of at least 4.5 in both themes, on highlights and filled buttons too', () => {
   const [light, dark] = readFileSync('src/styles/tokens.css', 'utf8').split(":root[data-theme='dark']")
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
@@ -66,6 +66,8 @@ test('the lesson page has a contrast of at least 4.5 for text in both themes, on
       ...['text', 'accent'].flatMap((text) => [...grounds, ...highlights].map((ground) => [text, ground])),
       ...['muted', 'success', 'error', ...roles].flatMap((text) => grounds.map((ground) => [text, ground])),
       ['on-panel', 'panel'],
+      ['on-fill', 'fill'],
+      ['on-fill', 'fill-hover'],
     ]
       .filter(([text, ground]) => contrast(text!, ground!) < 4.5)
       .map((pair) => `${['light', 'dark'][theme]}: ${pair.join(' on ')} ${contrast(pair[0]!, pair[1]!).toFixed(2)}`)

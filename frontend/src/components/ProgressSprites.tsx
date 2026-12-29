@@ -9,8 +9,16 @@ import './ProgressSprites.css'
 /** Slants a drawing like the page it is on. */
 const ON_PAGE = 'matrix(1 -.3235 0 1 0 6.47)'
 
-/** One scenario. The ribbon, for finishing without hints, hangs below the page. */
-export function PageSprite({ status, ribbon = false }: { status: ScenarioStatus; ribbon?: boolean }) {
+type PageProps = {
+  status: ScenarioStatus
+  /** For finishing without hints. It hangs below the page. */
+  ribbon?: boolean
+  /** An open scenario with an answer or a hint in it. Half of its page is full. */
+  started?: boolean
+}
+
+/** One scenario. */
+export function PageSprite({ status, ribbon = false, started = false }: PageProps) {
   return (
     <svg className={`sprite page-sprite ${status}`} viewBox="0 0 40 54" aria-hidden="true">
       {ribbon && <path className="sprite-fill" d="M26 40H33V60L29.5 57L26 60Z" />}
@@ -19,9 +27,10 @@ export function PageSprite({ status, ribbon = false }: { status: ScenarioStatus;
       ) : (
         <path className="sprite-fill" d="M3 14L37 3V43L3 54Z" />
       )}
+      {started && <path className="sprite-fill" d="M3 34L37 23V43L3 54Z" />}
       <g transform={ON_PAGE}>
         {status === 'done' && <path className="sprite-mark" strokeWidth="4.5" d="M12 29L18 35L28.5 22" />}
-        {status === 'open' && <path className="sprite-line" strokeWidth="4.5" d="M15.5 20.5L24 28.5L15.5 36.5" />}
+        {status === 'open' && !started && <path className="sprite-line" strokeWidth="4.5" d="M15.5 20.5L24 28.5L15.5 36.5" />}
         {status === 'locked' && (
           <>
             <path className="sprite-lock" d="M12.5 27H27.5V38H12.5Z" />
@@ -71,5 +80,18 @@ export function LevelSprite({ level }: { level: number }) {
         />
       ))}
     </svg>
+  )
+}
+
+/** The questions of a scenario: answered, the one to answer now, and those to come. In the colour of the text around it. */
+export function QuestionSprites({ answered, count }: { answered: number; count: number }) {
+  return (
+    <span className="question-sprites" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <svg key={index} className={index < answered ? 'answered' : index === answered ? 'current' : 'to-come'} viewBox="0 0 22 24">
+          <path strokeWidth="2" d="M2 2H10L20 12L10 22H2L12 12Z" />
+        </svg>
+      ))}
+    </span>
   )
 }

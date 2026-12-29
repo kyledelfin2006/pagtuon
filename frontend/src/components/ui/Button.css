@@ -18,13 +18,14 @@
 
 .btn-primary,
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-fill);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
 }
 
 .btn-primary:hover:not(:disabled) {
-  border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
+  border-color: var(--color-fill-hover);
+  background: var(--color-fill-hover);
 }
 
 .btn-secondary,

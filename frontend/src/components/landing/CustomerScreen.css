@@ -7,6 +7,8 @@
   padding: var(--screen-bezel);
   border-radius: var(--radius-screen);
   background: var(--color-panel);
+  /* Shows the edge of the black phone on the black page. */
+  box-shadow: 0 0 0 var(--border) var(--color-panel-line);
 }
 
 /* The volume and power buttons on the side. */

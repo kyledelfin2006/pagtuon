@@ -14,8 +14,10 @@
   /* Borders of controls need 3:1 against the surface. */
   --color-control: #6b7686;
   --color-accent: #0b2a6f;
-  --color-accent-hover: #081f54;
-  --color-on-accent: #ffffff;
+  /* Behind white text: buttons, the open book, initials. On black, no blue is both light enough to read and dark enough for this. */
+  --color-fill: #0b2a6f;
+  --color-fill-hover: #081f54;
+  --color-on-fill: #ffffff;
   /* Logs and code are dark in both themes. */
   --color-panel: #0a0a0a;
   --color-panel-line: #0a0a0a;
@@ -87,6 +89,8 @@
   --workspace-min: 32rem;
   --card-min: 18rem;
   --shelf-page: 8.5rem;
+  --contents-min: 24rem;
+  --book-slant: clamp(0.75rem, 2vw, 1.5rem);
   --badge-column: 7rem;
   --link-column: 8rem;
   --control-height: 2.75rem;
@@ -130,33 +134,34 @@
 /* public/theme.js and ThemeToggle set the attribute. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-page: #121722;
-  --color-surface: #171e2b;
-  --color-ground: #0d1117;
-  --color-tint: #232f4a;
-  --color-text: #e8ecf4;
-  --color-muted: #a9b4c6;
-  --color-line: #2c3546;
-  --color-control: #7a879c;
-  --color-accent: #9ab6ff;
-  --color-accent-hover: #bccfff;
-  --color-on-accent: #0b1530;
-  --color-panel: #05080d;
-  --color-panel-line: #3a455a;
-  --color-panel-hover: #273043;
-  --color-on-panel: #f1f4f9;
-  --color-on-panel-muted: #c3ccdb;
+  --color-page: #0b0d12;
+  --color-surface: #13161d;
+  --color-ground: #050608;
+  --color-tint: #1b2642;
+  --color-text: #f3f5f9;
+  --color-muted: #a5aebf;
+  --color-line: #2a303d;
+  --color-control: #7b869b;
+  --color-accent: #8badff;
+  --color-fill: #274dcb;
+  --color-fill-hover: #3a61e0;
+  --color-on-fill: #ffffff;
+  --color-panel: #000000;
+  --color-panel-line: #363e4d;
+  --color-panel-hover: #232936;
+  --color-on-panel: #f3f5f9;
+  --color-on-panel-muted: #c3cad7;
   --color-success: #6fd3a3;
-  --color-success-ground: #10291d;
+  --color-success-ground: #0c2419;
   --color-error: #ff9d94;
-  --color-error-ground: #351a19;
+  --color-error-ground: #2e1413;
   --color-role-definition: #7fd0e3;
   --color-role-example: #cdb4f5;
   --color-role-caution: #f2b866;
   --color-role-key-idea: #f3a6cb;
-  --color-highlight-yellow: #51440c;
-  --color-highlight-blue: #26466c;
-  --color-highlight-pink: #6d3449;
+  --color-highlight-yellow: #4b3f08;
+  --color-highlight-blue: #1f3f66;
+  --color-highlight-pink: #64293f;
 }
 
 /*

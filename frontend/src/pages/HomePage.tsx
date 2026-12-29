@@ -1,5 +1,3 @@
-import { CircleCheck, CirclePlay, Lock, Trophy } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Difficulty, Scenario, ScenarioStatus, ScenarioSummary } from '../api/types'
@@ -7,11 +5,9 @@ import { useLoad } from '../api/useLoad'
 import { ChatMessage } from '../components/ChatMessage'
 import { LevelBar } from '../components/LevelBar'
 import { moduleName } from '../components/moduleName'
-import { Badge } from '../components/ui/Badge'
+import { BookSprite, PageSprite, QuestionSprites } from '../components/ProgressSprites'
 import { ButtonLink } from '../components/ui/Button'
 import { LoadState } from '../components/ui/LoadState'
-import { ProgressBar } from '../components/ui/ProgressBar'
-import '../components/ui/Rows.css'
 import './HomePage.css'
 
 const DIFFICULTY: Record<Difficulty, string> = {
@@ -20,20 +16,23 @@ const DIFFICULTY: Record<Difficulty, string> = {
   advanced: 'Advanced',
 }
 
-const STATUS: Record<ScenarioStatus, { icon: ReactNode; label: string }> = {
-  done: { icon: <CircleCheck />, label: 'Done' },
-  open: { icon: <CirclePlay />, label: 'Open' },
-  locked: { icon: <Lock />, label: 'Locked' },
+const STATUS: Record<ScenarioStatus, string> = { done: 'Done', open: 'Open', locked: 'Locked' }
+
+function isStarted(details: Scenario) {
+  return details.stepNumber > 1 || details.requiredLessonId !== null || details.revealedHints.length > 0
 }
 
-/** The dashboard: what to do next, and every scenario. */
+/** The dashboard: an open book with the problem to work on now, and below it the contents with every scenario. */
 export function HomePage() {
   const { data, error, reload } = useLoad('home', async () => {
     const [track, progress] = await Promise.all([api.track(), api.progress()])
-    const next = track.scenarios.find((scenario) => scenario.status === 'open')
-    // Only shows how far the learner is, so the dashboard also works without it.
-    const details = next ? await api.scenario(next.id).catch(() => null) : null
-    return { scenarios: track.scenarios, progress, next, details }
+    const open = track.scenarios.filter((scenario) => scenario.status === 'open')
+    // At most one for each module. Only shows how far the learner is, so the dashboard also works without it.
+    const loaded = await Promise.all(open.map((scenario) => api.scenario(scenario.id).catch(() => null)))
+    const details = loaded.filter((scenario) => scenario !== null)
+    const started = details.filter(isStarted).map((scenario) => scenario.id)
+    const next = open.find((scenario) => started.includes(scenario.id)) ?? open[0]
+    return { scenarios: track.scenarios, progress, started, next, details: details.find((scenario) => scenario.id === next?.id) }
   })
 
   return (
@@ -50,33 +49,34 @@ export function HomePage() {
       ) : (
         <>
           {data.next ? <NextScenario scenario={data.next} details={data.details} /> : <AllDone />}
-          <AllScenarios scenarios={data.scenarios} />
+          <Contents scenarios={data.scenarios} started={data.started} />
         </>
       )}
     </div>
   )
 }
 
-function NextScenario({ scenario, details }: { scenario: ScenarioSummary; details: Scenario | null }) {
-  const lessonFirst = details !== null && details.requiredLessonId !== null
-  const started = details !== null && (details.stepNumber > 1 || lessonFirst || details.revealedHints.length > 0)
+/** The left page says who needs help, and the right page what to do about it. */
+function NextScenario({ scenario, details }: { scenario: ScenarioSummary; details: Scenario | undefined }) {
+  const lessonFirst = details !== undefined && details.requiredLessonId !== null
+  const started = details !== undefined && isStarted(details)
   return (
-    <section className="next" aria-labelledby="next-title">
-      <div className="next-title">
-        <h2 id="next-title">{scenario.title}</h2>
-        <Badge>{DIFFICULTY[scenario.difficulty]}</Badge>
+    <section className="book" aria-labelledby="next-title">
+      <div className="book-left">
+        <ChatMessage {...scenario.opening} />
       </div>
-      <ChatMessage {...scenario.opening} />
-      <div className="next-action">
+      <div className="book-right">
         <div>
+          <h2 id="next-title">{scenario.title}</h2>
+          <p>{DIFFICULTY[scenario.difficulty]}</p>
+        </div>
+        <div className="book-questions">
           <p>
             {started
               ? `${lessonFirst ? 'Lesson, then question' : 'Question'} ${details.stepNumber} of ${details.stepCount}`
               : `${details ? `${details.stepCount} questions, up` : 'Up'} to ${scenario.xp} XP`}
           </p>
-          {started && (
-            <ProgressBar value={details.stepNumber - 1} max={details.stepCount} label={`Questions answered in ${scenario.title}`} />
-          )}
+          {details && <QuestionSprites answered={details.stepNumber - 1} count={details.stepCount} />}
         </div>
         <ButtonLink to={`/scenarios/${scenario.id}`}>
           {started ? 'Continue' : 'Start'}
@@ -89,57 +89,63 @@ function NextScenario({ scenario, details }: { scenario: ScenarioSummary; detail
 
 function AllDone() {
   return (
-    <section className="next all-done" aria-labelledby="next-title">
-      <Trophy aria-hidden="true" />
-      <h2 id="next-title">You finished every scenario</h2>
-      <p>Practise any of them again, or look back at the skills you earned.</p>
-      <ButtonLink to="/progress">See your progress</ButtonLink>
+    <section className="book" aria-labelledby="next-title">
+      <div className="book-left">
+        <h2 id="next-title">You finished every scenario</h2>
+        <p>You can practise any of them again.</p>
+      </div>
+      <div className="book-right">
+        <p>Look back at the skills you earned.</p>
+        <ButtonLink to="/progress">See your progress</ButtonLink>
+      </div>
     </section>
   )
 }
 
-function AllScenarios({ scenarios }: { scenarios: ScenarioSummary[] }) {
+function Contents({ scenarios, started }: { scenarios: ScenarioSummary[]; started: string[] }) {
   const done = scenarios.filter((scenario) => scenario.status === 'done').length
   const modules = [...new Set(scenarios.map((scenario) => scenario.module))]
   return (
     <section aria-labelledby="all-title">
-      <div className="all-top">
+      <div className="contents-top">
         <h2 id="all-title">All scenarios</h2>
         <p>
           {done} of {scenarios.length} done
         </p>
       </div>
       {scenarios.some((scenario) => scenario.status === 'locked') && (
-        <p>Finish a scenario to unlock the one after it. You can start with any module.</p>
+        <p className="contents-hint">Finish a scenario to unlock the one after it. You can start with any module.</p>
       )}
-      {modules.map((module) => (
-        <ModuleScenarios key={module} module={module} scenarios={scenarios.filter((scenario) => scenario.module === module)} />
-      ))}
+      <div className="contents">
+        {modules.map((module) => (
+          <ModuleContents
+            key={module}
+            module={module}
+            scenarios={scenarios.filter((scenario) => scenario.module === module)}
+            started={started}
+          />
+        ))}
+      </div>
     </section>
   )
 }
 
-function ModuleScenarios({ module, scenarios }: { module: string; scenarios: ScenarioSummary[] }) {
+function ModuleContents({ module, scenarios, started }: { module: string; scenarios: ScenarioSummary[]; started: string[] }) {
   return (
-    <section className="module-scenarios" aria-labelledby={`module-${module}`}>
-      <h3 id={`module-${module}`}>{moduleName(module)}</h3>
-      <ol className="rows scenario-list">
+    <section className="contents-module" aria-labelledby={`module-${module}`}>
+      <div className="contents-title">
+        <BookSprite done={scenarios.every((scenario) => scenario.status === 'done')} />
+        <h3 id={`module-${module}`}>{moduleName(module)}</h3>
+      </div>
+      <ol>
         {scenarios.map(({ id, title, difficulty, status }) => (
-          <li key={id} className={status}>
-            <span className="status" aria-hidden="true">
-              {STATUS[status].icon}
+          <li key={id}>
+            <PageSprite status={status} started={started.includes(id)} />
+            <span>
+              {status === 'locked' ? title : <Link to={`/scenarios/${id}`}>{title}</Link>}
+              <span className="visually-hidden">, {started.includes(id) ? 'Started' : STATUS[status]}</span>
             </span>
-            <span className="scenario-name">
-              {title}
-              <span className="visually-hidden">, {STATUS[status].label}</span>
-            </span>
-            <Badge>{DIFFICULTY[difficulty]}</Badge>
-            {status !== 'locked' && (
-              <Link to={`/scenarios/${id}`}>
-                {status === 'done' ? 'Practise again' : 'Play'}
-                <span className="visually-hidden">: {title}</span>
-              </Link>
-            )}
+            <span className="contents-difficulty">{DIFFICULTY[difficulty]}</span>
           </li>
         ))}
       </ol>

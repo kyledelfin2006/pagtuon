@@ -49,7 +49,7 @@ test('offers the next scenario, and shows which are done or locked', async () =>
   expect(screen.getByText('6 questions, up to 100 XP')).toBeInTheDocument()
   expect(screen.getByText('200 XP to level 2')).toBeInTheDocument()
   expect(screen.getByText('1 of 3 done')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Practise again: Bad errors' })).toHaveAttribute('href', '/scenarios/s1')
+  expect(screen.getByRole('link', { name: 'Bad errors' })).toHaveAttribute('href', '/scenarios/s1')
   expect(screen.queryByRole('link', { name: /Slow page/ })).not.toBeInTheDocument()
 
   const rows = within(screen.getByRole('list')).getAllByRole('listitem')
@@ -66,7 +66,7 @@ test('groups the scenarios by module, and every open one can be played', async (
 
   const databases = await screen.findByRole('region', { name: 'Databases' })
   expect(within(databases).getAllByRole('listitem')).toHaveLength(1)
-  expect(within(databases).getByRole('link', { name: 'Play: Unpaid charges' })).toHaveAttribute('href', '/scenarios/d1')
+  expect(within(databases).getByRole('link', { name: 'Unpaid charges' })).toHaveAttribute('href', '/scenarios/d1')
   expect(within(screen.getByRole('region', { name: 'REST APIs' })).getAllByRole('listitem')).toHaveLength(3)
   expect(screen.getByRole('link', { name: 'Start: Lost money' })).toBeInTheDocument()
 })
@@ -77,7 +77,32 @@ test('a scenario that was started shows how far it is', async () => {
 
   expect(await screen.findByRole('link', { name: 'Continue: Lost money' })).toBeInTheDocument()
   expect(screen.getByText('Question 3 of 6')).toBeInTheDocument()
-  expect(screen.getByRole('progressbar', { name: 'Questions answered in Lost money' })).toHaveAttribute('value', '2')
+  expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('Lost money, Started')
+})
+
+test('opens on the scenario that was started, even when another module comes first', async () => {
+  vi.mocked(api.track).mockResolvedValue({
+    scenarios: [...scenarios, scenario('d1', 'Unpaid charges', 'open', 'beginner', 'databases')],
+  })
+  vi.mocked(api.scenario).mockImplementation((id) => Promise.resolve(details({ id, stepNumber: id === 'd1' ? 2 : 1 })))
+  open()
+
+  expect(await screen.findByRole('link', { name: 'Continue: Unpaid charges' })).toHaveAttribute('href', '/scenarios/d1')
+  expect(screen.getByText('Help with Unpaid charges')).toBeInTheDocument()
+  expect(screen.queryByText('Help with Lost money')).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Lost money' })).toHaveAttribute('href', '/scenarios/s2')
+})
+
+test('one scenario that fails to load does not hide that another was started', async () => {
+  vi.mocked(api.track).mockResolvedValue({
+    scenarios: [...scenarios, scenario('d1', 'Unpaid charges', 'open', 'beginner', 'databases')],
+  })
+  vi.mocked(api.scenario).mockImplementation((id) =>
+    id === 'd1' ? Promise.resolve(details({ id, stepNumber: 2 })) : Promise.reject(new ApiError(500, 'INTERNAL_ERROR', 'Broken.')),
+  )
+  open()
+
+  expect(await screen.findByRole('link', { name: 'Continue: Unpaid charges' })).toBeInTheDocument()
 })
 
 test('works without knowing how far the scenario is', async () => {

@@ -52,6 +52,10 @@
   margin-left: auto;
 }
 
+.app-header-profile {
+  text-decoration: none;
+}
+
 .app-header-profile.active {
   border-color: var(--color-accent);
 }

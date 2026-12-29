@@ -51,3 +51,23 @@
   fill: none;
   stroke: var(--color-muted);
 }
+
+.question-sprites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.question-sprites svg {
+  height: var(--icon-large);
+  fill: currentColor;
+}
+
+.question-sprites .current {
+  fill: none;
+  stroke: currentColor;
+}
+
+.question-sprites .to-come {
+  opacity: 0.35;
+}
