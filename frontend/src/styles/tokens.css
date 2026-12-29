@@ -127,6 +127,13 @@
   --color-error-ground: #351a19;
 }
 
+/* The header for people who are logged in scrolls away with the page here. See AppHeader.css. */
+@media (max-width: 50rem) {
+  :root:has(.app-header) {
+    --header-offset: 0px;
+  }
+}
+
 @media (max-width: 40rem) {
   :root {
     --text-hero: 2rem;

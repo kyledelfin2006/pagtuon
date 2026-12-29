@@ -239,6 +239,21 @@ for (const [width, height] of [
   })
 }
 
+test('the header reaches both sides of the window and never runs off it', async ({ page }) => {
+  await register(page)
+  for (const width of [320, 641, 768, 800, 801, 1024, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    const logo = (await page.getByRole('banner').getByRole('link', { name: 'Pagtuon' }).boundingBox())!
+    const logOut = (await page.getByRole('button', { name: 'Log out' }).boundingBox())!
+    const left = logo.x
+    const right = width - (logOut.x + logOut.width)
+    expect(left, `left of the logo at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(left, `left of the logo at ${width}`).toBeLessThanOrEqual(32)
+    expect(right, `right of Log out at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(right, `right of Log out at ${width}`).toBeLessThanOrEqual(32)
+  }
+})
+
 test('the account forms fit a small phone and explain what is wrong', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/register')
