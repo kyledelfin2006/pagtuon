@@ -1,16 +1,41 @@
-/* A lesson is read for a long time, so everything here is one size up. */
+/* The lesson page has a ground of its own, and everything on it, the header too, takes its colours from there. */
+:root:has(.lesson-page) {
+  --color-page: var(--color-reading-ground);
+  --color-ground: var(--color-reading-ground);
+  --color-surface: var(--color-reading-surface);
+  --color-tint: var(--color-reading-tint);
+  --color-text: var(--color-reading-text);
+  --color-muted: var(--color-reading-muted);
+  --color-line: var(--color-reading-line);
+  --color-control: var(--color-reading-control);
+  --color-accent: var(--color-reading-accent);
+  --color-panel: var(--color-reading-panel);
+  --color-panel-line: var(--color-reading-panel);
+  --color-on-panel: var(--color-reading-text);
+  --color-success: var(--color-reading-success);
+  --color-success-ground: var(--color-reading-surface);
+  --color-error: var(--color-reading-error);
+  --color-error-ground: var(--color-reading-surface);
+}
+
+/* A jump that glides shows where the text went. Not for people who asked their device for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:has(.lesson-page) {
+    scroll-behavior: smooth;
+  }
+}
+
 .lesson-page {
   --text-title: var(--text-reading-title);
   --text-section: var(--text-reading-section);
   --text-card: var(--text-reading-card);
-  --text-caption: var(--text-body);
 
   display: grid;
-  grid-template-columns: var(--outline-width) minmax(0, var(--sheet-width));
+  grid-template-columns: var(--outline-width) minmax(0, var(--measure));
   justify-content: center;
   align-items: start;
-  column-gap: var(--space-48);
-  padding-block: var(--space-24) var(--section-gap);
+  column-gap: var(--space-64);
+  padding: var(--space-24) var(--reading-gutter) var(--section-gap);
 }
 
 .lesson-page > * {
@@ -19,11 +44,22 @@
 
 .lesson-page > .outline {
   grid-column: 1;
-  grid-row: span 2;
+  grid-row: span 3;
 }
 
-.lesson-page > :is(.lesson, .lesson-pager) {
+.lesson-page > :is(.lesson, .lesson-highlights, .lesson-pager) {
   grid-column: 2;
+}
+
+/* The line grows from the left with every scroll, so it needs no animation. */
+.reading-progress {
+  position: fixed;
+  inset: var(--header-offset) 0 auto;
+  z-index: 3;
+  height: var(--rail);
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .lesson-top {
@@ -32,103 +68,190 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 var(--space-16);
-  margin-bottom: var(--space-16);
+  margin-bottom: var(--space-24);
   color: var(--color-muted);
 }
 
 .lesson-page .lesson {
-  padding: var(--space-48);
-  border: var(--border) solid var(--color-line);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  position: relative;
+  gap: var(--space-32);
+}
+
+.lesson-page .markdown {
+  gap: var(--space-24);
+  max-width: none;
+  font-family: var(--font-reading);
   font-size: var(--text-reading);
+  line-height: var(--leading-reading);
 }
 
-/* A title that is jumped to keeps clear of the top of the window. */
-.lesson-page :is(h2[id], summary) {
-  scroll-margin-top: var(--space-64);
+.lesson-page [data-section] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-24);
 }
 
-.lesson-page .markdown h2[id] {
-  margin-top: var(--space-24);
-  padding-top: var(--space-32);
-  border-top: var(--border) solid var(--color-line);
+.lesson-page [data-section] + [data-section] {
+  margin-top: var(--space-32);
 }
 
-.lesson-page .markdown summary h2[id] {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: var(--text-card);
+.lesson-page .markdown h2,
+.lesson-page .markdown h3 {
+  margin-top: var(--space-16);
+  margin-bottom: calc(-1 * var(--space-8));
+}
+
+/* What is jumped to keeps clear of the top of the window. */
+.lesson-page :is([id], [data-section] > *) {
+  scroll-margin-top: var(--space-24);
 }
 
 .lesson-page .lesson-intro {
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-24);
-  border-radius: var(--radius-control);
-  background: var(--color-tint);
 }
 
-.lesson-page .lesson-intro code {
-  background: var(--color-surface);
+/* The rail hangs in the margin, so the words of every block start on the same line and keep the whole width. */
+.lesson-page .role {
+  margin-left: calc(-1 * (var(--role-gap) + var(--rail)));
 }
 
 .lesson-page .markdown pre {
-  padding: var(--space-24);
+  font-size: var(--text-caption);
 }
 
-/* Lines around every cell help the eye to stay in its row and column. */
-.lesson-page .markdown :is(th, td) {
-  padding: var(--space-12) var(--space-16);
-  border: var(--border) solid var(--color-line);
+.lesson-page .markdown p code,
+.lesson-page .markdown li code {
+  font-size: var(--text-body);
+}
+
+.lesson-page .markdown table {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
 }
 
 .lesson-page .markdown th {
-  background: var(--color-tint);
+  background: transparent;
+  border-bottom-color: var(--color-control);
 }
 
-.lesson-page .markdown summary {
-  min-height: var(--space-64);
-  padding-inline: var(--space-12);
+.lesson-page .markdown :is(th, td):first-child {
+  padding-left: 0;
 }
 
-.lesson-page .markdown summary:hover {
-  background: var(--color-ground);
+/* The rest of the lesson is not graded. The words say so, quietly, between two sections. */
+.lesson-page #lesson-more {
+  color: var(--color-muted);
+  font-size: var(--text-card);
 }
 
 .lesson-page .quick-check {
-  scroll-margin-top: var(--space-64);
+  margin-left: calc(-1 * (var(--role-gap) + var(--rail)));
+  padding: 0 0 0 var(--role-gap);
+  border: 0;
+  border-left: var(--rail) solid var(--color-role-check);
+  border-radius: 0;
+}
+
+.lesson-page .quick-check legend {
+  font-family: var(--font-reading);
+  font-size: var(--text-reading);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-reading);
+}
+
+.lesson-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.lesson-highlights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  margin-top: var(--section-gap);
+  padding-top: var(--space-32);
+  border-top: var(--border) solid var(--color-line);
+}
+
+.lesson-highlights [role='alert']:empty {
+  display: none;
+}
+
+.lesson-highlights li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  padding-block: var(--space-16);
+}
+
+.lesson-highlights li + li {
+  border-top: var(--border) solid var(--color-line);
+}
+
+.lesson-highlights li .btn {
+  margin-left: calc(-1 * var(--space-24));
+}
+
+.highlight-open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.lesson-highlights mark {
+  font-family: var(--font-reading);
+  font-size: var(--text-reading);
+  line-height: var(--leading-reading);
+}
+
+.highlight-open:hover mark {
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
+.highlight-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.highlight-hidden {
+  color: var(--color-muted);
 }
 
 .lesson-pager {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--space-16);
-  margin-top: var(--space-24);
+  margin-top: var(--space-48);
+  padding-top: var(--space-24);
+  border-top: var(--border) solid var(--color-line);
 }
 
 .lesson-pager a {
   display: flex;
-  flex: 1 1 var(--card-min);
   align-items: center;
   gap: var(--space-12);
-  padding: var(--space-16) var(--space-24);
-  border: var(--border) solid var(--color-control);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  min-height: var(--control-height);
   font-family: var(--font-heading);
   font-weight: var(--weight-heading);
   text-decoration: none;
 }
 
 .lesson-pager a:hover {
-  border-color: var(--color-accent);
-  background: var(--color-tint);
+  text-decoration: underline;
 }
 
 .lesson-pager .lesson-next {
-  justify-content: flex-end;
+  margin-left: auto;
   text-align: right;
 }
 
@@ -149,24 +272,27 @@
   /* Not a grid, so that the list of sections can stay at the top all the way down. */
   .lesson-page {
     display: block;
-    max-width: var(--sheet-width);
+    max-width: calc(var(--measure) + 2 * var(--reading-gutter));
+    margin-inline: auto;
+  }
+
+  /* The closed list of sections covers the top of the window here. */
+  .lesson-page :is([id], [data-section] > *) {
+    scroll-margin-top: var(--space-64);
   }
 }
 
 @media (max-width: 40rem) {
-  .lesson-page .lesson {
-    padding: var(--space-24) var(--space-16);
-  }
-
-  .lesson-page .lesson-intro {
-    padding: var(--space-16);
-  }
-
-  .lesson-page .markdown :is(th, td) {
-    padding: var(--space-8);
+  /* The rail and its gap fit in the gutter, so they take no width from the text. */
+  .lesson-page {
+    --role-gap: var(--space-8);
   }
 
   .lesson-page .markdown pre {
-    padding: var(--space-16);
+    padding: var(--space-12);
+  }
+
+  .lesson-highlights li .btn {
+    margin-left: calc(-1 * var(--space-16));
   }
 }

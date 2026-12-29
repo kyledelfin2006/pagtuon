@@ -29,13 +29,15 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-Account 7 has only 100 payments. But the database doesn't know where they are, so it reads **all million rows** and throws away 999,900. This is called a **sequential scan**. Twice as many rows mean about twice as much work.
+> [!definition]
+> Account 7 has only 100 payments. But the database doesn't know where they are, so it reads **all million rows** and throws away 999,900. This is called a **sequential scan**. Twice as many rows mean about twice as much work.
 
-An **index** solves this. It works like [the index at the back of a book][pg-index-intro]: a sorted list that says where to look. You create it once, and the database keeps it up to date:
-
-```sql
-CREATE INDEX payments_account_created ON payments (account_id, created_at);
-```
+> [!definition]
+> An **index** solves this. It works like [the index at the back of a book][pg-index-intro]: a sorted list that says where to look. You create it once, and the database keeps it up to date:
+>
+> ```sql
+> CREATE INDEX payments_account_created ON payments (account_id, created_at);
+> ```
 
 Now the database goes straight to account 7 and reads 20 payments. The query stays the same.
 
@@ -48,7 +50,8 @@ How do you know what a query does? Put `EXPLAIN` in front of it. The database an
 
 Look at the plan **first**. Without it you are guessing.
 
-An index isn't free. Every `INSERT` must [update each index too][pg-index-intro], and each one takes up space. So add an index for a query that needs it, not for every column.
+> [!key idea]
+> An index isn't free. Every `INSERT` must [update each index too][pg-index-intro], and each one takes up space. So add an index for a query that needs it, not for every column.
 
 That is enough for the quick check. The rest of the lesson reads a real plan, and explains why this index has two columns.
 
@@ -82,7 +85,8 @@ Start with the **innermost** line, the one furthest to the right. It runs first 
 
 A real plan also shows `loops`, how often a step ran. If it is more than 1, the actual time and rows are [averages for one run][pg-explain-analyze], so multiply them by `loops`.
 
-**A large number in the last line of that table is the best sign of a missing index.** Here the database read a million rows to keep 100.
+> [!key idea]
+> **A large number in the last line of that table is the best sign of a missing index.** Here the database read a million rows to keep 100.
 
 With the index, the plan is:
 
@@ -101,19 +105,30 @@ These times come from PostgreSQL 18 on one idle computer, with the whole table i
 
 On a large table you may also see `Parallel Seq Scan` below `Gather`. Several workers then share the reading. It is still a sequential scan.
 
-**Careful:** `EXPLAIN ANALYZE` really runs the statement. For an `UPDATE` or `DELETE`, [put it in a transaction][pg-explain-ref] and roll back.
+> [!caution]
+> `EXPLAIN ANALYZE` really runs the statement. For an `UPDATE` or `DELETE`, [put it in a transaction][pg-explain-ref] and roll back.
+
+> [!check]
+> A plan shows `Rows Removed by Filter: 999900` and keeps 100 rows. What does it point to?
+>
+> - [x] A missing index
+> - [ ] A `LIMIT` that is too low
+> - [ ] An index that is too large
+>
+> The database read a million rows to find 100.
 
 ## How the work grows
 
-The same query, on tables of three sizes:
-
-| Payments in the table | Rows checked without an index | Rows read with the index |
-|---|---|---|
-| 10,000 | 10,000 | 1 |
-| 100,000 | 100,000 | 10 |
-| 1,000,000 | 1,000,000 | 20 |
-
-Account 7 has 1, 10 and 100 payments in them, and `LIMIT` stops at 20.
+> [!example]
+> The same query, on tables of three sizes:
+>
+> | Payments in the table | Rows checked without an index | Rows read with the index |
+> |---|---|---|
+> | 10,000 | 10,000 | 1 |
+> | 100,000 | 100,000 | 10 |
+> | 1,000,000 | 1,000,000 | 20 |
+>
+> Account 7 has 1, 10 and 100 payments in them, and `LIMIT` stops at 20.
 
 This is why slow queries reach production. On a developer's computer the table has 50 rows, and every query is fast. Test with a realistic number of rows. You can make them up:
 
@@ -128,13 +143,23 @@ FROM generate_series(1::bigint, 1000000) AS n;
 
 Then run `ANALYZE payments_test;`. It [collects the statistics][pg-analyze] that the database uses to choose a plan.
 
+> [!check]
+> A query is fast on a developer's table of 50 rows. What does that tell you about a million rows?
+>
+> - [ ] It will be just as fast
+> - [x] Very little
+> - [ ] It will use an index
+>
+> With 50 rows, every query is fast. Test with a realistic number.
+
 ## Choosing an index
 
 ### Two columns, in the right order
 
 The query does two things: it finds one account, and it wants the newest payments first. The index `(account_id, created_at)` is sorted the same way: by account, and by date within each account.
 
-Think of a phone book, sorted by last name and then by first name. It is great for "Santos", and for "Santos, Ben". It is little help for "everyone called Ben".
+> [!example]
+> Think of a phone book, sorted by last name and then by first name. It is great for "Santos", and for "Santos, Ben". It is little help for "everyone called Ben".
 
 | Condition | Does `(account_id, created_at)` fit? |
 |---|---|
@@ -143,7 +168,8 @@ Think of a phone book, sorted by last name and then by first name. It is great f
 | `account_id = 7 ORDER BY created_at DESC` | Yes, read backward |
 | `created_at > '2025-12-01'` | Poorly. The [first column is missing][pg-multicolumn] |
 
-A useful order is: first the columns that you compare with `=`, then the one that you sort by or compare with `<` and `>`.
+> [!key idea]
+> A useful order is: first the columns that you compare with `=`, then the one that you sort by or compare with `<` and `>`.
 
 An index on `account_id` alone would help a lot too. The database would find the 100 payments, then sort them. The second column saves the sort, and it lets `LIMIT` [stop early][pg-ordering]. That matters most for accounts with many payments.
 
@@ -160,17 +186,27 @@ An index on `account_id` alone would help a lot too. The database would find the
 | The table is [small][pg-examine] | 50 rows that fit in one page |
 | The column is hidden in a calculation | `account_id + 0 = 7` |
 
-The last one is common with dates and text. `WHERE date(created_at) = '2025-12-01'` can't use the index on `created_at`. Compare the column itself:
-
-```sql
-SELECT COUNT(*)
-FROM payments
-WHERE account_id = 7
-  AND created_at >= '2025-12-01'
-  AND created_at < '2025-12-02';
-```
+> [!caution]
+> The last one is common with dates and text. `WHERE date(created_at) = '2025-12-01'` can't use the index on `created_at`. Compare the column itself:
+>
+> ```sql
+> SELECT COUNT(*)
+> FROM payments
+> WHERE account_id = 7
+>   AND created_at >= '2025-12-01'
+>   AND created_at < '2025-12-02';
+> ```
 
 A sequential scan isn't a mistake in itself. For a small table, or a report over every row, it is the best plan.
+
+> [!check]
+> Which index fits `WHERE account_id = 7 ORDER BY created_at DESC`?
+>
+> - [ ] `(created_at, account_id)`
+> - [ ] `(created_at)`
+> - [x] `(account_id, created_at)`
+>
+> First the column that you compare with `=`, then the one that you sort by.
 
 ## What an index costs
 
@@ -182,15 +218,34 @@ A sequential scan isn't a mistake in itself. For a small table, or a report over
 CREATE INDEX CONCURRENTLY payments_created ON payments (created_at);
 ```
 
-It can't run [inside a transaction][pg-create-index]. If it fails, it leaves an invalid index behind, which still slows down writes. Drop it and try again.
+> [!caution]
+> It can't run [inside a transaction][pg-create-index]. If it fails, it leaves an invalid index behind, which still slows down writes. Drop it and try again.
 
 An index that no query uses still costs something. [Remove it][pg-index-intro], unless it [enforces a primary key or a `UNIQUE` rule][pg-unique-index].
+
+> [!check]
+> You need a new index on a table that is written to all day. What lets the writes go on?
+>
+> - [x] `CREATE INDEX CONCURRENTLY`
+> - [ ] A plain `CREATE INDEX`
+> - [ ] Building it inside a transaction
+>
+> A plain `CREATE INDEX` blocks writes until it is done. The concurrent one can't run inside a transaction.
 
 ## When an index isn't the answer
 
 - **The query asks for too much.** A history without `LIMIT` gets slower for the most loyal customers. Load it page by page.
 - **Too many queries.** One page that sends 100 small queries can be slow although each is fast. Count them, and load the rows together with a join.
 - **It waits for someone.** An `UPDATE` on a row that another transaction has changed waits until that one ends. No index helps. [Changing data safely](/lessons/changing-data-safely) explains why.
+
+> [!check]
+> One page sends 100 small queries, and each is fast. What helps?
+>
+> - [ ] An index for each query
+> - [x] Loading the rows together with a join
+> - [ ] A longer timeout
+>
+> The number of queries is the problem, not the speed of each one.
 
 ## A routine for slow queries
 
@@ -200,12 +255,30 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 4. Change **one** thing.
 5. Run it again and compare. Keep the index only if it helped.
 
+> [!check]
+> You changed two things, and the query is faster. What went wrong?
+>
+> - [ ] Nothing, it is faster
+> - [ ] You should have changed three
+> - [x] You don't know which change helped
+>
+> Change one thing, run it again and compare.
+
 ## Trade-offs and limits
 
 - **Reads and writes compete.** A table that is read often and rarely changed can carry more indexes than a log that gets a thousand rows a second.
 - **One index can serve several queries.** `(account_id, created_at)` usually makes a separate index on `account_id` unnecessary.
 - **Plans change.** The database decides again as the data grows. A query can become slow, or fast, without a change in the code.
 - **There are other kinds of index**, for example for searching in text. This lesson is about the normal one, the B-tree.
+
+> [!check]
+> You have an index on `(account_id, created_at)`. Do you also need one on `account_id`?
+>
+> - [x] Usually not
+> - [ ] Yes, always
+> - [ ] Only if the table is small
+>
+> The first column of the index already serves that search.
 
 ## Common mistakes
 

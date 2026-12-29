@@ -26,9 +26,31 @@
   --color-success-ground: #e6f4ec;
   --color-error: #a32018;
   --color-error-ground: #fcebe9;
+  /* The lesson page: a cool grey-green that is easy on the eyes for an hour. It replaces the colours above there. */
+  --color-reading-ground: #dae3df;
+  --color-reading-surface: #e9efec;
+  --color-reading-tint: #c9d5cf;
+  --color-reading-panel: #cdd8d3;
+  --color-reading-text: #16211c;
+  --color-reading-muted: #42524a;
+  --color-reading-line: #aebdb5;
+  --color-reading-control: #596a62;
+  --color-reading-accent: #0b2a6f;
+  --color-reading-success: #0b5c3b;
+  --color-reading-error: #96190f;
+  /* What a block of a lesson is for, and the reader's own highlights. */
+  --color-role-definition: #1c4b86;
+  --color-role-example: #6a3787;
+  --color-role-caution: #97331a;
+  --color-role-key-idea: #0c5a44;
+  --color-role-check: #665000;
+  --color-highlight-yellow: #f3df7c;
+  --color-highlight-blue: #b5d3f2;
+  --color-highlight-pink: #f2bccb;
 
   --font-heading: 'Lexend Variable', system-ui, sans-serif;
   --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-reading: 'Literata Variable', Georgia, serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, monospace;
   --weight-regular: 400;
   --weight-medium: 500;
@@ -44,12 +66,13 @@
   --text-caption: 0.875rem;
   --text-small: 0.8125rem;
   /* The lesson page, where the text is read for a long time. */
-  --text-reading: 1.125rem;
+  --text-reading: 1.1875rem;
   --text-reading-title: 2.75rem;
   --text-reading-section: 1.875rem;
   --text-reading-card: 1.375rem;
   --leading-heading: 1.2;
   --leading-body: 1.6;
+  --leading-reading: 1.7;
 
   --space-4: 0.25rem;
   --space-8: 0.5rem;
@@ -64,7 +87,10 @@
   --page-padding: var(--space-32);
   --section-gap: var(--space-64);
   --reading-width: 68ch;
-  --sheet-width: 52rem;
+  /* Lines of at most 76 characters in the reading font. A "ch" is the width of a zero, wider than most letters. */
+  --measure: 40rem;
+  --reading-gutter: clamp(1rem, 4vw, 3rem);
+  --note-width: 24rem;
   --outline-width: 16rem;
   --form-width: 28rem;
   --level-width: 24rem;
@@ -96,6 +122,10 @@
   --border: 1px;
   --border-strong: 2px;
   --focus-ring: 3px;
+  /* Beside a block of a lesson, and how far its text is from it. */
+  --rail: 3px;
+  --role-gap: 1rem;
+  --role-colour: var(--color-control);
 
   /* How long something takes to arrive, and the pause between two arrivals. */
   --motion-arrive: 250ms;
@@ -125,13 +155,39 @@
   --color-success-ground: #10291d;
   --color-error: #ff9d94;
   --color-error-ground: #351a19;
+  --color-reading-ground: #303d38;
+  --color-reading-surface: #384741;
+  --color-reading-tint: #41524b;
+  --color-reading-panel: #28332f;
+  --color-reading-text: #e6eee9;
+  --color-reading-muted: #c2cfc8;
+  --color-reading-line: #566a61;
+  --color-reading-control: #9db0a6;
+  --color-reading-accent: #b7cbff;
+  --color-reading-success: #7fdcae;
+  --color-reading-error: #ffaba2;
+  --color-role-definition: #9cc6f8;
+  --color-role-example: #dab8f1;
+  --color-role-caution: #ffad96;
+  --color-role-key-idea: #88dcb4;
+  --color-role-check: #e7cf72;
+  --color-highlight-yellow: #594b0e;
+  --color-highlight-blue: #2a4b73;
+  --color-highlight-pink: #6d3449;
+}
+
+/* The header for people who are logged in scrolls away with the page here. See AppHeader.css. */
+@media (max-width: 50rem) {
+  :root:has(.app-header) {
+    --header-offset: 0px;
+  }
 }
 
 @media (max-width: 40rem) {
   :root {
     --text-hero: 2rem;
     --text-title: 1.75rem;
-    --text-reading: 1.0625rem;
+    --text-reading: 1.125rem;
     --text-reading-title: 2rem;
     --text-reading-section: 1.5rem;
     --text-reading-card: 1.25rem;

@@ -13,17 +13,19 @@
 
 Support sends you a message: "A store says some customers haven't paid. Can you list the unpaid charges?" The answer is in the database.
 
-A database keeps data in **tables**. Each **row** is one thing, here one charge. Each **column** is one fact about it. This is the table `charges`:
+> [!definition]
+> A database keeps data in **tables**. Each **row** is one thing, here one charge. Each **column** is one fact about it. This is the table `charges`:
+>
+> | id | store | amount | created_at | paid_at |
+> |---|---|---|---|---|
+> | 1 | Mabini Mart | 250 | 2026-12-01 09:15 | 2026-12-01 09:16 |
+> | 2 | Rizal Bakery | 120 | 2026-12-01 10:02 | `NULL` |
+> | 3 | Mabini Mart | 980 | 2026-12-02 14:40 | `NULL` |
+> | 4 | Luna Pharmacy | 430 | 2026-12-03 08:05 | 2026-12-03 08:30 |
+> | 5 | Mabini Mart | 75 | 2026-12-03 17:55 | 2026-12-03 17:55 |
 
-| id | store | amount | created_at | paid_at |
-|---|---|---|---|---|
-| 1 | Mabini Mart | 250 | 2026-12-01 09:15 | 2026-12-01 09:16 |
-| 2 | Rizal Bakery | 120 | 2026-12-01 10:02 | `NULL` |
-| 3 | Mabini Mart | 980 | 2026-12-02 14:40 | `NULL` |
-| 4 | Luna Pharmacy | 430 | 2026-12-03 08:05 | 2026-12-03 08:30 |
-| 5 | Mabini Mart | 75 | 2026-12-03 17:55 | 2026-12-03 17:55 |
-
-The column `id` is the **primary key**. Its value is different in every row and is never missing, so it [points to exactly one row][pg-pk]. Two charges can have the same store and amount, but never the same `id`.
+> [!definition]
+> The column `id` is the **primary key**. Its value is different in every row and is never missing, so it [points to exactly one row][pg-pk]. Two charges can have the same store and amount, but never the same `id`.
 
 You read a table with `SELECT`:
 
@@ -39,15 +41,17 @@ WHERE store = 'Mabini Mart';
 
 Text goes in [single quotes][pg-strings].
 
-Now the unpaid charges. A charge that nobody has paid has no payment time. SQL writes "no value here" as **`NULL`**. It isn't zero, and it isn't empty text. It means "unknown", so you can't compare it with `=`. You [test it with `IS NULL`][pg-compare]:
+> [!definition]
+> Now the unpaid charges. A charge that nobody has paid has no payment time. SQL writes "no value here" as **`NULL`**. It isn't zero, and it isn't empty text. It means "unknown", so you can't compare it with `=`. You [test it with `IS NULL`][pg-compare]:
+>
+> ```sql
+> SELECT id, store, amount
+> FROM charges
+> WHERE paid_at IS NULL;
+> ```
 
-```sql
-SELECT id, store, amount
-FROM charges
-WHERE paid_at IS NULL;
-```
-
-This returns charges 2 and 3. With `paid_at = NULL` you get **no rows and no error**, which looks like "everyone has paid".
+> [!caution]
+> This returns charges 2 and 3. With `paid_at = NULL` you get **no rows and no error**, which looks like "everyone has paid".
 
 Last, the order. A table has no order you can rely on. Without `ORDER BY`, rows come back in [whatever order is fastest][pg-select]. Say what you want:
 
@@ -72,14 +76,24 @@ SELECT id, amount FROM charges;
 
 A new column then doesn't silently travel to the app, and a reader sees what the code depends on.
 
-You can rename a column in the result with `AS`, and calculate new ones:
-
-```sql
-SELECT id, amount * 100 AS amount_in_centavos
-FROM charges;
-```
+> [!example]
+> You can rename a column in the result with `AS`, and calculate new ones:
+>
+> ```sql
+> SELECT id, amount * 100 AS amount_in_centavos
+> FROM charges;
+> ```
 
 This changes only what you see. The stored values stay the same.
+
+> [!check]
+> What does `SELECT amount * 100 AS centavos FROM charges` change in the table?
+>
+> - [x] Nothing
+> - [ ] It multiplies every amount by 100
+> - [ ] It adds a column `centavos`
+>
+> It changes only what you see. The stored values stay the same.
 
 ## Combining conditions
 
@@ -102,7 +116,8 @@ SELECT id FROM charges
 WHERE store = 'Mabini Mart' OR store = 'Rizal Bakery' AND paid_at IS NULL;
 ```
 
-The database reads this as "every Mabini Mart charge, **or** the unpaid Rizal Bakery ones". It returns 1, 2, 3 and 5, including two that were paid. Add parentheses:
+> [!caution]
+> The database reads this as "every Mabini Mart charge, **or** the unpaid Rizal Bakery ones". It returns 1, 2, 3 and 5, including two that were paid. Add parentheses:
 
 ```sql
 SELECT id FROM charges
@@ -110,6 +125,15 @@ WHERE (store = 'Mabini Mart' OR store = 'Rizal Bakery') AND paid_at IS NULL;
 ```
 
 Now you get 2 and 3.
+
+> [!check]
+> How does the database read `A OR B AND C`?
+>
+> - [ ] `(A OR B) AND C`
+> - [x] `A OR (B AND C)`
+> - [ ] From left to right
+>
+> `AND` binds more tightly than `OR`. Parentheses make it say what you mean.
 
 ## NULL has three answers
 
@@ -124,12 +148,13 @@ A condition can be true, false or [unknown][pg-logic]. Comparing anything with `
 | `paid_at IS NULL` | True | Yes |
 | `paid_at IS NOT NULL` | False | No |
 
-The fourth line surprises people. The opposite of "unknown" is still "unknown". So these two queries **don't add up to the whole table**:
-
-```sql
-SELECT id FROM charges WHERE paid_at > '2026-12-02';        -- 4 and 5
-SELECT id FROM charges WHERE NOT (paid_at > '2026-12-02');  -- 1 only
-```
+> [!key idea]
+> The fourth line surprises people. The opposite of "unknown" is still "unknown". So these two queries **don't add up to the whole table**:
+>
+> ```sql
+> SELECT id FROM charges WHERE paid_at > '2026-12-02';        -- 4 and 5
+> SELECT id FROM charges WHERE NOT (paid_at > '2026-12-02');  -- 1 only
+> ```
 
 Charges 2 and 3 are in neither. If you want them, say so:
 
@@ -139,6 +164,15 @@ WHERE paid_at > '2026-12-02' OR paid_at IS NULL;
 ```
 
 A column can be declared `NOT NULL`, and then it always has a value. A primary key is [always `NOT NULL`][pg-pk]. For every other column, check before you trust your condition.
+
+> [!check]
+> A charge has no `paid_at`. Does `WHERE NOT (paid_at > '2026-12-02')` return it?
+>
+> - [ ] Yes, it was not paid after that date
+> - [ ] Only with `ORDER BY`
+> - [x] No, the result is unknown
+>
+> The opposite of unknown is still unknown, and `WHERE` keeps only what is true.
 
 ## Sorting and limiting
 
@@ -152,13 +186,14 @@ ORDER BY store, amount DESC;
 
 ### Where NULL sorts
 
-PostgreSQL sorts `NULL` [as larger than any value][pg-order]. So `ORDER BY paid_at DESC` puts the **unpaid** charges first, not the most recent payment. Two ways to get what you meant:
-
-```sql
-SELECT id, paid_at FROM charges ORDER BY paid_at DESC NULLS LAST;
-
-SELECT id, paid_at FROM charges WHERE paid_at IS NOT NULL ORDER BY paid_at DESC;
-```
+> [!caution]
+> PostgreSQL sorts `NULL` [as larger than any value][pg-order]. So `ORDER BY paid_at DESC` puts the **unpaid** charges first, not the most recent payment. Two ways to get what you meant:
+>
+> ```sql
+> SELECT id, paid_at FROM charges ORDER BY paid_at DESC NULLS LAST;
+>
+> SELECT id, paid_at FROM charges WHERE paid_at IS NOT NULL ORDER BY paid_at DESC;
+> ```
 
 Other databases may place `NULL` differently.
 
@@ -173,7 +208,17 @@ ORDER BY created_at DESC, id DESC
 LIMIT 1;
 ```
 
-The PostgreSQL manual asks for [an order that is unique][pg-limit] whenever you use `LIMIT`.
+> [!key idea]
+> The PostgreSQL manual asks for [an order that is unique][pg-limit] whenever you use `LIMIT`.
+
+> [!check]
+> Why add `id DESC` after `ORDER BY created_at DESC` when you use `LIMIT 1`?
+>
+> - [x] To decide between rows with the same time
+> - [ ] To make the query faster
+> - [ ] To leave out rows with `NULL`
+>
+> Without it, the database may return either of two rows that tie.
 
 ## Trade-offs and limits
 
@@ -181,6 +226,15 @@ The PostgreSQL manual asks for [an order that is unique][pg-limit] whenever you 
 - **SQL differs between databases.** The examples here are for PostgreSQL. The basics carry over, but details such as sorting `NULL` may not.
 - **`NULL` is sometimes the right choice.** "Not paid yet" has no time to store. A made-up date such as 1900-01-01 would be worse, because queries would treat it as real.
 - **Reading is not free.** On a large table, a query can be slow even when it returns few rows. A later lesson covers why.
+
+> [!check]
+> A charge is not paid yet. What should `paid_at` hold?
+>
+> - [ ] 1900-01-01
+> - [x] `NULL`
+> - [ ] The time of the charge
+>
+> A made-up date would be treated as real. `NULL` says that there is no value.
 
 ## Common mistakes
 

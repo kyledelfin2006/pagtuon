@@ -67,6 +67,7 @@ test('the quick check comes right after the essentials and leads back to the lis
     'Quick check',
     'The rest of the lesson',
     'History',
+    'Your highlights',
   ])
 
   await userEvent.click(screen.getByRole('radio', { name: 'B' }))

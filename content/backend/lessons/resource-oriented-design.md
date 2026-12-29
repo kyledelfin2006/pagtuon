@@ -12,32 +12,35 @@
 
 ## The essentials
 
-A payments team adds one endpoint for each thing the app needs:
-
-```text
-POST /doPayment
-POST /getPaymentList
-POST /getPaymentList2
-GET  /cancelPayment?id=81
-```
+> [!example]
+> A payments team adds one endpoint for each thing the app needs:
+>
+> ```text
+> POST /doPayment
+> POST /getPaymentList
+> POST /getPaymentList2
+> GET  /cancelPayment?id=81
+> ```
 
 Each name must be learned separately. Nobody remembers how `getPaymentList2` differs from the first. The last one is dangerous: `GET` is meant for reading, so a link preview or a crawler that opens it could cancel a payment.
 
-**Resource-oriented design** starts from the things, not the actions. Name the things with URIs, and let the HTTP method say what to do:
+> [!key idea]
+> **Resource-oriented design** starts from the things, not the actions. Name the things with URIs, and let the HTTP method say what to do:
+>
+> | Request | Meaning |
+> |---|---|
+> | `GET /payments` | List payments |
+> | `POST /payments` | Create a payment |
+> | `GET /payments/81` | Read payment 81 |
+> | `PATCH /payments/81` | Change part of payment 81 |
+> | `DELETE /payment-links/42` | Remove payment link 42 |
 
-| Request | Meaning |
-|---|---|
-| `GET /payments` | List payments |
-| `POST /payments` | Create a payment |
-| `GET /payments/81` | Read payment 81 |
-| `PATCH /payments/81` | Change part of payment 81 |
-| `DELETE /payment-links/42` | Remove payment link 42 |
-
-Three terms to know:
-
-- A **resource** is anything worth naming: a payment, a customer, the list of today's payments.
-- A **collection** is a resource that contains others, such as `/payments`. An **item** is one of them, such as `/payments/81`.
-- A **representation** is what travels over the network: the resource described in a format such as JSON.
+> [!definition]
+> Three terms to know:
+>
+> - A **resource** is anything worth naming: a payment, a customer, the list of today's payments.
+> - A **collection** is a resource that contains others, such as `/payments`. An **item** is one of them, such as `/payments/81`.
+> - A **representation** is what travels over the network: the resource described in a format such as JSON.
 
 Once you know that customers live at `/customers`, you can guess how to list them, read one and add one. That is the main benefit: a few rules replace a long list of names.
 
@@ -49,9 +52,19 @@ HTTP [doesn't limit what a resource can be][9110-resource]. It is simply the tar
 
 Roy Fielding, who defined REST, describes a resource as a [concept that stays the same while its value changes][fielding-resource]. "The latest exchange rate" and "the exchange rate of 1 May" are two resources. On 1 May they have the same value, but they mean different things.
 
-You never receive the resource itself. You receive a [representation][9110-representation]: data plus information about that data. One resource can have several, for example JSON for the app and CSV for the accountant.
+> [!key idea]
+> You never receive the resource itself. You receive a [representation][9110-representation]: data plus information about that data. One resource can have several, for example JSON for the app and CSV for the accountant.
 
 So a resource doesn't have to match a table in your database. Google's guide calls an API that is identical to the database structure [an anti-pattern][aip-121], because it ties the two tightly together. A change to a table can then break your clients.
+
+> [!check]
+> One payment can be downloaded as JSON or as CSV. How many resources is that?
+>
+> - [ ] Two, one for each format
+> - [x] One, with two representations
+> - [ ] None, because a file is not a resource
+>
+> The payment is the resource. JSON and CSV are two ways to describe it.
 
 ## Designing URIs
 
@@ -77,7 +90,8 @@ They say nothing about plural nouns. That is convention.
 | Zalando | [Plural][zalando-plural] | [`kebab-case`][zalando-names] | [Never][zalando-verbs] |
 | Stripe | [Plural][stripe-refund] | [`snake_case`][stripe-cancel] | [As the last segment][stripe-cancel] |
 
-They agree on plural nouns and on little else. Follow the style your API already has. Consistency helps your users more than the "best" choice.
+> [!key idea]
+> They agree on plural nouns and on little else. Follow the style your API already has. Consistency helps your users more than the "best" choice.
 
 ### Nesting
 
@@ -105,7 +119,17 @@ GET /payments?customer=7
 
 Clients should treat an id as text without meaning. Azure tells them [never to take ids apart][azure-ids]. Zalando warns that counting numbers [can reveal business data][zalando-ids], such as how many orders you get.
 
-An id that is hard to guess is still not a permission check. Always check that the caller may see the item.
+> [!caution]
+> An id that is hard to guess is still not a permission check. Always check that the caller may see the item.
+
+> [!check]
+> A receipt has its own unique id. Which URI follows the rule about nesting?
+>
+> - [ ] `/customers/7/accounts/3/payments/81/receipts/2`
+> - [ ] `/getReceipt?id=2`
+> - [x] `/receipts/2`
+>
+> A thing with its own id can have its own place. The client then needs one id instead of four.
 
 ## Choosing the method
 
@@ -143,7 +167,8 @@ After creating something with `POST`, the server [should answer `201` with a `Lo
 
 If the client knows the URI, `PUT` works. The server [must answer `201`][9110-put] when the `PUT` created the resource, and `200` or `204` when it replaced one.
 
-**A common trap:** `PUT` replaces the whole state. If you send only the changed fields, you are saying that the others should go. Use `PATCH` for a partial change. Its body needs a [format that describes changes][5789], such as [JSON Merge Patch][7396].
+> [!caution]
+> `PUT` replaces the whole state. If you send only the changed fields, you are saying that the others should go. Use `PATCH` for a partial change. Its body needs a [format that describes changes][5789], such as [JSON Merge Patch][7396].
 
 ### Reading with a long query: QUERY
 
@@ -161,6 +186,15 @@ Accept: application/json
 ```
 
 The method is new, so check that your framework, proxies and clients support it. For ordinary filters, `GET` is still the simplest choice.
+
+> [!check]
+> You send `PUT /payments/81` with only the field `amount`. What are you asking for?
+>
+> - [x] Make the payment exactly this, without the other fields
+> - [ ] Change the amount and keep the rest
+> - [ ] Create a second payment
+>
+> `PUT` states the whole new state. For a partial change, use `PATCH`.
 
 ## Actions that don't fit
 
@@ -186,7 +220,17 @@ To decide, ask:
 2. Is it a plain edit? Use `PATCH`.
 3. Is it a guarded step with side effects? Use an action with `POST`, in the style of your API.
 
-Whatever you choose, never use `GET` for it. If a URI can trigger a change, the standard says that the owner [must disable that for safe methods][9110-safe].
+> [!caution]
+> Whatever you choose, never use `GET` for it. If a URI can trigger a change, the standard says that the owner [must disable that for safe methods][9110-safe].
+
+> [!check]
+> A refund has an amount, a date and a status of its own. What suits it best?
+>
+> - [ ] `PATCH` with `{ "status": "refunded" }`
+> - [x] A resource, created with `POST /refunds`
+> - [ ] `GET /payments/81/refund`
+>
+> An action that produces something with its own data or history can be a resource.
 
 ## Working with collections
 
@@ -232,6 +276,15 @@ Link: </payments?limit=2&cursor=q7Zt9KfX2m>; rel="next"
 
 `Link` is a [standard header][8288], and `next` is a [registered name][iana-links] for the next part of a series. Many APIs put the link in the body instead. A cursor doesn't promise perfection either: Azure requires teams to [document that items may be skipped or repeated][azure-paging] unless they prevent it.
 
+> [!check]
+> New payments arrive while a customer pages through the list. Which paging keeps the pages from shifting?
+>
+> - [x] A cursor
+> - [ ] An offset
+> - [ ] Neither can
+>
+> A cursor marks where to continue. An offset counts from the start, so a new item moves everything.
+
 ## Content negotiation
 
 One resource can have several formats. The client asks with `Accept`, and each message states its own format with `Content-Type`:
@@ -256,6 +309,15 @@ id,amount,currency
 - `415` means "I can't read the format **you sent**".
 - `406` means "I can't produce a format **you accept**". It is optional: the server [may ignore `Accept`][9110-accept-missing] and send what it has.
 
+> [!check]
+> The server answers `415`. What was the problem?
+>
+> - [ ] It can't produce a format that you accept
+> - [ ] The item does not exist
+> - [x] It can't read the format that you sent
+>
+> `415` is about the body you sent. `406` is about the formats you accept.
+
 ## Hypermedia and maturity
 
 Leonard Richardson sorted web APIs into levels, which Martin Fowler [described in 2010][fowler]:
@@ -278,7 +340,8 @@ Leonard Richardson sorted web APIs into levels, which Martin Fowler [described i
 }
 ```
 
-At level 3, called **hypermedia**, the client doesn't build URIs. It follows the links. If the `cancel` link is missing, the payment can't be cancelled.
+> [!definition]
+> At level 3, called **hypermedia**, the client doesn't build URIs. It follows the links. If the `cancel` link is missing, the payment can't be cancelled.
 
 **Is an API without links REST?** Not by the original definition, but not everyone recommends links:
 
@@ -288,11 +351,29 @@ At level 3, called **hypermedia**, the client doesn't build URIs. It follows the
 
 In daily work, "REST API" usually means level 2. That is a useful style. Just know that the person who coined the term means more by it.
 
+> [!check]
+> At level 3, how does a client know that a payment can be cancelled?
+>
+> - [x] The answer contains a `cancel` link
+> - [ ] It builds the URI from the documentation
+> - [ ] It tries, and looks at the status code
+>
+> The client follows links. If the link is missing, the payment can't be cancelled.
+
 ## Trade-offs
 
 - **Small or large resources?** Many small ones force the app to [send many requests][ms-chatty]. Large ones send data that nobody needs.
 - **Guessable or flexible URIs?** If clients build URIs themselves, you can't change them freely. Links avoid that, but clients must be written to follow them.
 - **Pure or practical?** An honest `POST /payments/81/cancel` is better than a resource that nobody understands.
+
+> [!check]
+> A screen needs 30 small requests to show one page. What is the likely cause?
+>
+> - [ ] The URIs are too easy to guess
+> - [x] The resources are too small
+> - [ ] The resources are too large
+>
+> Many small resources force the app to send many requests. Large ones send data that nobody needs.
 
 ## Common mistakes
 

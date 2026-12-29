@@ -6,7 +6,9 @@
   background: var(--color-surface);
 }
 
+/* Wider than the page: the logo and links sit at the left edge of the window, the controls at the right. */
 .app-header .container {
+  max-width: none;
   display: flex;
   align-items: center;
   gap: 0 var(--space-48);
@@ -54,8 +56,9 @@
   border-color: var(--color-accent);
 }
 
-/* Phones: the pages get a row of their own, and the header scrolls away to leave room. */
-@media (max-width: 40rem) {
+/* Phones and small tablets, where one row does not fit: the pages get a row of their own, and the header scrolls away to
+   leave room. */
+@media (max-width: 50rem) {
   .app-header {
     position: static;
   }

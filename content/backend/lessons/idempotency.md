@@ -19,23 +19,26 @@ The app can't know. Three different things look exactly the same from the outsid
 2. The server failed halfway.
 3. The payment worked, and only the reply was lost.
 
-So a timeout means "unknown", not "failed". AWS warns that [a timeout doesn't mean nothing happened][aws-retries]. If the app gives up, the payment may be missing. If it tries again, the customer may pay twice.
+> [!key idea]
+> So a timeout means "unknown", not "failed". AWS warns that [a timeout doesn't mean nothing happened][aws-retries]. If the app gives up, the payment may be missing. If it tries again, the customer may pay twice.
 
-The way out is to make trying again harmless. An operation is **idempotent** when doing it many times is meant to have the same effect on the server as doing it once.
+> [!definition]
+> The way out is to make trying again harmless. An operation is **idempotent** when doing it many times is meant to have the same effect on the server as doing it once.
+>
+> - "Set the address to 12 Mabini Street" is idempotent. Say it five times and the address is the same.
+> - "Take 500 pesos" is not. Say it five times and 2,500 pesos are gone.
 
-- "Set the address to 12 Mabini Street" is idempotent. Say it five times and the address is the same.
-- "Take 500 pesos" is not. Say it five times and 2,500 pesos are gone.
-
-Creating a payment with `POST` is like the second one. The usual fix is an **idempotency key**: a unique value that the app creates once for each payment and sends again with every retry.
-
-```http
-POST /payments HTTP/1.1
-Host: api.example.com
-Content-Type: application/json
-Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
-
-{ "receiver": "acc_72", "amount": 500, "currency": "PHP" }
-```
+> [!definition]
+> Creating a payment with `POST` is like the second one. The usual fix is an **idempotency key**: a unique value that the app creates once for each payment and sends again with every retry.
+>
+> ```http
+> POST /payments HTTP/1.1
+> Host: api.example.com
+> Content-Type: application/json
+> Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
+>
+> { "receiver": "acc_72", "amount": 500, "currency": "PHP" }
+> ```
 
 The server then follows four steps:
 
@@ -88,21 +91,23 @@ The link is gone after one request and gone after two, so this is still idempote
 
 ### The method is a promise your code must keep
 
-HTTP doesn't make your `PUT` idempotent. If the handler sends an email on every call, a retry sends two emails. The method only tells clients what they may assume.
+> [!key idea]
+> HTTP doesn't make your `PUT` idempotent. If the handler sends an email on every call, a retry sends two emails. The method only tells clients what they may assume.
 
 ### Why PATCH is not on the list
 
 `PATCH` sends instructions for a change, and some instructions add up. RFC 5789 says the method is [neither safe nor idempotent][5789], but that a single request can be written to be idempotent.
 
-This one sets a value, so repeating it is harmless:
-
-```http
-PATCH /payment-links/42 HTTP/1.1
-Host: api.example.com
-Content-Type: application/merge-patch+json
-
-{ "status": "disabled" }
-```
+> [!example]
+> This one sets a value, so repeating it is harmless:
+>
+> ```http
+> PATCH /payment-links/42 HTTP/1.1
+> Host: api.example.com
+> Content-Type: application/merge-patch+json
+>
+> { "status": "disabled" }
+> ```
 
 This one [appends to a list][6902-add], so every repeat adds another note:
 
@@ -115,6 +120,15 @@ Content-Type: application/json-patch+json
 ```
 
 A proxy or a general HTTP library sees only the word `PATCH`, so it has to assume the worst.
+
+> [!check]
+> The app repeats a `DELETE`, and the second answer is `404`. Is the method still idempotent?
+>
+> - [ ] No, the answers differ
+> - [ ] Only if the server logs nothing
+> - [x] Yes, the link is gone either way
+>
+> Idempotent is about the intended effect on the server. The response may differ.
 
 ## Who may retry
 
@@ -134,7 +148,8 @@ The status code helps, but it doesn't replace these rules.
 | `503` | The server can't handle it now. It may send [`Retry-After`][9110-retry-after] |
 | `429` | Too many requests. Slow down, then try again |
 
-`Retry-After` tells the client [how long to wait][9110-retry-after]. It doesn't say that repeating is harmless.
+> [!caution]
+> `Retry-After` tells the client [how long to wait][9110-retry-after]. It doesn't say that repeating is harmless.
 
 Which errors to retry is a matter of convention, and guides disagree. Google's API guideline retries [only one error code, `UNAVAILABLE`][aip-194], automatically. Google Cloud Storage advises retrying [408, 429 and 5xx][gcs-retry], provided that the operation is idempotent.
 
@@ -146,6 +161,15 @@ When a service struggles, thousands of clients retrying at once can keep it down
 - **Add jitter:** make the wait random, so clients [don't all return at the same moment][aws-jitter].
 - **Stop:** limit the number of attempts.
 - **Retry in one layer only:** if five layers each try three times, one tap can become [243 calls][aws-retries] to the last layer.
+
+> [!check]
+> A payment request without a key ends in a `504`. What do you know?
+>
+> - [ ] The payment failed
+> - [x] Nothing certain, it may have worked
+> - [ ] The payment worked
+>
+> A server in between got no answer in time. The work behind it may be done.
 
 ## Idempotency keys in detail
 
@@ -178,11 +202,13 @@ Content-Type: application/problem+json
 }
 ```
 
-The app should wait and send the same key again. A new key would start a second payment.
+> [!caution]
+> The app should wait and send the same key again. A new key would start a second payment.
 
 ### Storing keys
 
-Checking for the key first and saving it afterwards is not enough. Two copies of a request can arrive together, both find nothing, and both charge. The check and the save must be **one step** that only one request can win. A unique constraint in the database does this:
+> [!caution]
+> Checking for the key first and saving it afterwards is not enough. Two copies of a request can arrive together, both find nothing, and both charge. The check and the save must be **one step** that only one request can win. A unique constraint in the database does this:
 
 ```sql
 CREATE TABLE idempotency_keys (
@@ -230,21 +256,32 @@ After a crash, a retry or a background job finds the pending payment and repeats
 
 Look at the `500` in the first row. While Stripe v1 keeps the key, retrying gives the same error again. The result is still unknown, so Stripe advises [finding out what happened][stripe-500] before you use a new key.
 
+> [!check]
+> The app gets `409`, because its first request is still running. What should it do?
+>
+> - [x] Wait, then send the same key
+> - [ ] Send a new key at once
+> - [ ] Tell the customer that the payment failed
+>
+> A new key would start a second payment.
+
 ## Conditional requests: retries meet other people
 
 Idempotency protects you from your own repeats. It doesn't protect you from someone else.
 
-Ana and Ben both open the same payment link. Ana changes the amount and saves. Ben still sees the old version, changes the title and saves. His `PUT` replaces everything, so Ana's change is gone. The standard calls this the [lost update problem][9110-conditional].
+> [!example]
+> Ana and Ben both open the same payment link. Ana changes the amount and saves. Ben still sees the old version, changes the title and saves. His `PUT` replaces everything, so Ana's change is gone. The standard calls this the [lost update problem][9110-conditional].
 
-An **ETag** solves it. It is an [opaque label][9110-etag] for one version of a resource:
-
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-ETag: "v3"
-
-{ "title": "Rent", "amount": 500 }
-```
+> [!definition]
+> An **ETag** solves it. It is an [opaque label][9110-etag] for one version of a resource:
+>
+> ```http
+> HTTP/1.1 200 OK
+> Content-Type: application/json
+> ETag: "v3"
+>
+> { "title": "Rent", "amount": 500 }
+> ```
 
 Ben sends the label back with `If-Match`, which means "only if it is still this version":
 
@@ -278,9 +315,19 @@ An API can also insist on a condition by answering [`428 Precondition Required`]
 - `If-Match` needs a **strong** ETag. One that starts with `W/` is weak and [never matches][9110-if-match].
 - A `412` after a retry can come from your own first attempt, which worked and changed the version. Load the resource and compare before you report a conflict.
 
+> [!check]
+> Ben sends `If-Match: "v3"`, but Ana has already saved version 4. What happens?
+>
+> - [ ] Ben's version replaces Ana's
+> - [ ] Both versions are merged
+> - [x] The change isn't made, usually with `412`
+>
+> The condition is false, so the server must not make the change.
+
 ## Simultaneous requests: when a key isn't enough
 
-Two people share an account with 500 pesos. Both withdraw 500 at the same moment. These are two real withdrawals with two different keys, so a key doesn't stop either of them.
+> [!example]
+> Two people share an account with 500 pesos. Both withdraw 500 at the same moment. These are two real withdrawals with two different keys, so a key doesn't stop either of them.
 
 The danger is in checking and saving separately. Both requests read 500, both see enough money, and both pay out. The fix is to check and subtract in one statement:
 
@@ -292,12 +339,30 @@ WHERE id = 7 AND balance >= 500;
 
 In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and then [checks the condition again][pg-iso] with the new balance. It finds too little money and changes no row. Your code must look at the number of changed rows: zero means that nothing was subtracted, so nothing may be paid out.
 
+> [!check]
+> `UPDATE ... WHERE id = 7 AND balance >= 500` changes zero rows. What may you pay out?
+>
+> - [x] Nothing
+> - [ ] 500 pesos
+> - [ ] What is left in the account
+>
+> Zero rows means that nothing was subtracted.
+
 ## Trade-offs and limits
 
 - **Not every endpoint needs keys.** If the client can choose the id, `PUT /payments/{id}` is idempotent without extra storage. Keys are for `POST` requests whose repeats would hurt.
 - **Keys cost something:** storage, cleaning up, and rules for every edge case above.
 - **It isn't "exactly once".** The network may deliver a request many times. Your code makes the *effect* happen once, and only while the key is kept.
 - **It works in both directions.** Stripe says its webhooks [may deliver the same event more than once][stripe-webhooks], so the receiver should remember which events it has handled.
+
+> [!check]
+> Which request can do without an idempotency key?
+>
+> - [ ] `POST /payments`
+> - [x] `PUT /payments/{id}`, with an id that the client chose
+> - [ ] `POST /refunds`
+>
+> Repeating that `PUT` leaves the same payment. Repeating a `POST` can create a second one.
 
 ## Common mistakes
 

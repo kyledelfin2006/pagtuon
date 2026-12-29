@@ -202,10 +202,30 @@ test('the scenario fits a phone in one column', async ({ page }) => {
   await fits()
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
-  await expect(page.getByText('Received, still working.')).toBeHidden()
-  await page.locator('summary', { hasText: 'The five classes' }).focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByText('Received, still working.')).toBeVisible()
+  await fits()
+
+  // Highlight a sentence, read on, and come back later.
+  const sentence = page.getByText('The class matters more than the exact number.')
+  await sentence.scrollIntoViewIfNeeded()
+  await sentence.selectText()
+  await expect(page.getByRole('button', { name: 'Yellow' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Yellow' })).toBeFocused()
+  await press(page, 'button', 'Add note')
+  await page.keyboard.type('First digit!')
+  await fits()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('progressbar', { name: 'Lesson read' })).not.toHaveAttribute('aria-valuenow', '0')
+  // The position is saved a moment after the reader rests.
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('lesson-place:'))))
+    .toBe(true)
+  await page.reload()
+  await expect(page.locator('.lesson mark').first()).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await press(page, 'button', 'Continue reading')
+  await expect(page.locator('[data-section="section-the-five-classes"]')).toBeInViewport()
+  await expect(page.getByRole('region', { name: 'Your highlights' })).toContainText('First digit!')
   await fits()
 })
 
@@ -238,6 +258,21 @@ for (const [width, height] of [
     await expectAccessible(page)
   })
 }
+
+test('the header reaches both sides of the window and never runs off it', async ({ page }) => {
+  await register(page)
+  for (const width of [320, 641, 768, 800, 801, 1024, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    const logo = (await page.getByRole('banner').getByRole('link', { name: 'Pagtuon' }).boundingBox())!
+    const logOut = (await page.getByRole('button', { name: 'Log out' }).boundingBox())!
+    const left = logo.x
+    const right = width - (logOut.x + logOut.width)
+    expect(left, `left of the logo at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(left, `left of the logo at ${width}`).toBeLessThanOrEqual(32)
+    expect(right, `right of Log out at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(right, `right of Log out at ${width}`).toBeLessThanOrEqual(32)
+  }
+})
 
 test('the account forms fit a small phone and explain what is wrong', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })

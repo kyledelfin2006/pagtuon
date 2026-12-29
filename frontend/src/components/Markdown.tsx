@@ -1,26 +1,41 @@
 import type { ElementContent, Root, RootContent } from 'hast'
-import ReactMarkdown from 'react-markdown'
+import { memo } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
+import { InlineCheck } from './InlineCheck'
+import { markHighlights, markRoles } from './lessonMarkup'
+import type { Highlight } from './lessonNotes'
 import './Markdown.css'
 import { sectionId } from './sections'
 
 /** Everything, only what comes before the second section, or only the sections from there on, each one closed. */
 type Part = 'all' | 'essentials' | 'details'
 
+type Props = { text: string; part?: Part; highlights?: Highlight[] }
+
+// Not an HTML element, so the type doesn't know it. markRoles makes it, and nothing in a text can.
+const components = { 'inline-check': InlineCheck } as Components
+
 /**
  * Raw HTML in the text is ignored, because the plugin that would allow it is not installed. The sanitizer is
- * a second barrier that keeps only known-safe elements, attributes and link protocols. GitHub-flavoured Markdown adds tables.
+ * a second barrier that keeps only known-safe elements, attributes and link protocols. GitHub-flavoured Markdown adds
+ * tables and task lists. With highlights, even an empty list, the sections are open and can be marked by the reader.
  */
-export function Markdown({ text, part = 'all' }: { text: string; part?: Part }) {
+export const Markdown = memo(function Markdown({ text, part = 'all', highlights }: Props) {
   return (
     <div className="markdown">
-      <ReactMarkdown skipHtml remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize, [keepPart, part]]}>
+      <ReactMarkdown
+        skipHtml
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeSanitize, markRoles, [keepPart, part, highlights]]}
+        components={components}
+      >
         {text}
       </ReactMarkdown>
     </div>
   )
-}
+})
 
 const isSectionTitle = (node: RootContent) => node.type === 'element' && node.tagName === 'h2'
 
@@ -38,8 +53,22 @@ function boxIntroduction(nodes: RootContent[]): RootContent[] {
   return [...nodes.slice(0, start), box, ...nodes.slice(end)]
 }
 
+/** A section that is read in place. Its name lets highlights and the reading position find it again. */
+function openSection(nodes: RootContent[], highlights: Highlight[]): ElementContent {
+  const [title] = nodes as ElementContent[]
+  const id = title?.type === 'element' ? title.properties.id : undefined
+  const section = {
+    type: 'element' as const,
+    tagName: 'section',
+    properties: { dataSection: id },
+    children: nodes as ElementContent[],
+  }
+  markHighlights(section, highlights)
+  return section
+}
+
 /** Works on the parsed text, not the Markdown, because links in one section can be defined at the end of another. */
-function keepPart(part: Part) {
+function keepPart(part: Part, highlights?: Highlight[]) {
   return (tree: Root) => {
     if (part === 'all') return
     for (const node of tree.children) {
@@ -48,7 +77,17 @@ function keepPart(part: Part) {
     const titles = tree.children.flatMap((node, index) => (isSectionTitle(node) ? [index] : []))
     const split = titles[1] ?? tree.children.length
     if (part === 'essentials') {
+      const start = titles[0] ?? split
+      const essentials = tree.children.slice(start, split)
       tree.children = boxIntroduction(tree.children.slice(0, split))
+      if (highlights && essentials.length > 0)
+        tree.children.splice(-essentials.length, essentials.length, openSection(essentials, highlights))
+      return
+    }
+    if (highlights) {
+      tree.children = titles
+        .slice(1)
+        .map((start, index) => openSection(tree.children.slice(start, titles[index + 2]), highlights))
       return
     }
     tree.children = titles.slice(1).map((start, index) => {

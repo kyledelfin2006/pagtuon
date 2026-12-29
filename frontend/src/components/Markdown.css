@@ -86,6 +86,49 @@
   font-weight: var(--weight-heading);
 }
 
+/* What a block is for: a rail in a colour of its own, and the name of the role in the same colour. */
+.role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  margin-block: var(--space-8);
+  padding-left: var(--role-gap);
+  border-left: var(--rail) solid var(--role-colour);
+}
+
+.role-definition {
+  --role-colour: var(--color-role-definition);
+}
+
+.role-example {
+  --role-colour: var(--color-role-example);
+}
+
+.role-caution {
+  --role-colour: var(--color-role-caution);
+}
+
+.role-key-idea {
+  --role-colour: var(--color-role-key-idea);
+}
+
+.role-check {
+  --role-colour: var(--color-role-check);
+}
+
+.markdown .role-label {
+  display: block;
+  margin-bottom: calc(-1 * var(--space-8));
+  color: var(--role-colour);
+  font-family: var(--font-heading);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+}
+
+.markdown .role-check .role-label {
+  margin-bottom: var(--space-4);
+}
+
 /* Closed sections form one list. */
 .markdown details {
   border-top: var(--border) solid var(--color-line);

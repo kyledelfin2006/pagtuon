@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { LessonModule } from '../api/types'
 import { useLoad } from '../api/useLoad'
-import { LessonContent } from '../components/LessonContent'
+import { LessonReader } from '../components/LessonReader'
 import { moduleName } from '../components/moduleName'
 import { BackLink } from '../components/ui/BackLink'
 import './LessonPage.css'
@@ -14,7 +14,7 @@ export function LessonPage() {
   const { data: modules } = useLoad('lessons', api.lessons)
   const place = placeOf(modules, id)
   return (
-    <div className="on-ground container lesson-page">
+    <div className="on-ground lesson-page">
       <title>Lesson | Pagtuon</title>
       <div className="lesson-top">
         <BackLink to="/lessons">All lessons</BackLink>
@@ -24,7 +24,7 @@ export function LessonPage() {
           </p>
         )}
       </div>
-      <LessonContent key={id} lessonId={id} outline />
+      <LessonReader key={id} lessonId={id} />
       {place && (place.previous || place.next) && (
         <nav className="lesson-pager" aria-label="Other lessons">
           {place.previous && (
