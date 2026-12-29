@@ -150,6 +150,7 @@
 
 .step {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12) var(--space-24);
 }

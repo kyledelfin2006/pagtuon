@@ -93,11 +93,15 @@ tokens honestly; plan for revocation.
 1. Problem: users are logged out whenever a second server is added
 2. The constraint, and the gains and costs Fielding gives for it
 3. Application state versus resource state
-4. Sessions, shared session stores, opaque tokens and JWTs, and which of them are stateless
-5. Authentication on every request; bearer token risks
-6. Revocation: short lifetimes, refresh tokens, deny lists, and the state each brings back
-7. Scaling, caching and failure recovery
-8. When server-side sessions are the better choice. Pagtuon itself uses them, in the memory of one server
+4. What else hides in memory: files, forms, timers and copies
+5. Sessions, shared session stores, opaque tokens and JWTs, and which of them are stateless. One login and one token,
+   step by step
+6. Authentication on every request; bearer token risks
+7. Revocation: short lifetimes, refresh tokens, deny lists, and the state each brings back; what a short life costs; time
+   limits for sessions
+8. Scaling, caching and failure recovery
+9. Going from one server to two
+10. When server-side sessions are the better choice. Pagtuon itself uses them, in the memory of one server
 
 ### Lesson 4: Idempotency (`idempotency`)
 
@@ -216,3 +220,4 @@ All of these passed on 2026-12-26.
 | 2026-12-26 | Four scenarios added: vanishing payees, someone else's balance, missing QR codes, and one balance spent twice |
 | 2026-12-26 | Lesson 2 explains `404` against "could not check"; lesson 4 explains simultaneous requests |
 | 2026-12-28 | Claim check of all four lessons: 14 wordings or links corrected. Lesson 2 adds `403` to the choices for a low balance |
+| 2026-12-30 | Lesson 3 deepened as a pilot: two new sections, three walkthroughs, three comparisons and two exercises. The existing sentences stayed, because saved highlights depend on them |

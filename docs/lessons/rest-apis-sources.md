@@ -5,6 +5,7 @@ Every source that a lesson cites, with what it supports. The lessons link to the
 **All sources were opened and read on 2026-12-26.** The status of each RFC was checked with the RFC Editor, and the
 status of each draft with the IETF Datatracker, on the same day.
 On 2026-12-28, every cited claim was compared with its source, and MDN's page on `302` was added.
+On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new parts were opened again.
 
 - **Standard:** published by the IETF. A lesson may say "must" or "should" because of it.
 - **Registry:** an official list kept by IANA.
@@ -67,13 +68,14 @@ On 2026-12-28, every cited claim was compared with its source, and MDN's page on
 | [RFC 6265, Cookies](https://www.rfc-editor.org/rfc/rfc6265.html) | Standard (Proposed Standard) | What cookies are for; session ids; automatic sending and CSRF |
 | [RFC 6750, Bearer Tokens](https://www.rfc-editor.org/rfc/rfc6750.html) | Standard (Proposed Standard) | Whoever holds a token can use it; TLS; one hour or less; `401` and `403` |
 | [RFC 7009, Token Revocation](https://www.rfc-editor.org/rfc/rfc7009.html) | Standard (Proposed Standard) | Revoking self-contained tokens costs state or communication |
-| [RFC 7519, JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519.html) | Standard (Proposed Standard) | The fields are optional; `exp` |
+| [RFC 7515, JSON Web Signature](https://www.rfc-editor.org/rfc/rfc7515.html) | Standard (Proposed Standard) | The three parts of a signed token. The lesson's token and both signatures were calculated |
+| [RFC 7519, JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519.html) | Standard (Proposed Standard) | The fields are optional; `exp`, and a few minutes of slack for clocks |
 | [RFC 7662, Token Introspection](https://www.rfc-editor.org/rfc/rfc7662.html) | Standard (Proposed Standard) | Asking the login server; cached answers |
 | [RFC 8725, JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html) | Standard (Best Current Practice) | Checking the algorithm, issuer and audience |
 | [RFC 9700, OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700.html) | Standard (Best Current Practice) | No tokens in URIs; refresh token rotation |
 | [draft-ietf-httpbis-rfc6265bis](https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/), [draft-ietf-oauth-rfc8725bis](https://datatracker.ietf.org/doc/draft-ietf-oauth-rfc8725bis/) | Draft | Only that replacements for RFC 6265 and RFC 8725 are close to publication |
-| [Twelve-Factor App, Processes](https://12factor.net/processes) | Convention | Stateless processes; sessions in a shared store; restarts wipe memory |
-| OWASP: [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [JSON Web Token](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html), [REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | Token storage; logging out on the server; server sessions for traditional apps; JWTs are readable; not trusting state from the client |
+| [Twelve-Factor App, Processes](https://12factor.net/processes) | Convention | Stateless processes; sessions in a shared store; restarts wipe memory; memory as a brief cache |
+| OWASP: [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [JSON Web Token](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html), [REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | Token storage; logging out on the server; server sessions for traditional apps; JWTs are readable; not trusting state from the client; shared secrets and key pairs; idle and absolute time limits |
 | [AWS load balancer stickiness](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html) | Convention | A customer moves when their server fails |
 | [Microsoft, Design to scale out](https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/scale-out) | Convention | More servers do not help a slow database |
 | Token lifetimes: [Okta](https://developer.okta.com/docs/api/openapi/okta-oauth/guides/overview/), [Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity-platform/configurable-token-lifetimes), [Auth0](https://auth0.com/docs/secure/tokens/access-tokens) | Convention | Default lifetimes |
