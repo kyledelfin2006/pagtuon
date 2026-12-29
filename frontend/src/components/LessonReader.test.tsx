@@ -217,3 +217,20 @@ test('the list of sections counts the highlights', async () => {
   await userEvent.click(within(await select('Read this first.')).getByRole('button', { name: 'Yellow' }))
   expect(screen.getByRole('link', { name: 'Your highlights (1)' })).toBeInTheDocument()
 })
+
+test('a highlight in a closed answer opens the answer', async () => {
+  const lesson = await api.lesson('l1')
+  vi.mocked(api.lesson).mockResolvedValue({
+    ...lesson,
+    markdown: `${markdown}\n\n## Exercises\n\n1. Why?\n\n### Answers\n\n1. Because it is.`,
+  })
+  open()
+  const answer = (await screen.findByText('Because it is.')).closest('details')!
+  answer.open = true
+  await userEvent.click(within(await select('Because it is.')).getByRole('button', { name: 'Yellow' }))
+  answer.open = false
+
+  const list = within(screen.getByRole('region', { name: 'Your highlights' }))
+  await userEvent.click(list.getByRole('button', { name: 'Because it is.' }))
+  expect(document.querySelector<HTMLDetailsElement>('.lesson details')!.open).toBe(true)
+})

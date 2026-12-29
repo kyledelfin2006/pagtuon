@@ -4,7 +4,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { InlineCheck } from './InlineCheck'
-import { markHighlights, markRoles } from './lessonMarkup'
+import { hideAnswers, markHighlights, markRoles } from './lessonMarkup'
 import type { Highlight } from './lessonNotes'
 import './Markdown.css'
 import { RoleLabel } from './RoleLabel'
@@ -32,7 +32,7 @@ export const Markdown = memo(function Markdown({ text, part = 'all', highlights 
       <ReactMarkdown
         skipHtml
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, markRoles, [keepPart, part, highlights]]}
+        rehypePlugins={[rehypeSanitize, markRoles, hideAnswers, [keepPart, part, highlights]]}
         components={components}
       >
         {text}

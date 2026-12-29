@@ -146,6 +146,23 @@
   margin: 0;
 }
 
+/* These two fill the card, because they have columns of their own. */
+.lesson-page :is(.role-compare, .role-steps) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-page :is(.role-compare, .role-steps) > * {
+  grid-area: auto;
+}
+
+.lesson-page .compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lesson-page .step:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
 /* Inside a legend, which can't be part of the grid. */
 .lesson-page .role-check .role-label {
   position: absolute;
@@ -174,7 +191,7 @@
 }
 
 .lesson-page .markdown p code,
-.lesson-page .markdown li code {
+.lesson-page .markdown li code:not(pre > code) {
   font-size: var(--text-body);
 }
 
@@ -326,7 +343,7 @@
 }
 
 @media (max-width: 40rem) {
-  .lesson-page :is(.lesson-intro, .role) {
+  .lesson-page :is(.lesson-intro, .role, .compare, .step:has(> :nth-child(2))) {
     grid-template-columns: minmax(0, 1fr);
   }
 

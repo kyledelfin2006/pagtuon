@@ -111,6 +111,8 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
   function open(id: string) {
     const mark = article.current!.querySelector<HTMLElement>(`[data-highlight="${id}"]`)
     if (!mark) return
+    const answer = mark.closest('details')
+    if (answer) answer.open = true
     mark.scrollIntoView({ block: 'center', behavior: 'instant' })
     edit(mark, true)
   }

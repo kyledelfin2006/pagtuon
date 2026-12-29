@@ -52,3 +52,45 @@ test.each([
   expect(window).not.toHaveProperty('hacked')
   expect(container).toHaveTextContent('after')
 })
+
+test('a comparison names both sides, whether or not the list has blank lines', () => {
+  const side = (text: string) => `> - ${text} \`it\` here:\n>\n>   \`\`\`sql\n>   SELECT ${text}\n>   \`\`\``
+  const { container } = render(<Markdown text={`> [!compare]\n> Look first.\n>\n${side('one')}\n${side('two')}`} />)
+
+  const [avoid, better, ...others] = [...container.querySelectorAll('.role-compare li')]
+  expect(avoid).toHaveTextContent('Avoidone it here: SELECT one')
+  expect(better).toHaveTextContent('Bettertwo it here: SELECT two')
+  expect(others).toEqual([])
+  expect(screen.getByText('Look first.')).toBeInTheDocument()
+})
+
+test('steps keep their order, with the evidence apart from the words', () => {
+  const { container } = render(
+    <Markdown text={'> [!steps]\n> 1. **Read** the `log`.\n>\n>    ```text\n>    401\n>    ```\n>\n> 2. Fix it.'} />,
+  )
+
+  const steps = [...container.querySelectorAll('.role-steps ol > li > .step')]
+  expect(steps.map((step) => step.querySelector('.step-text')!.textContent!.trim())).toEqual(['Read the log.', 'Fix it.'])
+  expect(steps.map((step) => step.querySelector(':scope > pre')?.textContent?.trim())).toEqual(['401', undefined])
+})
+
+const exercises = (answers: string) => `# T\n\n## Exercises\n\n1. First?\n2. Second?\n\n### Answers\n\n${answers}`
+
+test('every answer waits, closed, below its own question', () => {
+  const { container } = render(<Markdown text={exercises('1. **Yes.**\n2. No.')} />)
+
+  expect(screen.queryByRole('heading', { name: 'Answers' })).not.toBeInTheDocument()
+  const answers = [...container.querySelectorAll<HTMLDetailsElement>('ol > li > details')]
+  expect(answers.map((answer) => answer.open)).toEqual([false, false])
+  expect(answers.map((answer) => answer.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+    'First?AnswerYes.',
+    'Second?AnswerNo.',
+  ])
+})
+
+test('answers that do not match the questions stay in sight', () => {
+  const { container } = render(<Markdown text={exercises('1. Only one.')} />)
+
+  expect(screen.getByRole('heading', { name: 'Answers' })).toBeInTheDocument()
+  expect(container.querySelector('details')).toBeNull()
+})

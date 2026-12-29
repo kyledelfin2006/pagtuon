@@ -131,6 +131,10 @@ reported with its file name.
 - Every quick check question needs an `explanation`. Learners see it after they pass.
 - Start each lesson with a section called "The essentials" that covers the whole quick check.
 - Give a block a role by quoting it with `> [!definition]`, `> [!example]`, `> [!caution]` or `> [!key idea]` as its first line.
+- `> [!compare]` holds a list of two: first what to avoid, then what is better. Use it only when one is clearly worse.
+- `> [!steps]` holds a numbered list. Code or a table inside a step is shown beside its words.
+- End Exercises with `### Answers` and a numbered list with one answer per question. The page hides each answer below its
+  own question.
 - End every other section with one check, except Common mistakes, Summary, Exercises and References. It is a question, a
   task list with the one right answer ticked, and an explanation. It isn't graded, so its answer isn't secret:
 

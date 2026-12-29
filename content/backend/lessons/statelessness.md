@@ -80,20 +80,22 @@ HTTP itself is also called stateless. The standard says that each message can be
 | **Example** | "Is on page 3", "filled in the first screen" | The balance, a payment, a saved draft |
 | **Belongs** | With the client | On the server |
 
-> [!example]
-> Paging shows the difference. Here the server must remember where each client is:
+> [!compare]
+> Paging shows the difference.
 >
-> ```http
-> GET /payments/next HTTP/1.1
-> Host: api.example.com
-> ```
+> - Here the server must remember where each client is:
 >
-> Here the request says it:
+>   ```http
+>   GET /payments/next HTTP/1.1
+>   Host: api.example.com
+>   ```
 >
-> ```http
-> GET /payments?after=81&limit=20 HTTP/1.1
-> Host: api.example.com
-> ```
+> - Here the request says it:
+>
+>   ```http
+>   GET /payments?after=81&limit=20 HTTP/1.1
+>   Host: api.example.com
+>   ```
 
 What if the server really must keep unfinished work, for example so that a customer can continue on another phone? Then make it a resource with its own URI, such as `/transfer-drafts/42`. It is now ordinary data that any server can load, and no longer a hidden memory.
 

@@ -391,7 +391,7 @@ React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 - `toConversations(messages, revealedHints)` is a pure function that groups the API data into threads, so it is easy to unit test.
 - A new hint opens that character's personal chat and is announced to screen readers. Conversations can be switched by keyboard.
 - `OrderStepsInput` uses Move up and Move down buttons, so the keyboard works with no drag library.
-- `Markdown` uses `react-markdown` with `rehype-sanitize`, as set out in section 5, and `remark-gfm` for tables and task lists. `lessonMarkup.ts` then turns quotes with a role into labelled blocks and checks.
+- `Markdown` uses `react-markdown` with `rehype-sanitize`, as set out in section 5, and `remark-gfm` for tables and task lists. `lessonMarkup.ts` then turns quotes with a role into labelled blocks, comparisons, steps and checks, and moves each answer of the exercises into its question, closed. If the numbers of questions and answers differ, the answers stay a list in sight.
 - `LessonReader` is the lesson page: all sections open, with highlights, notes, a progress line and the place where the reader stopped. `LessonContent` is the same lesson inside a scenario, with the later sections closed.
 - Highlights, notes and the reading position stay in `localStorage` (`lessonNotes.ts`), under the moment the account was made, so accounts in one browser don't mix. They don't follow the learner to another device, and logging out doesn't delete them. A highlight is found by its place in the section's text, or by its words if the lesson has changed.
 - `HighlightHint` says once that text can be highlighted. It stays away after "Got it" or the first highlight, for that account in that browser.

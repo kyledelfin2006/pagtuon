@@ -1,4 +1,4 @@
-import { BookOpen, Briefcase, CircleQuestionMark, Lightbulb, TriangleAlert } from 'lucide-react'
+import { BookOpen, Briefcase, CircleCheck, CircleQuestionMark, CircleX, Footprints, Lightbulb, TriangleAlert } from 'lucide-react'
 
 const ICONS = {
   Definition: BookOpen,
@@ -6,6 +6,9 @@ const ICONS = {
   Caution: TriangleAlert,
   'Key idea': Lightbulb,
   Check: CircleQuestionMark,
+  'Step by step': Footprints,
+  Avoid: CircleX,
+  Better: CircleCheck,
 }
 
 /** What a block of a lesson is for, in a word, a shape and a colour, so that nobody depends on the colour. */

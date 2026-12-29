@@ -71,22 +71,24 @@ That is enough for the quick check. The rest of the lesson gives you a routine, 
 
 Use this for every change that you make by hand.
 
-1. **Write it as a `SELECT` first**, with the same `WHERE`. Read the rows.
-
-   ```sql
-   SELECT id, owner, status FROM accounts WHERE id = 3;
-   ```
-
-2. **Say the number aloud**, or write it in the ticket: "This changes 1 row."
-3. **Run the change in a transaction**, and let it show what it did:
-
-   ```sql
-   BEGIN;
-   UPDATE accounts SET status = 'active' WHERE id = 3
-   RETURNING id, owner, status;
-   ```
-
-4. **Compare.** If it is one row and it is Ana's, `COMMIT`. If not, `ROLLBACK`.
+> [!steps]
+>
+> 1. **Write it as a `SELECT` first**, with the same `WHERE`. Read the rows.
+>
+>    ```sql
+>    SELECT id, owner, status FROM accounts WHERE id = 3;
+>    ```
+>
+> 2. **Say the number aloud**, or write it in the ticket: "This changes 1 row."
+> 3. **Run the change in a transaction**, and let it show what it did:
+>
+>    ```sql
+>    BEGIN;
+>    UPDATE accounts SET status = 'active' WHERE id = 3
+>    RETURNING id, owner, status;
+>    ```
+>
+> 4. **Compare.** If it is one row and it is Ana's, `COMMIT`. If not, `ROLLBACK`.
 
 `RETURNING` [shows the rows that were changed][pg-returning], with their new values.
 
