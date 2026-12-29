@@ -37,29 +37,33 @@ DELETE FROM accounts WHERE id = 5;
 - `UPDATE` changes the columns after `SET`, in [every row that matches `WHERE`][pg-update].
 - `DELETE` removes [every row that matches `WHERE`][pg-delete].
 
-This is the line that you ran:
+> [!example]
+> This is the line that you ran:
+>
+> ```sql
+> UPDATE accounts SET status = 'active';
+> ```
+>
+> It has **no `WHERE`**, so it changed every account. The database gives no warning, but it does answer with the [number of rows][pg-update]: `UPDATE 4`. You expected `UPDATE 1`.
 
-```sql
-UPDATE accounts SET status = 'active';
-```
+> [!definition]
+> By default, PostgreSQL [saves each statement at once][pg-begin]. A **transaction** gives you a chance to look first:
+>
+> ```sql
+> BEGIN;
+> UPDATE accounts SET status = 'active';
+> ROLLBACK;
+> ```
+>
+> - `BEGIN` starts the transaction. Nothing is final yet, and [others can't see your changes][pg-transactions].
+> - `COMMIT` saves everything since `BEGIN`.
+> - `ROLLBACK` undoes everything since `BEGIN`.
 
-It has **no `WHERE`**, so it changed every account. The database gives no warning, but it does answer with the [number of rows][pg-update]: `UPDATE 4`. You expected `UPDATE 1`.
+> [!key idea]
+> After `COMMIT`, a `ROLLBACK` does nothing. So check the number **before** you commit.
 
-By default, PostgreSQL [saves each statement at once][pg-begin]. A **transaction** gives you a chance to look first:
-
-```sql
-BEGIN;
-UPDATE accounts SET status = 'active';
-ROLLBACK;
-```
-
-- `BEGIN` starts the transaction. Nothing is final yet, and [others can't see your changes][pg-transactions].
-- `COMMIT` saves everything since `BEGIN`.
-- `ROLLBACK` undoes everything since `BEGIN`.
-
-After `COMMIT`, a `ROLLBACK` does nothing. So check the number **before** you commit.
-
-The database can also refuse bad data by itself. A **constraint** is a rule that belongs to the table, such as `CHECK (balance >= 0)`. A change that breaks it [fails with an error][pg-constraints], whichever program sent it.
+> [!definition]
+> The database can also refuse bad data by itself. A **constraint** is a rule that belongs to the table, such as `CHECK (balance >= 0)`. A change that breaks it [fails with an error][pg-constraints], whichever program sent it.
 
 That is enough for the quick check. The rest of the lesson gives you a routine, more constraints, and a plan for when it has already gone wrong.
 
@@ -86,7 +90,8 @@ Use this for every change that you make by hand.
 
 `RETURNING` [shows the rows that were changed][pg-returning], with their new values.
 
-Decide quickly. Until you commit or roll back, anyone who wants to change the same row [has to wait][pg-iso]. Don't leave a transaction open while you get coffee.
+> [!caution]
+> Decide quickly. Until you commit or roll back, anyone who wants to change the same row [has to wait][pg-iso]. Don't leave a transaction open while you get coffee.
 
 ### Better: don't do it by hand
 
@@ -94,18 +99,28 @@ Decide quickly. Until you commit or roll back, anyone who wants to change the sa
 - Try it on a copy of the data first.
 - If Support needs it every week, build a button for it. A button can't forget the `WHERE`.
 
+> [!check]
+> Your `UPDATE` in a transaction was meant for 1 row, and the answer is `UPDATE 3`. What now?
+>
+> - [ ] `COMMIT`, then correct the other two
+> - [x] `ROLLBACK`, then look at the `WHERE`
+> - [ ] Run it again
+>
+> Nothing is final before `COMMIT`, so undoing it costs nothing.
+
 ## All or nothing
 
-A transaction also keeps steps together that belong together. Aling Nena sends 200 pesos to Ben:
-
-```sql
-BEGIN;
-UPDATE accounts SET balance = balance - 200 WHERE id = 1;
-UPDATE accounts SET balance = balance + 200 WHERE id = 4;
-COMMIT;
-```
-
-If the server stops between the two updates, [neither of them counts][pg-transactions]. Without the transaction, 200 pesos could be gone.
+> [!example]
+> A transaction also keeps steps together that belong together. Aling Nena sends 200 pesos to Ben:
+>
+> ```sql
+> BEGIN;
+> UPDATE accounts SET balance = balance - 200 WHERE id = 1;
+> UPDATE accounts SET balance = balance + 200 WHERE id = 4;
+> COMMIT;
+> ```
+>
+> If the server stops between the two updates, [neither of them counts][pg-transactions]. Without the transaction, 200 pesos could be gone.
 
 After an error, PostgreSQL refuses every further statement in that transaction:
 
@@ -131,6 +146,15 @@ Aling Nena has only 500 pesos, so the second update fails. The answer to `COMMIT
 
 - **It doesn't stop two requests from reading the same balance.** Check and subtract in one `UPDATE ... WHERE balance >= 500`, then look at the number of changed rows.
 - **It can't take back what happened outside the database**, such as an email or a payment at a bank.
+
+> [!check]
+> The second of two updates in a transaction fails. What happens to the first when you send `COMMIT`?
+>
+> - [ ] It is saved
+> - [ ] It waits for the second
+> - [x] It is undone too
+>
+> After an error, the answer to `COMMIT` is `ROLLBACK`. All of the steps count, or none.
 
 ## Constraints: rules that can't be forgotten
 
@@ -158,7 +182,16 @@ Two of them let `NULL` through:
 - A `CHECK` is [satisfied when its result is unknown][pg-check]. So `CHECK (balance >= 0)` accepts `NULL`. Add `NOT NULL`.
 - `UNIQUE` [allows several rows with `NULL`][pg-unique], because `NULL` doesn't equal `NULL`.
 
-A constraint stops values that are **impossible**. It can't stop one that is possible but wrong. Every account set to `active` breaks no rule.
+> [!key idea]
+> A constraint stops values that are **impossible**. It can't stop one that is possible but wrong. Every account set to `active` breaks no rule.
+
+> [!check]
+> A column has only `CHECK (balance >= 0)`. Does it accept `NULL`?
+>
+> - [x] Yes
+> - [ ] No
+>
+> A `CHECK` is satisfied when its result is unknown. Add `NOT NULL` to refuse it.
 
 ## Deleting
 
@@ -173,9 +206,19 @@ ERROR:  update or delete on table "accounts" violates foreign key constraint "pa
 DETAIL:  Key (id)=(1) is still referenced from table "payouts".
 ```
 
-With `ON DELETE CASCADE`, the database [deletes the payouts too][pg-fk]. That fits lines of a shopping cart. For records about money, it is rarely what you want.
+> [!caution]
+> With `ON DELETE CASCADE`, the database [deletes the payouts too][pg-fk]. That fits lines of a shopping cart. For records about money, it is rarely what you want.
 
 Many systems don't delete such rows at all. They set a status or a date, such as `closed_at`. The history stays, and a mistake is easy to undo. The price is that every query must leave the closed rows out. Personal data that you must erase by law needs a real delete.
+
+> [!check]
+> An account still has payouts that point to it, and the foreign key has no special rule. What does `DELETE` do?
+>
+> - [ ] It deletes the payouts too
+> - [ ] It leaves the payouts without an account
+> - [x] It fails with an error
+>
+> The foreign key protects rows that others depend on. `ON DELETE CASCADE` would delete the payouts.
 
 ## When it has already been saved
 
@@ -200,7 +243,8 @@ WHERE b.id = a.id
 RETURNING a.id, a.owner, a.status;
 ```
 
-It changes one row, Mang Tomas's. In a real system, also check whether anyone changed a status **on purpose** since the backup. This statement would undo that too.
+> [!caution]
+> It changes one row, Mang Tomas's. In a real system, also check whether anyone changed a status **on purpose** since the backup. This statement would undo that too.
 
 Whether you can undo a change depends on what it did:
 
@@ -210,16 +254,35 @@ Whether you can undo a change depends on what it did:
 | `SET status = 'active'` | Is gone. You need a copy |
 | `DELETE` | Is gone. You need a copy |
 
+> [!check]
+> You find yesterday's backup after a wrong change. Where do you restore it?
+>
+> - [ ] Over the live database
+> - [x] Next to the live database
+> - [ ] Nowhere, it is too old
+>
+> Restoring over live data would lose everything that happened since. Copy back only the wrong rows.
+
 ## Values from users
 
-Never build SQL by gluing a user's text into it. The text could contain SQL of its own, and the database would run it. This is called **SQL injection**. Use placeholders, and send the [values separately][owasp-sqli]:
+> [!caution]
+> Never build SQL by gluing a user's text into it. The text could contain SQL of its own, and the database would run it. This is called **SQL injection**. Use placeholders, and send the [values separately][owasp-sqli]:
+>
+> ```java
+> var update = connection.prepareStatement(
+>     "UPDATE accounts SET owner = ? WHERE id = ?");
+> update.setString(1, newName);
+> update.setLong(2, accountId);
+> ```
 
-```java
-var update = connection.prepareStatement(
-    "UPDATE accounts SET owner = ? WHERE id = ?");
-update.setString(1, newName);
-update.setLong(2, accountId);
-```
+> [!check]
+> How should a user's text reach a SQL statement?
+>
+> - [x] As a separate value for a placeholder
+> - [ ] Added to the SQL text
+> - [ ] Added to the SQL text, in quotes
+>
+> A separate value is never run as SQL, whatever it contains.
 
 ## Trade-offs and limits
 
@@ -227,6 +290,15 @@ update.setLong(2, accountId);
 - **Rules that change often** belong in your code. A daily limit that Marketing adjusts each month is not a good `CHECK`.
 - **Transactions should be short.** A big update in one transaction can make many others wait. Large changes are often made in small groups of rows.
 - **Backups help only if you can restore them.** Practise it before you need it.
+
+> [!check]
+> Marketing changes the daily limit every month. Where does that rule belong?
+>
+> - [ ] In a `CHECK`
+> - [ ] In a foreign key
+> - [x] In your code
+>
+> Constraints suit rules that rarely change.
 
 ## Common mistakes
 

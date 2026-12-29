@@ -1,0 +1,19 @@
+.role-check .check-question {
+  display: block;
+  font-weight: var(--weight-heading);
+}
+
+.role-check .choices {
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+}
+
+.role-check [role='status'] {
+  margin-top: var(--space-12);
+}
+
+.role-check [role='status']:empty {
+  display: none;
+}

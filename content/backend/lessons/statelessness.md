@@ -11,17 +11,20 @@
 
 ## The essentials
 
-An app runs on one server. It gets busy, so the team adds a second one. The next day, customers complain that they are logged out at random.
+> [!example]
+> An app runs on one server. It gets busy, so the team adds a second one. The next day, customers complain that they are logged out at random.
+>
+> ```text
+> server 1   POST /login     creates session abc and keeps it in memory
+> server 1   GET  /balance   200   knows session abc
+> server 2   GET  /balance   401   has never heard of session abc
+> ```
 
-```text
-server 1   POST /login     creates session abc and keeps it in memory
-server 1   GET  /balance   200   knows session abc
-server 2   GET  /balance   401   has never heard of session abc
-```
+> [!definition]
+> A **load balancer** spreads requests over the servers. Whether a request works now depends on which server gets it. It seems random, but it isn't.
 
-A **load balancer** spreads requests over the servers. Whether a request works now depends on which server gets it. It seems random, but it isn't.
-
-The cause is that a server **remembered** something about the customer that the next request needed. A **stateless** API avoids this: every request carries all that is needed to understand it, and no server relies on its own memory of earlier requests.
+> [!definition]
+> The cause is that a server **remembered** something about the customer that the next request needed. A **stateless** API avoids this: every request carries all that is needed to understand it, and no server relies on its own memory of earlier requests.
 
 Stateless doesn't mean "no data". Balances and payments still live in a database. The question is **where** something is kept:
 
@@ -34,7 +37,8 @@ For logins, there are two common fixes:
 1. Keep sessions in a **shared store**. Deleting a session there ends the login at once.
 2. Give the customer a **signed token** that any server can check by itself. But it stays valid until it expires, even after logging out, unless you add something to stop it.
 
-Sending each customer to the same server every time only hides the problem. When that server restarts, its customers are still logged out.
+> [!caution]
+> Sending each customer to the same server every time only hides the problem. When that server restarts, its customers are still logged out.
 
 The same idea works beyond logins. If a form has several screens, let the app keep the answers and send them together at the end.
 
@@ -59,6 +63,15 @@ He also listed [what you gain and what you pay][fielding-stateless]:
 
 HTTP itself is also called stateless. The standard says that each message can be [understood on its own][9110-stateless], which is what allows load balancing. But that is about messages. You can still build a stateful application on top of HTTP, and cookies were [made for exactly that][6265].
 
+> [!check]
+> What does an API pay for being stateless?
+>
+> - [ ] Servers must remember more
+> - [x] The same details are sent again and again
+> - [ ] Requests can't be understood alone
+>
+> Every request carries all that it needs. That costs some data and makes scaling easier.
+
 ## Two kinds of state
 
 | Question | Application state | Resource state |
@@ -67,23 +80,34 @@ HTTP itself is also called stateless. The standard says that each message can be
 | **Example** | "Is on page 3", "filled in the first screen" | The balance, a payment, a saved draft |
 | **Belongs** | With the client | On the server |
 
-Paging shows the difference. Here the server must remember where each client is:
-
-```http
-GET /payments/next HTTP/1.1
-Host: api.example.com
-```
-
-Here the request says it:
-
-```http
-GET /payments?after=81&limit=20 HTTP/1.1
-Host: api.example.com
-```
+> [!example]
+> Paging shows the difference. Here the server must remember where each client is:
+>
+> ```http
+> GET /payments/next HTTP/1.1
+> Host: api.example.com
+> ```
+>
+> Here the request says it:
+>
+> ```http
+> GET /payments?after=81&limit=20 HTTP/1.1
+> Host: api.example.com
+> ```
 
 What if the server really must keep unfinished work, for example so that a customer can continue on another phone? Then make it a resource with its own URI, such as `/transfer-drafts/42`. It is now ordinary data that any server can load, and no longer a hidden memory.
 
-**A warning:** the client may hold state, but you can't trust it. If a request says `"isAdmin": true` or `"price": 1`, check it. OWASP lists [passing such state from the client][owasp-rest] to the server as a mistake, because it can be replayed or used to impersonate someone.
+> [!caution]
+> The client may hold state, but you can't trust it. If a request says `"isAdmin": true` or `"price": 1`, check it. OWASP lists [passing such state from the client][owasp-rest] to the server as a mistake, because it can be replayed or used to impersonate someone.
+
+> [!check]
+> Which of these is application state?
+>
+> - [ ] The balance of an account
+> - [ ] A saved draft with its own URI
+> - [x] Which page of a list the client is on
+>
+> Where a client is in its work belongs with the client. The other two are data, so they belong on the server.
 
 ## Who is this? Sessions and tokens
 
@@ -118,17 +142,18 @@ Authorization: Bearer 8xLOxBtZp8
 
 ### Signed token
 
-A **JWT** (JSON Web Token) carries the facts itself:
-
-```json
-{
-  "iss": "https://login.example.com",
-  "aud": "https://api.example.com",
-  "sub": "customer-7",
-  "exp": 1798300800,
-  "jti": "b1f7c2"
-}
-```
+> [!definition]
+> A **JWT** (JSON Web Token) carries the facts itself:
+>
+> ```json
+> {
+>   "iss": "https://login.example.com",
+>   "aud": "https://api.example.com",
+>   "sub": "customer-7",
+>   "exp": 1798300800,
+>   "jti": "b1f7c2"
+> }
+> ```
 
 It has a signature, so any server with the right key can check it without a lookup.
 
@@ -146,11 +171,22 @@ This is where people argue, because two meanings are in use:
 - **In Fielding's sense**, a session in a shared store is still state about the client on the server. It isn't strictly REST.
 - **In daily operations**, "stateless" means that the server *process* keeps nothing. [Twelve-Factor][12factor] asks for this and suggests a shared store for sessions.
 
-The shared store solves the problem from the start of this lesson, even though it breaks the strict rule. Fielding himself wrote that [cookies conflict with REST][fielding-cookies]. Most teams use them anyway, and for good reasons.
+> [!key idea]
+> The shared store solves the problem from the start of this lesson, even though it breaks the strict rule. Fielding himself wrote that [cookies conflict with REST][fielding-cookies]. Most teams use them anyway, and for good reasons.
+
+> [!check]
+> Which proof can a server check without looking anything up?
+>
+> - [x] A signed token
+> - [ ] A session id
+> - [ ] An opaque token
+>
+> A signed token carries the facts and a signature. The other two mean nothing without a lookup.
 
 ## Using bearer tokens safely
 
-A **bearer token** works for [whoever holds it][6750-bearer], like cash. If someone copies it, they are the customer.
+> [!definition]
+> A **bearer token** works for [whoever holds it][6750-bearer], like cash. If someone copies it, they are the customer.
 
 - **Send it only over an encrypted connection.** The standard [requires TLS or an equivalent][6750-threats].
 - **Put it in the `Authorization` header.** Never put it in the URI, where it ends up in logs and in the browser history. The current security guidance [forbids it][9700-query].
@@ -170,7 +206,8 @@ For JWTs, check all of this on **every** request:
 
 The JWT standard makes [all of these fields optional][7519-claims]. You must decide which ones you require.
 
-**A signed token isn't secret.** Anyone who has it [can read it][owasp-jwt-readable]. Don't put private details in it.
+> [!caution]
+> **A signed token isn't secret.** Anyone who has it [can read it][owasp-jwt-readable]. Don't put private details in it.
 
 ### Where should a browser keep it?
 
@@ -179,7 +216,17 @@ The JWT standard makes [all of these fields optional][7519-claims]. You must dec
 | `localStorage` | Any script on the page can read it. OWASP says [never to put tokens there][owasp-storage] |
 | `HttpOnly` cookie | Scripts can't read it, but browsers [send it automatically][6265-csrf] |
 
-Automatic sending makes **CSRF** possible: another website makes the browser send a request with the customer's cookie. So cookies need protection against it, whether they hold a session id or a JWT. The cause is the automatic sending, not the session.
+> [!caution]
+> Automatic sending makes **CSRF** possible: another website makes the browser send a request with the customer's cookie. So cookies need protection against it, whether they hold a session id or a JWT. The cause is the automatic sending, not the session.
+
+> [!check]
+> Where does a bearer token belong in a request?
+>
+> - [ ] In the URI, as a parameter
+> - [x] In the `Authorization` header
+> - [ ] In both, to be safe
+>
+> URIs end up in logs and browser histories, and anyone who reads a token there can use it.
 
 ## Ending a login early
 
@@ -198,6 +245,15 @@ People often say that JWTs can't be revoked. That is too strong. They can, but e
 The bearer token standard recommends a life of [one hour or less][6750-threats]. Real defaults vary: [Okta][okta-life] uses 60 minutes for its own login server, [Microsoft Entra][entra-life] a random 60 to 90 minutes, and [Auth0][auth0-life] 24 hours for a custom API. Choose the number yourself. It is how long a stolen token keeps working.
 
 Refresh tokens are often **rotated**: each one works once and is replaced. If an old one appears again, either the customer or a thief is using a copy. The server [can't tell which][9700-rotation], so it ends the login for both.
+
+> [!check]
+> A signed token with a life of 60 minutes is stolen. Nothing else was added. How long can the thief use it?
+>
+> - [ ] Until the customer logs out
+> - [ ] Until the server restarts
+> - [x] Until it expires, at most 60 minutes
+>
+> No server asks anyone about the token, so only its end stops it.
 
 ## Scaling, failures and caching
 
@@ -224,6 +280,15 @@ Cache-Control: private, no-store
 { "balance": 320, "currency": "PHP" }
 ```
 
+> [!check]
+> Your sessions are in a shared store, and the store is the slow part. What do more API servers change?
+>
+> - [x] Nothing, the store is still the slow part
+> - [ ] They make logins faster
+> - [ ] They log customers out
+>
+> The load moved to the store. More servers in front of it do not make it faster.
+
 ## Which one should you choose?
 
 | Situation | Often a good fit |
@@ -235,7 +300,17 @@ Cache-Control: private, no-store
 
 For traditional web applications, OWASP [prefers server-side sessions][owasp-prefer]. Pagtuon uses them too, and it runs on one server that keeps them in its own memory. That is simple, and it has a price: a restart logs everyone out, and a second server would bring exactly the bug from this lesson. A shared store would have to come first.
 
-"Tokens scale, sessions don't" is too simple. A lookup in a shared store is one more step, and many systems can afford it. Measure before you decide.
+> [!key idea]
+> "Tokens scale, sessions don't" is too simple. A lookup in a shared store is one more step, and many systems can afford it. Measure before you decide.
+
+> [!check]
+> Logging out must work at once. Which choice fits?
+>
+> - [ ] Signed tokens with a life of 24 hours
+> - [x] Sessions in a shared store
+> - [ ] Tokens without an end date
+>
+> Deleting the shared session ends the login with the next request.
 
 ## Common mistakes
 

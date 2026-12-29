@@ -4,12 +4,17 @@ import './LessonOutline.css'
 import { sectionId, sectionTitles } from './sections'
 
 /**
- * The sections of the lesson. It marks the one being read and opens a closed one when it is chosen.
+ * The sections of the lesson, and the reader's highlights below it. It marks the section being read.
  * On a narrow screen the list is behind a button.
  */
 export function LessonOutline({ markdown }: { markdown: string }) {
   const [essentials, ...others] = sectionTitles(markdown).map((title) => ({ id: sectionId(title), title }))
-  const sections = [...(essentials ? [essentials] : []), { id: 'quick-check', title: 'Quick check' }, ...others]
+  const sections = [
+    ...(essentials ? [essentials] : []),
+    { id: 'quick-check', title: 'Quick check' },
+    ...others,
+    { id: 'your-highlights', title: 'Your highlights' },
+  ]
   const ids = sections.map((section) => section.id).join()
   const [current, setCurrent] = useState<string>()
   const [open, setOpen] = useState(false)
@@ -28,12 +33,6 @@ export function LessonOutline({ markdown }: { markdown: string }) {
     return () => window.removeEventListener('scroll', mark)
   }, [ids])
 
-  function choose(id: string) {
-    const section = document.getElementById(id)?.closest('details')
-    if (section) section.open = true
-    setOpen(false)
-  }
-
   return (
     <nav className="outline" aria-label="On this page">
       <button type="button" className="outline-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -44,7 +43,7 @@ export function LessonOutline({ markdown }: { markdown: string }) {
       <ul className={open ? 'open' : undefined}>
         {sections.map(({ id, title }) => (
           <li key={id}>
-            <a href={`#${id}`} aria-current={current === id ? 'location' : undefined} onClick={() => choose(id)}>
+            <a href={`#${id}`} aria-current={current === id ? 'location' : undefined} onClick={() => setOpen(false)}>
               {title}
             </a>
           </li>

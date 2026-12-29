@@ -32,7 +32,8 @@ A row in `charges` keeps only the store's `id`:
 | 4 | 3 | 430 |
 | 5 | 1 | 75 |
 
-The column `store_id` is a **foreign key**. Its values [must match a row in another table][pg-fk], here the primary key of `stores`. Charge 3 has `store_id` 1, so it belongs to Mabini Mart.
+> [!definition]
+> The column `store_id` is a **foreign key**. Its values [must match a row in another table][pg-fk], here the primary key of `stores`. Charge 3 has `store_id` 1, so it belongs to Mabini Mart.
 
 `JOIN` puts the matching rows side by side. `ON` says what counts as a match:
 
@@ -44,7 +45,8 @@ JOIN stores AS s ON c.store_id = s.id;
 
 You get all five charges, each with the name of its store.
 
-`c` and `s` are **aliases**: [short names for the tables][pg-alias] in this query. Both tables have a column called `id`, so you must say which one you mean: `c.id` or `s.id`.
+> [!definition]
+> `c` and `s` are **aliases**: [short names for the tables][pg-alias] in this query. Both tables have a column called `id`, so you must say which one you mean: `c.id` or `s.id`.
 
 Now the wrong total. Some charges were partly refunded. One charge can have **several** refunds:
 
@@ -70,22 +72,24 @@ JOIN refunds AS r ON r.charge_id = c.id;
 
 `SUM` adds up a column. It adds **every row it is given**, so 980 is counted twice. That is Finance's problem: 1,305 + 980 = 2,285.
 
-**Before you add anything up, ask: can one row match several rows on the other side?**
+> [!key idea]
+> **Before you add anything up, ask: can one row match several rows on the other side?**
 
 That is enough for the quick check. The rest of the lesson shows how to fix the total, and how to keep rows that have no match.
 
 ## When a total is too big
 
-This is the query behind the report:
-
-```sql
-SELECT SUM(c.amount) AS sales, SUM(r.amount) AS refunded
-FROM charges AS c
-LEFT JOIN refunds AS r ON r.charge_id = c.id
-WHERE c.store_id = 1;
-```
-
-It returns sales of 2,285 and refunds of 150. The refunds are right and the sales are not. There is no error, because the database did what it was asked.
+> [!example]
+> This is the query behind the report:
+>
+> ```sql
+> SELECT SUM(c.amount) AS sales, SUM(r.amount) AS refunded
+> FROM charges AS c
+> LEFT JOIN refunds AS r ON r.charge_id = c.id
+> WHERE c.store_id = 1;
+> ```
+>
+> It returns sales of 2,285 and refunds of 150. The refunds are right and the sales are not. There is no error, because the database did what it was asked.
 
 `LEFT JOIN` also keeps the charges without refunds. The next section explains it.
 
@@ -105,7 +109,8 @@ You get four rows for three charges. A repeated `c.id` is the sign to look for.
 
 ### Fix it
 
-Make sure that each charge can match **at most one row**. Add up the refunds of each charge first, then join the result:
+> [!key idea]
+> Make sure that each charge can match **at most one row**. Add up the refunds of each charge first, then join the result:
 
 ```sql
 SELECT SUM(c.amount) AS sales, SUM(r.refunded) AS refunded
@@ -120,35 +125,47 @@ WHERE c.store_id = 1;
 
 Now sales are 1,305 and refunds are 150.
 
-The part in parentheses is a **subquery**, a query whose result is used like a table. `GROUP BY charge_id` [makes one row for each charge that has refunds][pg-group], so charge 3 has one row with 150.
+> [!definition]
+> The part in parentheses is a **subquery**, a query whose result is used like a table. `GROUP BY charge_id` [makes one row for each charge that has refunds][pg-group], so charge 3 has one row with 150.
 
 If you don't need the refunds, don't join them at all.
 
 ### Why DISTINCT is not a fix
 
-`SUM(DISTINCT c.amount)` also gives 1,305 here, but only by luck. It adds each different **amount** once, not each charge once. As soon as Mabini Mart has two charges of 250, one of them is lost.
+> [!caution]
+> `SUM(DISTINCT c.amount)` also gives 1,305 here, but only by luck. It adds each different **amount** once, not each charge once. As soon as Mabini Mart has two charges of 250, one of them is lost.
+
+> [!check]
+> A charge has two refunds. How do you keep its amount from being counted twice?
+>
+> - [ ] Use `SUM(DISTINCT c.amount)`
+> - [x] Add up the refunds of each charge first, then join
+> - [ ] Use `JOIN` instead of `LEFT JOIN`
+>
+> Each charge then matches at most one row. `DISTINCT` would lose two charges of the same amount.
 
 ## Rows without a match
 
 Quiapo Books has no charges yet. A plain `JOIN`, also called an **inner join**, drops every row without a match. So a list of stores with their charges would leave Quiapo Books out.
 
-A `LEFT JOIN` [keeps every row of the left table][pg-tutorial-join], the one before the words `LEFT JOIN`. Where there is no match, the columns of the other table are `NULL`:
-
-```sql
-SELECT s.name, c.id AS charge
-FROM stores AS s
-LEFT JOIN charges AS c ON c.store_id = s.id
-ORDER BY s.id, c.id;
-```
-
-| name | charge |
-|---|---|
-| Mabini Mart | 1 |
-| Mabini Mart | 3 |
-| Mabini Mart | 5 |
-| Rizal Bakery | 2 |
-| Luna Pharmacy | 4 |
-| Quiapo Books | `NULL` |
+> [!definition]
+> A `LEFT JOIN` [keeps every row of the left table][pg-tutorial-join], the one before the words `LEFT JOIN`. Where there is no match, the columns of the other table are `NULL`:
+>
+> ```sql
+> SELECT s.name, c.id AS charge
+> FROM stores AS s
+> LEFT JOIN charges AS c ON c.store_id = s.id
+> ORDER BY s.id, c.id;
+> ```
+>
+> | name | charge |
+> |---|---|
+> | Mabini Mart | 1 |
+> | Mabini Mart | 3 |
+> | Mabini Mart | 5 |
+> | Rizal Bakery | 2 |
+> | Luna Pharmacy | 4 |
+> | Quiapo Books | `NULL` |
 
 That gives you a way to find what is **missing**. This lists the stores without charges:
 
@@ -170,7 +187,8 @@ LEFT JOIN charges AS c ON c.store_id = s.id
 WHERE c.amount > 200;
 ```
 
-Rizal Bakery and Quiapo Books are missing. `WHERE` [runs after the join][pg-join]. For Quiapo Books, `c.amount` is `NULL`, so the condition is unknown and the row is dropped. Put the condition in `ON` instead:
+> [!caution]
+> Rizal Bakery and Quiapo Books are missing. `WHERE` [runs after the join][pg-join]. For Quiapo Books, `c.amount` is `NULL`, so the condition is unknown and the row is dropped. Put the condition in `ON` instead:
 
 ```sql
 SELECT s.name, c.amount
@@ -180,6 +198,15 @@ ORDER BY s.id, c.id;
 ```
 
 Now all four stores are there. Rizal Bakery and Quiapo Books have `NULL`.
+
+> [!check]
+> You want every store, with only its charges over 200. Where does `c.amount > 200` go?
+>
+> - [x] In `ON`
+> - [ ] In `WHERE`
+> - [ ] Either, the result is the same
+>
+> In `WHERE`, it would drop the stores whose amount is `NULL`.
 
 ## The wrong condition
 
@@ -193,11 +220,12 @@ JOIN stores AS s ON c.id = s.id;
 
 It says that charge 3 belongs to Luna Pharmacy. It belongs to Mabini Mart. Charge 5 is missing, because no store has the id 5.
 
-With no condition at all, every row is paired with every other row. This is called a [cross join][pg-join]:
-
-```sql
-SELECT COUNT(*) FROM charges CROSS JOIN stores;
-```
+> [!caution]
+> With no condition at all, every row is paired with every other row. This is called a [cross join][pg-join]:
+>
+> ```sql
+> SELECT COUNT(*) FROM charges CROSS JOIN stores;
+> ```
 
 It counts 5 × 4 = 20 rows. The older style `FROM charges, stores` does the same when you forget the condition in `WHERE`. `JOIN` is safer, because PostgreSQL refuses it without a condition.
 
@@ -207,6 +235,15 @@ It counts 5 × 4 = 20 rows. The older style `FROM charges, stores` does the same
 | Some rows repeated | One row matches several on the other side |
 | Rows missing | An inner join, or a `WHERE` that undoes a `LEFT JOIN` |
 | The right number of rows, but wrong names | The wrong columns are compared |
+
+> [!check]
+> 5 charges and 4 stores are joined without a condition. How many rows come back?
+>
+> - [ ] 5
+> - [ ] 9
+> - [x] 20
+>
+> Every row is paired with every other row: 5 × 4.
 
 ## Totals for every store
 
@@ -233,23 +270,42 @@ Three details matter:
 - The sum of no values is [`NULL`, not 0][pg-aggregate]. `COALESCE` replaces `NULL` with the next value, here 0.
 - Group by the store's `id`, not only its name. Two stores may have the same name.
 
+> [!check]
+> Quiapo Books has no charges. What does `COUNT(c.id)` give for it after a `LEFT JOIN`?
+>
+> - [ ] 1
+> - [x] 0
+> - [ ] `NULL`
+>
+> `COUNT(c.id)` counts only values that aren't `NULL`. `COUNT(*)` would count the row and give 1.
+
 ## What a foreign key does for you
 
-You can join any two columns. A foreign key is a rule for the **data**. It makes the database refuse a charge for a store that doesn't exist:
-
-```sql
-INSERT INTO charges (id, store_id, amount) VALUES (6, 9, 300);
-```
-
-```text
-ERROR:  insert or update on table "charges" violates foreign key constraint "charges_store_id_fkey"
-DETAIL:  Key (store_id)=(9) is not present in table "stores".
-```
+> [!example]
+> You can join any two columns. A foreign key is a rule for the **data**. It makes the database refuse a charge for a store that doesn't exist:
+>
+> ```sql
+> INSERT INTO charges (id, store_id, amount) VALUES (6, 9, 300);
+> ```
+>
+> ```text
+> ERROR:  insert or update on table "charges" violates foreign key constraint "charges_store_id_fkey"
+> DETAIL:  Key (store_id)=(9) is not present in table "stores".
+> ```
 
 It also refuses to delete a store that still has charges, [unless you chose another rule][pg-fk]. Without a foreign key, such a charge would stay behind, and an inner join would silently leave it out of every report.
 
 - A foreign key [may be `NULL`][pg-fk], unless you also declare it `NOT NULL`. An inner join drops those rows.
 - PostgreSQL [doesn't create an index][pg-fk] on the foreign key column for you. [Why is it slow?](/lessons/why-is-it-slow) shows why that matters.
+
+> [!check]
+> You add a charge for store 9, which does not exist. What does the foreign key do?
+>
+> - [x] It makes the database refuse the charge
+> - [ ] It creates store 9
+> - [ ] It saves the charge without a store
+>
+> The value must match a row in `stores`.
 
 ## Trade-offs and limits
 
@@ -257,6 +313,15 @@ It also refuses to delete a store that still has charges, [unless you chose anot
 - **Sometimes a copy is right.** A receipt should show the store's name on the day of the sale, even if it changes later. That is a different fact, so it may have its own column.
 - **Two small queries can be clearer than one big join.** One for the sales and one for the refunds can't inflate each other.
 - **There are other joins.** `RIGHT JOIN` and `FULL JOIN` keep unmatched rows of the other table, or of both. You will need them less often.
+
+> [!check]
+> A receipt must show the store's name on the day of the sale. Where does the name belong?
+>
+> - [ ] Only in `stores`
+> - [x] In a column of the receipt's own
+> - [ ] In the foreign key
+>
+> The name on that day is a different fact from the name today.
 
 ## Common mistakes
 

@@ -9,14 +9,15 @@
 
 .outline-title {
   margin-bottom: var(--space-12);
+  padding-inline: var(--space-12);
   font-family: var(--font-heading);
   font-weight: var(--weight-heading);
 }
 
 .outline a {
   display: block;
-  padding: var(--space-8) var(--space-16);
-  border-left: var(--focus-ring) solid var(--color-line);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
   color: var(--color-muted);
   line-height: var(--leading-heading);
   text-decoration: none;
@@ -28,7 +29,6 @@
 }
 
 .outline a[aria-current] {
-  border-left-color: var(--color-accent);
   color: var(--color-accent);
   background: var(--color-tint);
   font-weight: var(--weight-heading);
@@ -47,9 +47,10 @@
     z-index: 1;
     top: var(--header-offset);
     margin-bottom: var(--space-16);
-    border: var(--border) solid var(--color-line);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
+    margin-inline: calc(-1 * var(--reading-gutter));
+    padding-inline: var(--reading-gutter);
+    border-bottom: var(--border) solid var(--color-line);
+    background: var(--color-ground);
   }
 
   .outline .outline-toggle {
@@ -57,7 +58,7 @@
     justify-content: space-between;
     width: 100%;
     min-height: var(--control-height);
-    padding-inline: var(--space-16);
+    padding-inline: 0;
     border: 0;
     background: transparent;
     color: var(--color-accent);

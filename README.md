@@ -130,6 +130,19 @@ reported with its file name.
 - A lesson is a JSON file plus a Markdown file with the same name. `order` sets its place in the module.
 - Every quick check question needs an `explanation`. Learners see it after they pass.
 - Start each lesson with a section called "The essentials" that covers the whole quick check.
+- Give a block a role by quoting it with `> [!definition]`, `> [!example]`, `> [!caution]` or `> [!key idea]` as its first line.
+- End every other section with one check, except Common mistakes, Summary, Exercises and References. It is a question, a
+  task list with the one right answer ticked, and an explanation. It isn't graded, so its answer isn't secret:
+
+  ```markdown
+  > [!check]
+  > Which code means "slow down"?
+  >
+  > - [ ] `404`
+  > - [x] `429`
+  >
+  > `429` means too many requests.
+  ```
 - Give every table column a heading. An empty one fails the accessibility check.
 
 The REST APIs module has a [roadmap and plan](docs/lessons/rest-apis.md) and a

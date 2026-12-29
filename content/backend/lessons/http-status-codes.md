@@ -11,24 +11,27 @@
 
 ## The essentials
 
-A payment fails because the balance is too low. The app gets this:
-
-```http
-HTTP/1.1 500 Internal Server Error
-Content-Type: application/json
-
-{ "message": "Something went wrong" }
-```
+> [!example]
+> A payment fails because the balance is too low. The app gets this:
+>
+> ```http
+> HTTP/1.1 500 Internal Server Error
+> Content-Type: application/json
+>
+> { "message": "Something went wrong" }
+> ```
 
 The customer doesn't know what to do. The app can't help, because it can't tell a low balance from a crash. The team gets an alarm for something that is not a fault.
 
-A **status code** tells the client what happened to its request. The first digit gives the class:
+> [!definition]
+> A **status code** tells the client what happened to its request. The first digit gives the class:
+>
+> - **2xx: it worked.** `200` OK, `201` Created.
+> - **4xx: the request can't be fulfilled as sent.** `400` malformed, `401` not logged in, `403` not allowed, `404` not found, `422` understood but it can't be carried out.
+> - **5xx: the server failed.** `500` is an unexpected error.
 
-- **2xx: it worked.** `200` OK, `201` Created.
-- **4xx: the request can't be fulfilled as sent.** `400` malformed, `401` not logged in, `403` not allowed, `404` not found, `422` understood but it can't be carried out.
-- **5xx: the server failed.** `500` is an unexpected error.
-
-To choose between 4xx and 5xx, ask: **who has to act?** If the caller must change something, use 4xx. If your team must fix something, use 5xx. A low balance is not a crash, so it isn't a 5xx.
+> [!key idea]
+> To choose between 4xx and 5xx, ask: **who has to act?** If the caller must change something, use 4xx. If your team must fix something, use 5xx. A low balance is not a crash, so it isn't a 5xx.
 
 A good error also says more than the number:
 
@@ -55,9 +58,19 @@ That is enough for the quick check. The rest of the lesson covers the other clas
 | 4xx | The request is wrong or can't be fulfilled |
 | 5xx | The server failed, although the request seemed valid |
 
-The class matters more than the exact number. A client doesn't have to know every code, but it [must understand the class][9110-codes]. If it gets `471`, which doesn't exist, it treats it as `400`. That is why a wrong class does more harm than a code that is slightly off.
+> [!key idea]
+> The class matters more than the exact number. A client doesn't have to know every code, but it [must understand the class][9110-codes]. If it gets `471`, which doesn't exist, it treats it as `400`. That is why a wrong class does more harm than a code that is slightly off.
 
 The official list is the [IANA registry][iana-codes]. Don't invent codes that aren't on it.
+
+> [!check]
+> A client gets `471`, which it does not know. How should it treat it?
+>
+> - [ ] As a success
+> - [ ] As `500`
+> - [x] As `400`
+>
+> The first digit gives the class, so an unknown 4xx is treated as `400`.
 
 ## The codes that APIs use
 
@@ -125,6 +138,15 @@ This is a [common pattern][ms-async], not a rule. The standard only says that th
 | [`503 Service Unavailable`][c503] | Overloaded or in maintenance, for now |
 | [`504 Gateway Timeout`][c504] | A server behind this one didn't answer in time |
 
+> [!check]
+> A report takes ten minutes to make. The server accepts the job now. Which code fits?
+>
+> - [x] `202`
+> - [ ] `201`
+> - [ ] `204`
+>
+> `202` means that the work comes later and may still fail. Tell the client where to check.
+
 ## Pairs that people confuse
 
 ### 401 or 403?
@@ -148,7 +170,8 @@ So for a readable request with a negative amount, **both are correct**, and real
 | [GitHub][github-422] | `422` |
 | [Zalando][zalando-422] | `400`, and advises against `422` |
 
-No standard requires `422` for validation. Choose one, write it down, and use it everywhere.
+> [!key idea]
+> No standard requires `422` for validation. Choose one, write it down, and use it everywhere.
 
 ### What about a low balance?
 
@@ -168,7 +191,8 @@ The request is perfect, and the rules still say no. There is no agreed answer:
 
 First ask whether the move is permanent. Then ask whether the method must survive.
 
-After `301` or `302`, a client [may change `POST` to `GET`][c301], and browsers do, for both [`301`][mdn-301] and [`302`][mdn-302]. The body is lost, so a moved payment endpoint would receive a `GET` and create nothing. `307` and `308` keep the method.
+> [!caution]
+> After `301` or `302`, a client [may change `POST` to `GET`][c301], and browsers do, for both [`301`][mdn-301] and [`302`][mdn-302]. The body is lost, so a moved payment endpoint would receive a `GET` and create nothing. `307` and `308` keep the method.
 
 | Move | May change `POST` to `GET` | Keeps the method |
 |---|---|---|
@@ -181,7 +205,8 @@ A detail for the curious: the text of RFC 9110 forgot to forbid the change for `
 
 `404` doesn't say whether the resource will come back. [`410`][c410] says that it's gone, probably for good. You never have to use `410`, but it helps clients to stop asking.
 
-Send `404` only when you know that the thing isn't there. If you couldn't check, for example because the storage didn't answer, that is a 5xx. The difference lasts longer than the failure, because caches [may keep a `404`][c404] unless you tell them not to.
+> [!caution]
+> Send `404` only when you know that the thing isn't there. If you couldn't check, for example because the storage didn't answer, that is a 5xx. The difference lasts longer than the failure, because caches [may keep a `404`][c404] unless you tell them not to.
 
 ### 409, 412 or 428?
 
@@ -197,7 +222,17 @@ All three can protect against two people changing the same thing:
 - `504`: the server behind me gave no answer in time.
 - `503`: I can't handle this right now.
 
-After a `502` or `504`, the work may still have been done. Lesson 4 explains how to retry safely.
+> [!caution]
+> After a `502` or `504`, the work may still have been done. Lesson 4 explains how to retry safely.
+
+> [!check]
+> The caller is logged in, but may not see this account. Logging in again would not help. Which code fits?
+>
+> - [ ] `401`
+> - [x] `403`
+> - [ ] `410`
+>
+> `401` means "I don't know who you are". `403` means "I understood, and the answer is no".
 
 ## Headers that belong to a code
 
@@ -230,25 +265,35 @@ HTTP/1.1 503 Service Unavailable
 Retry-After: 120
 ```
 
+> [!check]
+> Which header must come with a `405`?
+>
+> - [ ] `Location`
+> - [ ] `Retry-After`
+> - [x] `Allow`
+>
+> `Allow` lists the methods that would work. The standard requires it.
+
 ## Error bodies
 
 A number can't say **which** field is wrong. The standard says that a [4xx][c4xx] or [5xx][c5xx] response should explain the error.
 
-[RFC 9457][9457] defines a common format called **Problem Details**:
-
-```http
-HTTP/1.1 422 Unprocessable Content
-Content-Type: application/problem+json
-
-{
-  "type": "https://api.example.com/problems/insufficient-balance",
-  "title": "Your balance is too low",
-  "status": 422,
-  "detail": "You need 500 pesos, but your balance is 320 pesos.",
-  "instance": "/payments/attempts/9f2c",
-  "code": "INSUFFICIENT_BALANCE"
-}
-```
+> [!definition]
+> [RFC 9457][9457] defines a common format called **Problem Details**:
+>
+> ```http
+> HTTP/1.1 422 Unprocessable Content
+> Content-Type: application/problem+json
+>
+> {
+>   "type": "https://api.example.com/problems/insufficient-balance",
+>   "title": "Your balance is too low",
+>   "status": 422,
+>   "detail": "You need 500 pesos, but your balance is 320 pesos.",
+>   "instance": "/payments/attempts/9f2c",
+>   "code": "INSUFFICIENT_BALANCE"
+> }
+> ```
 
 | Member | Purpose |
 |---|---|
@@ -267,7 +312,17 @@ All of them are optional. You may add your own, like `code` above, and clients [
 - For mistakes the caller can fix, be precise: name the field and the limit.
 - For a `500`, be vague: apologize, and give a number that support can look up. Keep the details in your logs.
 
-OWASP warns against sending [technical details such as call stacks][owasp-errors]. They can help attackers, and customers can't use them.
+> [!caution]
+> OWASP warns against sending [technical details such as call stacks][owasp-errors]. They can help attackers, and customers can't use them.
+
+> [!check]
+> A program reads a Problem Details error. Which member tells it what kind of problem it is?
+>
+> - [ ] `detail`
+> - [x] `type`
+> - [ ] `title`
+>
+> `type` identifies the kind of problem. `detail` is help for a person, about this one case.
 
 ## How to choose
 
@@ -285,6 +340,15 @@ Take the first line that fits. The order is our summary, not a standard.
 10. Something you didn't expect? `500`.
 
 Then check your choice: would a client that knows **only the class** do the right thing?
+
+> [!check]
+> A request has no valid login, and one of its fields is wrong too. Which answer does the list give?
+>
+> - [x] `401`
+> - [ ] `422`
+> - [ ] `400`
+>
+> Take the first line that fits. The login comes before the fields.
 
 ## Common mistakes
 
