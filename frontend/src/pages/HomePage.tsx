@@ -2,7 +2,9 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Difficulty, Scenario, ScenarioStatus, ScenarioSummary } from '../api/types'
 import { useLoad } from '../api/useLoad'
+import '../components/Book.css'
 import { ChatMessage } from '../components/ChatMessage'
+import '../components/Contents.css'
 import { LevelBar } from '../components/LevelBar'
 import { moduleName } from '../components/moduleName'
 import { BookSprite, PageSprite, QuestionSprites } from '../components/ProgressSprites'
@@ -78,7 +80,7 @@ function NextScenario({ scenario, details }: { scenario: ScenarioSummary; detail
           </p>
           {details && <QuestionSprites answered={details.stepNumber - 1} count={details.stepCount} />}
         </div>
-        <ButtonLink to={`/scenarios/${scenario.id}`}>
+        <ButtonLink variant="inverse" to={`/scenarios/${scenario.id}`}>
           {started ? 'Continue' : 'Start'}
           <span className="visually-hidden">: {scenario.title}</span>
         </ButtonLink>
@@ -96,7 +98,7 @@ function AllDone() {
       </div>
       <div className="book-right">
         <p>Look back at the skills you earned.</p>
-        <ButtonLink to="/progress">See your progress</ButtonLink>
+        <ButtonLink variant="inverse" to="/progress">See your progress</ButtonLink>
       </div>
     </section>
   )

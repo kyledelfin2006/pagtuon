@@ -150,7 +150,7 @@
 /* Dims the form behind the message. */
 .customer-screen-result::before {
   align-self: stretch;
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--color-fill) 20%, transparent);
   content: '';
 }
 

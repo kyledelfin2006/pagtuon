@@ -55,32 +55,27 @@ export const landingScenario = {
   clearMessage: 'Your balance is too low. Cash in and try again.',
 }
 
-/** Every scenario by difficulty. Within a module, this is the order they are played in. */
-export const scenarioGroups = [
+/** Every scenario by module, in the order they are played in. */
+export const landingModules = [
   {
-    difficulty: 'Beginner',
+    module: 'rest-apis',
     scenarios: [
-      { title: 'Something went wrong', skill: 'Can return useful API errors' },
-      { title: 'The vanishing payees', skill: 'Can design URLs that are safe to open' },
-      { title: 'The empty list', skill: 'Can find records with missing values' },
+      { title: 'Something went wrong', skill: 'Can return useful API errors', difficulty: 'Beginner' },
+      { title: 'The vanishing payees', skill: 'Can design URLs that are safe to open', difficulty: 'Beginner' },
+      { title: 'Logged out again', skill: 'Can keep an API working across several servers', difficulty: 'Intermediate' },
+      { title: 'Charged twice', skill: 'Can make payments safe to retry', difficulty: 'Intermediate' },
+      { title: "Someone else's balance", skill: 'Can keep personal answers out of shared caches', difficulty: 'Intermediate' },
+      { title: 'The missing QR codes', skill: "Can tell 'not found' from 'could not check'", difficulty: 'Advanced' },
+      { title: 'One balance, spent twice', skill: 'Can protect a balance from simultaneous requests', difficulty: 'Advanced' },
     ],
   },
   {
-    difficulty: 'Intermediate',
+    module: 'databases',
     scenarios: [
-      { title: 'Logged out again', skill: 'Can keep an API working across several servers' },
-      { title: 'Charged twice', skill: 'Can make payments safe to retry' },
-      { title: "Someone else's balance", skill: 'Can keep personal answers out of shared caches' },
-      { title: 'The same limit for everyone', skill: 'Can recover from a wrong change to live data' },
-      { title: 'Too good to be true', skill: 'Can get the right total from joined tables' },
-      { title: 'The page that grew slow', skill: 'Can find and fix a slow query' },
-    ],
-  },
-  {
-    difficulty: 'Advanced',
-    scenarios: [
-      { title: 'The missing QR codes', skill: "Can tell 'not found' from 'could not check'" },
-      { title: 'One balance, spent twice', skill: 'Can protect a balance from simultaneous requests' },
+      { title: 'The empty list', skill: 'Can find records with missing values', difficulty: 'Beginner' },
+      { title: 'The same limit for everyone', skill: 'Can recover from a wrong change to live data', difficulty: 'Intermediate' },
+      { title: 'Too good to be true', skill: 'Can get the right total from joined tables', difficulty: 'Intermediate' },
+      { title: 'The page that grew slow', skill: 'Can find and fix a slow query', difficulty: 'Intermediate' },
     ],
   },
 ]

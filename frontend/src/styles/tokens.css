@@ -14,9 +14,9 @@
   /* Borders of controls need 3:1 against the surface. */
   --color-control: #6b7686;
   --color-accent: #0b2a6f;
-  /* Behind white text: buttons, the open book, initials. On black, no blue is both light enough to read and dark enough for this. */
+  --color-accent-hover: #081f54;
+  /* A large area: the page of a book, a learner's own message. In the dark theme it is deep ink, and accent is pale ink. */
   --color-fill: #0b2a6f;
-  --color-fill-hover: #081f54;
   --color-on-fill: #ffffff;
   /* Logs and code are dark in both themes. */
   --color-panel: #0a0a0a;
@@ -48,7 +48,7 @@
   --weight-strong: 700;
 
   /* In rem, so that text follows the size set in the browser. 1rem is 16px. */
-  --text-hero: 3.5rem;
+  --text-hero: 3.25rem;
   --text-title: 2rem;
   --text-section: 1.5rem;
   --text-card: 1.25rem;
@@ -134,23 +134,24 @@
 /* public/theme.js and ThemeToggle set the attribute. */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  /* One ink, from black to pale. Only the colours that mean something, such as right and wrong, are not part of it. */
   --color-page: #0b0d12;
-  --color-surface: #13161d;
-  --color-ground: #050608;
-  --color-tint: #1b2642;
-  --color-text: #f3f5f9;
-  --color-muted: #a5aebf;
-  --color-line: #2a303d;
-  --color-control: #7b869b;
-  --color-accent: #8badff;
-  --color-fill: #274dcb;
-  --color-fill-hover: #3a61e0;
+  --color-surface: #12151c;
+  --color-ground: #06070a;
+  --color-tint: #1f2637;
+  --color-text: #eef1f7;
+  --color-muted: #a4adbf;
+  --color-line: #2a3040;
+  --color-control: #7b859b;
+  --color-accent: #cbd5ea;
+  --color-accent-hover: #e6ebf7;
+  --color-fill: #1f2b48;
   --color-on-fill: #ffffff;
   --color-panel: #000000;
-  --color-panel-line: #363e4d;
-  --color-panel-hover: #232936;
-  --color-on-panel: #f3f5f9;
-  --color-on-panel-muted: #c3cad7;
+  --color-panel-line: #343b4c;
+  --color-panel-hover: #222838;
+  --color-on-panel: #eef1f7;
+  --color-on-panel-muted: #c0c8d8;
   --color-success: #6fd3a3;
   --color-success-ground: #0c2419;
   --color-error: #ff9d94;

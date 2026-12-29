@@ -33,6 +33,18 @@ test('the dark theme gives every colour a value', () => {
   expect(colours(dark!)).toEqual(colours(light!))
 })
 
+test('the dark theme is one quiet ink, without a vivid blue', () => {
+  const dark = readFileSync('src/styles/tokens.css', 'utf8').split(":root[data-theme='dark']")[1]!
+  const ink = ['page', 'surface', 'ground', 'tint', 'text', 'muted', 'line', 'control', 'accent', 'accent-hover', 'fill', 'panel-line']
+  const vivid = ink.filter((name) => {
+    const hex = new RegExp(`--color-${name}: #([\\da-f]{6});`).exec(dark)?.[1] ?? 'ff0000'
+    const parts = [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    return Math.max(...parts) - Math.min(...parts) > 45
+  })
+
+  expect(vivid).toEqual([])
+})
+
 test('no two meanings share a colour', () => {
   const [light, dark] = readFileSync('src/styles/tokens.css', 'utf8').split(":root[data-theme='dark']")
   for (const css of [light!, dark!]) {
@@ -67,7 +79,7 @@ test('text has a contrast of at least 4.5 in both themes, on highlights and fill
       ...['muted', 'success', 'error', ...roles].flatMap((text) => grounds.map((ground) => [text, ground])),
       ['on-panel', 'panel'],
       ['on-fill', 'fill'],
-      ['on-fill', 'fill-hover'],
+      ['surface', 'accent-hover'],
     ]
       .filter(([text, ground]) => contrast(text!, ground!) < 4.5)
       .map((pair) => `${['light', 'dark'][theme]}: ${pair.join(' on ')} ${contrast(pair[0]!, pair[1]!).toFixed(2)}`)

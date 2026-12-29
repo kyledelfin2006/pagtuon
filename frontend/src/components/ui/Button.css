@@ -18,14 +18,29 @@
 
 .btn-primary,
 .btn-primary:hover:not(:disabled) {
-  border-color: var(--color-fill);
-  background: var(--color-fill);
-  color: var(--color-on-fill);
+  background: var(--color-accent);
+  color: var(--color-surface);
 }
 
 .btn-primary:hover:not(:disabled) {
-  border-color: var(--color-fill-hover);
-  background: var(--color-fill-hover);
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+/* The main button on a filled area, where the page itself has the colour of the button. */
+.btn-inverse,
+.btn-inverse:hover:not(:disabled) {
+  border-color: var(--color-on-fill);
+  background: var(--color-on-fill);
+  color: var(--color-fill);
+}
+
+.btn-inverse:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-on-fill) 88%, var(--color-fill));
+}
+
+.btn-inverse:focus-visible {
+  outline-color: var(--color-on-fill);
 }
 
 .btn-secondary,
