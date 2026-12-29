@@ -63,13 +63,15 @@ operations to methods; handle actions that are not CRUD; place an API on the Ric
 
 1. Problem: an API of `/doPayment` and `/getPaymentList2`
 2. Resources, identifiers and representations
-3. Collections and items; naming; when nesting helps and when it hurts
-4. Mapping methods, including `QUERY`
-5. Actions such as refund or cancel: a new resource, a state change, or a custom method
-6. Filtering, sorting, and offset versus cursor pagination
-7. Content negotiation
-8. Hypermedia, the Richardson Maturity Model, and what Fielding's REST requires
-9. Anti-patterns
+3. What belongs in a representation: names, times, money, ids
+4. Collections and items; naming; when nesting helps and when it hurts
+5. Mapping methods, including `QUERY`
+6. Actions such as refund or cancel: a new resource, a state change, or a custom method
+7. Filtering, sorting, and offset versus cursor pagination, followed page by page
+8. Content negotiation
+9. Hypermedia, the Richardson Maturity Model, and what Fielding's REST requires
+10. From a colleague's request to an API: reminders for payments
+11. Anti-patterns
 
 ### Lesson 2: HTTP status codes (`http-status-codes`)
 
@@ -81,9 +83,11 @@ return errors that both programs and people can use.
 3. The codes APIs commonly use, class by class
 4. Pairs: 401/403, 400/422, 301/308, 302/307, plus 404/410, 409/412 and 502/503/504
 5. Headers: `Location`, `Retry-After`, `Allow`, `WWW-Authenticate`
-6. Error bodies with Problem Details, compared with a simple `code` and `message`
+6. Error bodies with Problem Details, compared with a simple `code` and `message`; several mistakes at once
 7. A decision path for choosing a code
-8. Mistakes: 200 with an error inside, 500 for expected cases, leaking internals or the existence of a resource
+8. Planning every answer of one endpoint
+9. Reading codes when your own code is the client
+10. Mistakes: 200 with an error inside, 500 for expected cases, leaking internals or the existence of a resource
 
 ### Lesson 3: Statelessness (`statelessness`)
 
@@ -111,10 +115,12 @@ survives retries; prevent lost updates.
 1. Problem: a payment times out. Did it go through?
 2. Safe versus idempotent, and why the response may differ between attempts
 3. Each method in turn, including why `PATCH` is not guaranteed to be idempotent
-4. When a client may retry by itself; backoff
-5. Idempotency keys: storage, scope, expiry, simultaneous duplicates, different payload, crash halfway
-6. Conditional requests with `ETag`, `If-Match` and `If-None-Match`
-7. Limits: idempotent is not "exactly once", and side effects such as emails
+4. When a client may retry by itself; backoff, with the waits in numbers
+5. Idempotency keys: storage, scope, expiry, simultaneous duplicates, different payload, crash halfway; repeated events
+6. Where the key comes from, and when the app needs a new one
+7. Conditional requests with `ETag`, `If-Match` and `If-None-Match`
+8. Proving with tests that repeats do no harm
+9. Limits: idempotent is not "exactly once", and side effects such as emails
 
 ### Scenarios
 
@@ -221,3 +227,4 @@ All of these passed on 2026-12-26.
 | 2026-12-26 | Lesson 2 explains `404` against "could not check"; lesson 4 explains simultaneous requests |
 | 2026-12-28 | Claim check of all four lessons: 14 wordings or links corrected. Lesson 2 adds `403` to the choices for a low balance |
 | 2026-12-30 | Lesson 3 deepened as a pilot: two new sections, three walkthroughs, three comparisons and two exercises. The existing sentences stayed, because saved highlights depend on them |
+| 2026-12-30 | Lessons 1, 2 and 4 deepened in the same way: two new sections and two exercises each, with walkthroughs and comparisons |

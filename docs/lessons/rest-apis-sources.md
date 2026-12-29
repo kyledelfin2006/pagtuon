@@ -5,7 +5,8 @@ Every source that a lesson cites, with what it supports. The lessons link to the
 **All sources were opened and read on 2026-12-26.** The status of each RFC was checked with the RFC Editor, and the
 status of each draft with the IETF Datatracker, on the same day.
 On 2026-12-28, every cited claim was compared with its source, and MDN's page on `302` was added.
-On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new parts were opened again.
+On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new parts were opened again. The sources behind the
+new parts of lessons 1, 2 and 4 were opened on the same day.
 
 - **Standard:** published by the IETF. A lesson may say "must" or "should" because of it.
 - **Registry:** an official list kept by IANA.
@@ -23,6 +24,8 @@ On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new part
 | [RFC 7396, JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396.html) | Standard (Proposed Standard) | An example of such a format |
 | [RFC 8288, Web Linking](https://www.rfc-editor.org/rfc/rfc8288.html) | Standard (Proposed Standard) | The `Link` header |
 | [RFC 10008, QUERY](https://www.rfc-editor.org/rfc/rfc10008.html) | Standard (Proposed Standard, June 2026) | Why `QUERY` exists and what it is for |
+| [RFC 3339, Date and Time on the Internet](https://www.rfc-editor.org/rfc/rfc3339.html) | Standard (Proposed Standard) | The format for times |
+| [RFC 8259, JSON](https://www.rfc-editor.org/rfc/rfc8259.html) | Standard (Internet Standard) | Programs agree on whole numbers only up to 2^53 - 1. The rounded id was also run in Node.js |
 | [IANA Link Relations](https://www.iana.org/assignments/link-relations/link-relations.xhtml) | Registry | `next` is a registered name |
 | [Fielding's dissertation, chapter 5](https://roy.gbiv.com/pubs/dissertation/rest_arch_style.htm) | Origin | A resource is a concept with a changing value |
 | [Fielding, REST APIs must be hypertext-driven](https://roy.gbiv.com/untangled/2008/rest-apis-must-be-hypertext-driven) | Origin | An API without hypermedia should not be called REST |
@@ -31,8 +34,9 @@ On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new part
 | [Azure REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) | Convention | URL pattern and casing; `:action`; opaque ids; items skipped or repeated across pages |
 | [Microsoft, Web API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design) | Convention | Nesting no deeper than collection, item, collection |
 | [Microsoft, Chatty I/O](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/chatty-io/) | Convention | Many small resources cause many requests |
-| [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/) | Convention | Plural, kebab-case, verb-free names; nesting limits; ids that reveal data; avoiding actions; `sort`; cursors; hypermedia not recommended |
+| [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/) | Convention | Plural, kebab-case, verb-free names; nesting limits; ids that reveal data; avoiding actions; money as an amount and a currency; `sort`; cursors; hypermedia not recommended |
 | Stripe API: [Refunds](https://docs.stripe.com/api/refunds/create), [Cancel a PaymentIntent](https://docs.stripe.com/api/payment_intents/cancel) | Convention | A refund as a resource; `/cancel` as a last segment; plural snake_case paths |
+| [Stripe, Supported currencies](https://docs.stripe.com/currencies) | Convention | Amounts in the smallest unit |
 | [Winand, No offset](https://use-the-index-luke.com/no-offset) | Convention | Why offset paging gets slow |
 
 ## Lesson 2: HTTP status codes
@@ -43,7 +47,7 @@ On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new part
 | [RFC 9110 errata](https://www.rfc-editor.org/errata/rfc9110) | Standard (verified erratum 7109) | `308` must not change the method |
 | [RFC 6585, Additional Status Codes](https://www.rfc-editor.org/rfc/rfc6585.html) | Standard (Proposed Standard) | `428` and `429` |
 | [RFC 8297, Early Hints](https://www.rfc-editor.org/rfc/rfc8297.html) | Standard (Proposed Standard; first published as Experimental) | `103` |
-| [RFC 9457, Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) | Standard (Proposed Standard) | The error format and the rules for each member |
+| [RFC 9457, Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) | Standard (Proposed Standard) | The error format and the rules for each member; an example that lists several mistakes |
 | [IANA Status Code Registry](https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml) | Registry | Every code and its official name |
 | [Google error codes](https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto) | Convention | `400` for invalid fields |
 | [Google AIP-211](https://google.aip.dev/211) | Convention | `403` instead of `404`, and why |
@@ -57,6 +61,7 @@ On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new part
 | [Adyen refusal reasons](https://docs.adyen.com/development-resources/refusal-reasons) | Convention | `200` for refused payments |
 | [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | No technical details in errors |
 | MDN: [301](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301), [302](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/302), [402](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/402) | Convention | Browsers change `POST` to `GET`; `402` has no standard use |
+| [MDN, fetch()](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch) | Convention | An error status isn't a failure for `fetch` |
 
 ## Lesson 3: Statelessness
 
@@ -98,6 +103,7 @@ On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new part
 | [PayPal, Idempotency](https://developer.paypal.com/api/rest/reference/idempotency/) | Convention | Repeats return the latest status |
 | [PostgreSQL, INSERT](https://www.postgresql.org/docs/current/sql-insert.html) | Convention (product documentation) | `ON CONFLICT DO NOTHING RETURNING`. The lesson's SQL was also run on PostgreSQL 18 |
 | [PostgreSQL, Transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | Convention (product documentation) | A waiting `UPDATE` checks its condition again. Also run on PostgreSQL 18 |
+| [MDN, crypto.randomUUID()](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID) | Convention | A random key in the browser, only over HTTPS |
 | [Leach, Implementing Stripe-like idempotency keys](https://brandur.org/idempotency-keys) | Convention (personal article, 2017) | Working in stages when another company is called |
 
 ## Recheck these first

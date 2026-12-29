@@ -5,6 +5,8 @@
 - tell a safe method from an idempotent one
 - predict what a retry does for each HTTP method
 - design a payment endpoint that never charges twice
+- create a key at the right moment, and keep it for as long as you need it
+- prove with a test that repeats do no harm
 - stop two people from overwriting each other's changes
 
 **Before you start:** know how methods map to resources (lesson 1) and what the common status codes mean (lesson 2).
@@ -162,6 +164,22 @@ When a service struggles, thousands of clients retrying at once can keep it down
 - **Stop:** limit the number of attempts.
 - **Retry in one layer only:** if five layers each try three times, one tap can become [243 calls][aws-retries] to the last layer.
 
+### The waits in numbers
+
+A common way to combine the first two habits is to double the wait each time, up to a maximum, and then pick a [random moment within it][aws-jitter]. With a first wait of 1 second and a maximum of 20:
+
+| Retry | Longest wait | The app picks |
+|---|---|---|
+| 1 | 1 second | Anything from 0 to 1 |
+| 2 | 2 seconds | Anything from 0 to 2 |
+| 3 | 4 seconds | Anything from 0 to 4 |
+| 4 | 8 seconds | Anything from 0 to 8 |
+| 5 | 16 seconds | Anything from 0 to 16 |
+| 6 | 20 seconds | Anything from 0 to 20 |
+
+> [!example]
+> A server restarts, and 1,000 phones lose their connection in the same second. Without the random part, all 1,000 come back exactly 1 second later, then together again after 2 more. With it, they are spread out, and the server has time to recover.
+
 > [!check]
 > A payment request without a key ends in a `504`. What do you know?
 >
@@ -205,6 +223,36 @@ Content-Type: application/problem+json
 > [!caution]
 > The app should wait and send the same key again. A new key would start a second payment.
 
+### One key, four requests
+
+> [!steps]
+> 1. **The first attempt.** The server saves the key, charges the customer and saves the answer. The reply gets lost.
+>
+>    ```text
+>    key 8e03, 500 pesos     201, payment 81
+>                            the app hears nothing
+>    ```
+>
+> 2. **The retry.** The key is known, so the server sends the saved answer. No money moves.
+>
+>    ```text
+>    key 8e03, 500 pesos     201, payment 81
+>    ```
+>
+> 3. **A mistake in the app.** The same key arrives with another amount. The server refuses, because it can't know which one is meant.
+>
+>    ```text
+>    key 8e03, 900 pesos     422
+>    ```
+>
+> 4. **A second purchase.** The customer wants to pay 500 again, on purpose. The app creates a new key, so this is a new payment.
+>
+>    ```text
+>    key 41bd, 500 pesos     201, payment 82
+>    ```
+
+Requests 2 and 4 ask for the same amount. Only the key tells the server that one is a repeat and the other is not.
+
 ### Storing keys
 
 > [!caution]
@@ -227,6 +275,25 @@ RETURNING key;
 ```
 
 If a row comes back, this request owns the key and may continue. If [no row comes back][pg-insert], another request was first.
+
+> [!compare]
+> Two copies of one request arrive together.
+>
+> - Look first, save later. Both find nothing:
+>
+>   ```text
+>   request A   SELECT   no row
+>   request B   SELECT   no row
+>   request A   INSERT   charges 500
+>   request B   INSERT   charges 500
+>   ```
+>
+> - Save first. Only one can win:
+>
+>   ```text
+>   request A   INSERT   1 row, charges 500
+>   request B   INSERT   0 rows, no charge
+>   ```
 
 Four details matter:
 
@@ -256,6 +323,36 @@ After a crash, a retry or a background job finds the pending payment and repeats
 
 Look at the `500` in the first row. While Stripe v1 keeps the key, retrying gives the same error again. The result is still unknown, so Stripe advises [finding out what happened][stripe-500] before you use a new key.
 
+### When you are the receiver
+
+Repeats also come from the other side. A payment provider tells you about events, and it may send the same one again when your answer is late. The fix is the same: save the id of the event first.
+
+> [!compare]
+> The provider sends event `evt_51`, "payment 81 succeeded", twice.
+>
+> - Every message is handled. The customer gets two receipts:
+>
+>   ```text
+>   evt_51    sends a receipt
+>   evt_51    sends a receipt
+>   ```
+>
+> - Only the first one is handled:
+>
+>   ```text
+>   evt_51    INSERT 1 row, sends a receipt
+>   evt_51    INSERT 0 rows, nothing to do
+>   ```
+
+```sql
+INSERT INTO handled_events (event_id)
+VALUES ('evt_51')
+ON CONFLICT (event_id) DO NOTHING
+RETURNING event_id;
+```
+
+Answer both messages with a 2xx. If you answer the second with an error, the provider keeps sending it.
+
 > [!check]
 > The app gets `409`, because its first request is still running. What should it do?
 >
@@ -264,6 +361,58 @@ Look at the `500` in the first row. While Stripe v1 keeps the key, retrying give
 > - [ ] Tell the customer that the payment failed
 >
 > A new key would start a second payment.
+
+## Where the key comes from
+
+A perfect server can't help if the app creates its keys at the wrong moment. The key stands for **one intention of the customer**, not for one request.
+
+> [!compare]
+> Both apps try again when the reply is lost.
+>
+> - A new key for every attempt. The server sees two payments:
+>
+>   ```js
+>   async function send(payment) {
+>     const key = crypto.randomUUID()
+>     return post('/payments', payment, key)
+>   }
+>   ```
+>
+> - One key for the payment. Every attempt uses it:
+>
+>   ```js
+>   // once, when the payment page opens
+>   const key = crypto.randomUUID()
+>
+>   async function send(payment) {
+>     return post('/payments', payment, key)
+>   }
+>   ```
+
+[`crypto.randomUUID()`][mdn-uuid] makes a random key in the browser. It needs an HTTPS page. `post` stands for your own function that sends the request.
+
+When does the app need a new key?
+
+| What happened | Key |
+|---|---|
+| A timeout or a lost connection | Keep it |
+| `409`, still running | Keep it, and wait |
+| The customer changes the amount | A new one, once you know that the first payment didn't go through |
+| The payment succeeded, and the customer pays again on purpose | A new one |
+
+> [!caution]
+> A phone can lose power between sending and hearing the answer. Save the key on the phone **before** you send the request. After a restart, the app can then ask again with the same key, instead of starting a second payment.
+
+Disabling the Pay button after the first tap is good for customers. It isn't protection: it does nothing about lost replies, restarts or a second open tab.
+
+> [!check]
+> When should the app create the key for a payment?
+>
+> - [ ] Each time it sends the request
+> - [x] Once, before the first attempt
+> - [ ] After the server has answered
+>
+> All attempts for one intention must carry the same key. Otherwise the server can't recognise them.
 
 ## Conditional requests: retries meet other people
 
@@ -348,6 +497,37 @@ In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and
 >
 > Zero rows means that nothing was subtracted.
 
+## Prove that it works
+
+Code against double charges looks right long before it is right, because on your computer nothing gets lost and nothing arrives together. So cause the trouble yourself:
+
+> [!steps]
+> 1. **Send the same request twice**, one after the other. Expect one payment, and the same payment id in both answers.
+> 2. **Send 20 copies at the same moment.** This finds a check and a save that are two separate steps.
+> 3. **Send the key again with another amount.** Expect a refusal, and still only one payment.
+> 4. **Stop the server in the middle**, after the charge and before the answer. Start it, and send the request again.
+> 5. **Count in the database.** Ask how many payments the order has, not what the answers said.
+>
+>    ```sql
+>    SELECT COUNT(*)
+>    FROM payments
+>    WHERE order_id = 'order-12';
+>    ```
+
+> [!key idea]
+> The answers can look perfect while the customer pays twice. Only the number of payments, or the money itself, shows the truth.
+
+Run the second test many times. Two requests that meet at the wrong moment may do so only once in a hundred runs. One lucky run proves little.
+
+> [!check]
+> You send 20 copies of one request together and get `201` twenty times. Is the endpoint broken?
+>
+> - [ ] Yes, only one answer may be `201`
+> - [ ] No, `201` means that all is well
+> - [x] You can't tell until you count the payments
+>
+> A repeat may return the saved answer, and that was a `201`. What counts is how many payments exist.
+
 ## Trade-offs and limits
 
 - **Not every endpoint needs keys.** If the client can choose the id, `PUT /payments/{id}` is idempotent without extra storage. Keys are for `POST` requests whose repeats would hurt.
@@ -367,6 +547,8 @@ In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and
 ## Common mistakes
 
 - Creating a new key for each retry. The server then sees a new payment every time.
+- Keeping the key only in memory, so that it is lost when the app restarts.
+- Testing with one request at a time. The dangerous mistakes need two at once.
 - Creating the key from the amount and receiver alone. Two real payments of 500 to the same person would become one.
 - Checking for the key and saving it in two separate steps.
 - Treating a timeout as a failure and telling the customer to pay again.
@@ -379,6 +561,8 @@ In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and
 - Safe means read only. Idempotent means that repeating has the same intended effect.
 - `GET`, `HEAD`, `OPTIONS`, `QUERY`, `PUT` and `DELETE` are idempotent. `POST` and `PATCH` are not, unless you make them so.
 - An idempotency key labels one intention. Claim it in one step, before any money moves.
+- The app creates the key once, saves it, and sends it with every attempt.
+- Test with repeats, copies at the same moment and a crash, then count the payments.
 - `If-Match` with an ETag protects changes made by other people.
 - Keys stop repeats. To stop two different requests from spending the same money, check and change it in one statement.
 
@@ -389,6 +573,8 @@ In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and
 3. Your key table is cleaned every hour. A phone is offline for three hours, then retries. What happens?
 4. `PATCH /accounts/7` has the body `{ "addToBalance": 100 }`. Give two ways to make a retry harmless.
 5. Two requests with the same key arrive at the same moment. The server runs a `SELECT`, finds nothing, then runs an `INSERT` without a unique constraint. What goes wrong?
+6. An app waits 1 second before the first retry and doubles the wait each time, without a random part. It retries five times. How long does it wait in total? What happens when 1,000 apps start at the same moment?
+7. The Pay button calls a function that creates a key and sends the request. The reply is lost, and the customer taps again. What happens, and what do you change?
 
 ### Answers
 
@@ -397,10 +583,12 @@ In PostgreSQL, the second `UPDATE` waits for the first transaction to finish and
 3. **The customer may pay twice.** The key is gone, so the retry looks new. Keep keys longer than the longest retry, and add a rule such as one payment per order.
 4. **Send an idempotency key, or send `If-Match` with the ETag.** With `If-Match`, the first attempt changes the version, so the repeat is refused. Setting the final balance instead would be idempotent, but it could overwrite another change.
 5. **Both charge.** Each one checks before the other has saved. A unique constraint makes the database pick one winner.
+6. **31 seconds:** 1 + 2 + 4 + 8 + 16. All 1,000 apps return together every time. Let each one pick a random moment within the wait.
+7. **The customer pays twice**, because the second tap creates a second key. Create the key when the payment page opens, save it, and use it for every tap until you know the result.
 
 ## References
 
-All sources were opened on 26 December 2026.
+All sources were opened on 26 December 2026. The sources behind the newest parts were opened on 30 December 2026.
 
 **Standards**
 
@@ -425,6 +613,7 @@ All sources were opened on 26 December 2026.
 - [Adyen: API idempotency][adyen]
 - [PayPal: Idempotency][paypal]
 - PostgreSQL: [INSERT][pg-insert] and [Transaction isolation][pg-iso]
+- MDN: [crypto.randomUUID()][mdn-uuid]
 - [Brandur Leach: Implementing Stripe-like idempotency keys in Postgres][brandur], a personal article from 2017
 
 [9110-safe]: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1
@@ -460,3 +649,4 @@ All sources were opened on 26 December 2026.
 [pg-insert]: https://www.postgresql.org/docs/current/sql-insert.html
 [pg-iso]: https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED
 [brandur]: https://brandur.org/idempotency-keys
+[mdn-uuid]: https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID

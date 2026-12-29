@@ -5,6 +5,8 @@
 - choose a status code and defend your choice
 - tell apart the pairs that people often confuse
 - send the headers that belong to a code
+- plan every answer of one endpoint before you build it
+- read an answer correctly when your code is the client
 - write errors that help both programs and people
 
 **Before you start:** know how methods map to resources (lesson 1).
@@ -158,6 +160,23 @@ The name "Unauthorized" is misleading, because `401` is about proving who you ar
 
 A `403` can reveal that something exists. If that is a secret, the server [may answer `404` instead][c403]. GitHub [does this for private repositories][github-404]. Google [prefers `403` for both cases][aip-211] when the caller has no permission, because `404` makes problems harder to find. Either way, "missing" and "forbidden" must look exactly the same, or the difference gives it away.
 
+> [!compare]
+> Someone tries payment numbers that aren't theirs. Payment 81 exists, and 999 doesn't.
+>
+> - Two different answers. Now they know that 81 exists:
+>
+>   ```text
+>   GET /payments/81     403
+>   GET /payments/999    404
+>   ```
+>
+> - The same answer for both, down to the text:
+>
+>   ```text
+>   GET /payments/81     404
+>   GET /payments/999    404
+>   ```
+
 ### 400 or 422?
 
 [`422`][c422] means that the format and syntax are fine, but the instructions can't be processed. [`400`][c400] is broader. Broken syntax is only one of its examples.
@@ -193,6 +212,23 @@ First ask whether the move is permanent. Then ask whether the method must surviv
 
 > [!caution]
 > After `301` or `302`, a client [may change `POST` to `GET`][c301], and browsers do, for both [`301`][mdn-301] and [`302`][mdn-302]. The body is lost, so a moved payment endpoint would receive a `GET` and create nothing. `307` and `308` keep the method.
+
+> [!compare]
+> `POST /payments` has moved to `/v2/payments`, and an old app still uses the old place.
+>
+> - With `301`, a client may continue with `GET`. It gets a list, and no payment is made:
+>
+>   ```text
+>   POST /payments       301
+>   GET  /v2/payments    200
+>   ```
+>
+> - With `308`, the client sends the same request again:
+>
+>   ```text
+>   POST /payments       308
+>   POST /v2/payments    201
+>   ```
 
 | Move | May change `POST` to `GET` | Keeps the method |
 |---|---|---|
@@ -307,6 +343,36 @@ All of them are optional. You may add your own, like `code` above, and clients [
 
 **Do you have to use it?** No. Google, Azure and Stripe each have their own format, and Pagtuon's API uses a simple `code` and `message`. What good formats share is a stable value for programs and a separate text for people. For a new public API, the standard format saves you from inventing one.
 
+### Several mistakes at once
+
+A form can have more than one wrong field. If you name only the first, people fix one thing, send the form, and learn about the next.
+
+> [!compare]
+> The amount is negative, and the currency is missing.
+>
+> - One mistake for each attempt:
+>
+>   ```json
+>   {
+>     "title": "Your request is not valid",
+>     "detail": "The amount must be more than 0."
+>   }
+>   ```
+>
+> - All of them together, each with its place:
+>
+>   ```json
+>   {
+>     "title": "Your request is not valid",
+>     "errors": [
+>       { "pointer": "#/amount", "detail": "Must be more than 0" },
+>       { "pointer": "#/currency", "detail": "Is required" }
+>     ]
+>   }
+>   ```
+
+The second form follows an [example in RFC 9457][9457-example]. `pointer` says where in the request the mistake is, so the app can show the text next to the right field. The name `errors` is part of that example, not of the standard format, so describe it in your documentation.
+
 ### Don't say too much
 
 - For mistakes the caller can fix, be precise: name the field and the limit.
@@ -350,6 +416,96 @@ Then check your choice: would a client that knows **only the class** do the righ
 >
 > Take the first line that fits. The login comes before the fields.
 
+## Plan every answer of one endpoint
+
+Most teams design the good answer and discover the others in production. It takes ten minutes to plan them. Here is `POST /payments`:
+
+> [!steps]
+> 1. **List what can go wrong**, in the order in which the server finds out. The limit for attempts comes first, then the login, the fields, the rules and the bank.
+> 2. **Give each case a code and a name.** The name is for programs, so it never changes.
+>
+>    | Case | Answer |
+>    |---|---|
+>    | Too many attempts | `429` `TOO_MANY_REQUESTS` |
+>    | No login | `401` `NOT_LOGGED_IN` |
+>    | Amount is negative | `400` `INVALID_FIELD` |
+>    | Balance too low | `422` `INSUFFICIENT_BALANCE` |
+>    | Bank gives no answer | `504` `RESULT_UNKNOWN` |
+>    | Anything else | `500` `INTERNAL_ERROR` |
+>
+> 3. **Say what the app does next.** If two cases lead to the same step, they may share a name. If one case has no next step, the answer is missing something.
+>
+>    | Name | The app |
+>    |---|---|
+>    | `NOT_LOGGED_IN` | Opens the login page |
+>    | `INVALID_FIELD` | Marks the field |
+>    | `INSUFFICIENT_BALANCE` | Offers to cash in |
+>    | `TOO_MANY_REQUESTS` | Waits, then allows another try |
+>    | `RESULT_UNKNOWN` | Looks up whether the payment exists |
+>    | `INTERNAL_ERROR` | Shows a number for support |
+>
+> 4. **Write the messages.** Say what happened and what to do. Leave out what the customer can't use.
+> 5. **Test each line of the table**, not only the payment that works.
+
+> [!key idea]
+> The table is a contract. The people who write the app can start with it before the endpoint exists.
+
+> [!check]
+> Why does the bank's missing answer get a name of its own, instead of `INTERNAL_ERROR`?
+>
+> - [ ] Because `504` is worse than `500`
+> - [ ] Because every status code needs a name
+> - [x] Because the app must do something different
+>
+> The payment may have worked. The app has to look it up, and must not say that it failed.
+
+## When your code is the client
+
+Sooner or later you call an API yourself. Then the codes are for you, and it is easy to miss them. In the browser, `fetch` [doesn't treat `404` or `504` as a failure][mdn-fetch]. It fails only when no answer arrives, for example because the network is down.
+
+> [!compare]
+> The API answers `500`.
+>
+> - The error is read as if it were a payment:
+>
+>   ```js
+>   const response = await fetch('/payments/81')
+>   const payment = await response.json()
+>   show(payment.amount) // undefined
+>   ```
+>
+> - The status is read first:
+>
+>   ```js
+>   const response = await fetch('/payments/81')
+>   if (!response.ok) throw new ApiError(response.status)
+>   const payment = await response.json()
+>   ```
+
+`response.ok` is true for every 2xx. `ApiError` stands for an error class of your own.
+
+> [!steps]
+> 1. **Did an answer arrive?** If not, you know nothing. After a `GET`, try again. After a `POST`, the work may be done.
+> 2. **Is it a 2xx?** Then read the body. A `204` has none.
+> 3. **Is the body what you expect?** Look at `Content-Type`. A `502` often comes from a proxy that sends a web page, and reading that as JSON fails with a confusing message.
+>
+>    ```text
+>    HTTP/1.1 502 Bad Gateway
+>    Content-Type: text/html
+>    ```
+>
+> 4. **Do you know the name of the error?** Then do what your table says.
+> 5. **If you don't, use the class.** For a 4xx, sending the same thing again rarely helps. For a 5xx, trying later may.
+
+> [!check]
+> In a browser, `fetch` gets a `500`. What happens?
+>
+> - [x] It returns an answer, and `response.ok` is false
+> - [ ] It throws an error
+> - [ ] It sends the request again
+>
+> For `fetch`, an answer is an answer. Your code has to look at the status.
+
 ## Common mistakes
 
 - **`200` with an error inside.** Clients, caches and monitoring all believe that it worked. Some systems do this on purpose, such as [Adyen for refused payments][adyen-200], but then every client has to know.
@@ -358,6 +514,8 @@ Then check your choice: would a client that knows **only the class** do the righ
 - **`401` without `WWW-Authenticate`**, or `405` without `Allow`. The standard requires both.
 - **Programs that read the message.** The first rewording breaks them. Give them a stable code.
 - **"A 4xx should never be retried."** A `429` is meant to be retried later.
+- **Reading the body before the status.** An error then looks like data with missing fields.
+- **Naming only the first wrong field.** People fix a form one mistake at a time.
 
 ## Summary
 
@@ -366,6 +524,8 @@ Then check your choice: would a client that knows **only the class** do the righ
 - `400` and `422` are both fine for validation. Be consistent.
 - `307` and `308` keep the method. `301` and `302` may not.
 - Give programs a stable code and people a clear message.
+- Plan all answers of an endpoint, with what the app does next.
+- As a client, look at the status before you read the body.
 
 ## Exercises
 
@@ -378,6 +538,8 @@ Choose a code, and name any header that belongs to it.
 5. The bank behind your API doesn't answer within 30 seconds.
 6. `GET /payments?status=failed`, and no payment has failed.
 7. A customer asks for someone else's payment.
+8. An app shows "Unexpected token '<'" instead of an error message. The server's answer was a `502`. What did the app do wrong?
+9. An API answers `400` for a missing login, an unknown payment and a low balance. The class is right. What can the app not do?
 
 ### Answers
 
@@ -388,10 +550,12 @@ Choose a code, and name any header that belongs to it.
 5. **`504`**. Your server waited for another one. The payment may still have gone through, so don't tell the customer that it failed.
 6. **`200`** with an empty list. The search worked.
 7. **`403`**, or **`404`** if you don't want to confirm that the payment exists. Use the same choice everywhere.
+8. **It read the body as JSON without looking at the status or `Content-Type`.** The body was a web page from a proxy, which starts with `<`. The app should have noticed the `502` first.
+9. **Choose the next step.** It can't tell whether to open the login page, say "not found" or offer to cash in. Use `401`, `404` and `422`, or at least a different name for each case in the body.
 
 ## References
 
-All sources were opened on 26 December 2026, and MDN's page on `302` on 28 December.
+All sources were opened on 26 December 2026, and MDN's page on `302` on 28 December. The sources behind the newest parts were opened on 30 December 2026.
 
 **Standards**
 
@@ -412,6 +576,7 @@ All sources were opened on 26 December 2026, and MDN's page on `302` on 28 Decem
 - [Adyen: Refusal reasons][adyen-200]
 - [OWASP: REST Security Cheat Sheet][owasp-errors]
 - MDN: [301][mdn-301], [302][mdn-302] and [402][mdn-402]
+- MDN: [fetch()][mdn-fetch]
 
 [9110-codes]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15
 [9110-expect]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.1.1
@@ -478,3 +643,4 @@ All sources were opened on 26 December 2026, and MDN's page on `302` on 28 Decem
 [mdn-301]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301
 [mdn-302]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/302
 [mdn-402]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/402
+[mdn-fetch]: https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
