@@ -86,7 +86,7 @@
   font-weight: var(--weight-heading);
 }
 
-/* What a block is for: a rail in a colour of its own, and the name of the role in the same colour. */
+/* What a block is for: a rail in a colour of the app, and the name of the role in the same colour. */
 .role {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -97,23 +97,23 @@
 }
 
 .role-definition {
-  --role-colour: var(--color-role-definition);
+  --role-colour: var(--color-accent);
 }
 
 .role-example {
-  --role-colour: var(--color-role-example);
+  --role-colour: var(--color-muted);
 }
 
 .role-caution {
-  --role-colour: var(--color-role-caution);
+  --role-colour: var(--color-error);
 }
 
 .role-key-idea {
-  --role-colour: var(--color-role-key-idea);
+  --role-colour: var(--color-success);
 }
 
 .role-check {
-  --role-colour: var(--color-role-check);
+  --role-colour: var(--color-accent);
 }
 
 .markdown .role-label {

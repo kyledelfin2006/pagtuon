@@ -1,23 +1,3 @@
-/* The lesson page has a ground of its own, and everything on it, the header too, takes its colours from there. */
-:root:has(.lesson-page) {
-  --color-page: var(--color-reading-ground);
-  --color-ground: var(--color-reading-ground);
-  --color-surface: var(--color-reading-surface);
-  --color-tint: var(--color-reading-tint);
-  --color-text: var(--color-reading-text);
-  --color-muted: var(--color-reading-muted);
-  --color-line: var(--color-reading-line);
-  --color-control: var(--color-reading-control);
-  --color-accent: var(--color-reading-accent);
-  --color-panel: var(--color-reading-panel);
-  --color-panel-line: var(--color-reading-panel);
-  --color-on-panel: var(--color-reading-text);
-  --color-success: var(--color-reading-success);
-  --color-success-ground: var(--color-reading-surface);
-  --color-error: var(--color-reading-error);
-  --color-error-ground: var(--color-reading-surface);
-}
-
 /* A jump that glides shows where the text went. Not for people who asked their device for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   :root:has(.lesson-page) {
@@ -31,11 +11,10 @@
   --text-card: var(--text-reading-card);
 
   display: grid;
-  grid-template-columns: var(--outline-width) minmax(0, var(--measure));
-  justify-content: center;
+  grid-template-columns: var(--outline-width) minmax(0, 1fr);
   align-items: start;
-  column-gap: var(--space-64);
-  padding: var(--space-24) var(--reading-gutter) var(--section-gap);
+  column-gap: var(--space-48);
+  padding-block: var(--space-24) var(--section-gap);
 }
 
 .lesson-page > * {
@@ -101,19 +80,88 @@
   margin-bottom: calc(-1 * var(--space-8));
 }
 
+/* Cards, tables and code use the whole width. Lines of text end sooner, so that the eye finds the next one. */
+.lesson-page [data-section] > :is(p, ul, ol) {
+  max-width: var(--measure);
+}
+
+/* Lists of separate points are short enough to stand side by side. */
+.lesson-page :is([data-section='section-summary'], [data-section='section-common-mistakes']) > ul {
+  columns: 2;
+  column-gap: var(--space-48);
+  max-width: none;
+}
+
+.lesson-page [data-section] > ul > li {
+  break-inside: avoid;
+}
+
 /* What is jumped to keeps clear of the top of the window. */
 .lesson-page :is([id], [data-section] > *) {
   scroll-margin-top: var(--space-24);
 }
 
-.lesson-page .lesson-intro {
-  display: grid;
-  gap: var(--space-12);
+/* Its title is inside a card, and the edge of the card should show too. */
+.lesson-page #quick-check {
+  scroll-margin-top: var(--space-48);
 }
 
-/* The rail hangs in the margin, so the words of every block start on the same line and keep the whole width. */
+/* The goals on the left, and what to know first on the right. */
+.lesson-page .lesson-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-12) var(--space-48);
+}
+
+.lesson-page .lesson-intro > :last-child {
+  grid-area: 1 / 2 / span 2;
+}
+
+.lesson-page :is(.lesson-intro, .role, .quick-check) {
+  padding: var(--space-24);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* The name of the role has a column of its own, so the words of every block start on the same line. */
 .lesson-page .role {
-  margin-left: calc(-1 * (var(--role-gap) + var(--rail)));
+  position: relative;
+  grid-template-columns: var(--role-label-width) minmax(0, 1fr);
+  column-gap: var(--space-16);
+  align-items: baseline;
+}
+
+.lesson-page .role > * {
+  grid-column: 2;
+}
+
+.lesson-page .role > .role-label {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+/* Inside a legend, which can't be part of the grid. */
+.lesson-page .role-check .role-label {
+  position: absolute;
+  left: var(--space-24);
+  margin: 0;
+  line-height: calc(var(--text-reading) * var(--leading-reading));
+}
+
+/* Answers are as wide as their text, so short ones share a row. */
+.lesson-page .choices {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.lesson-page .choices label {
+  max-width: 100%;
+}
+
+.lesson-page .choices span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lesson-page .markdown pre {
@@ -144,14 +192,6 @@
 .lesson-page #lesson-more {
   color: var(--color-muted);
   font-size: var(--text-card);
-}
-
-.lesson-page .quick-check {
-  margin-left: calc(-1 * (var(--role-gap) + var(--rail)));
-  padding: 0 0 0 var(--role-gap);
-  border: 0;
-  border-left: var(--rail) solid var(--color-role-check);
-  border-radius: 0;
 }
 
 .lesson-page .quick-check legend {
@@ -272,8 +312,6 @@
   /* Not a grid, so that the list of sections can stay at the top all the way down. */
   .lesson-page {
     display: block;
-    max-width: calc(var(--measure) + 2 * var(--reading-gutter));
-    margin-inline: auto;
   }
 
   /* The closed list of sections covers the top of the window here. */
@@ -283,9 +321,24 @@
 }
 
 @media (max-width: 40rem) {
-  /* The rail and its gap fit in the gutter, so they take no width from the text. */
-  .lesson-page {
-    --role-gap: var(--space-8);
+  .lesson-page :is(.lesson-intro, .role) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lesson-page :is(.lesson-intro > :last-child, .role > *, .role > .role-label) {
+    grid-area: auto;
+  }
+
+  .lesson-page :is(.lesson-intro, .role, .quick-check) {
+    padding: var(--space-16);
+  }
+
+  .lesson-page .role-check .role-label {
+    position: static;
+  }
+
+  .lesson-page :is([data-section='section-summary'], [data-section='section-common-mistakes']) > ul {
+    columns: 1;
   }
 
   .lesson-page .markdown pre {

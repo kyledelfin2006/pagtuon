@@ -26,24 +26,7 @@
   --color-success-ground: #e6f4ec;
   --color-error: #a32018;
   --color-error-ground: #fcebe9;
-  /* The lesson page: a cool grey-green that is easy on the eyes for an hour. It replaces the colours above there. */
-  --color-reading-ground: #dae3df;
-  --color-reading-surface: #e9efec;
-  --color-reading-tint: #c9d5cf;
-  --color-reading-panel: #cdd8d3;
-  --color-reading-text: #16211c;
-  --color-reading-muted: #42524a;
-  --color-reading-line: #aebdb5;
-  --color-reading-control: #596a62;
-  --color-reading-accent: #0b2a6f;
-  --color-reading-success: #0b5c3b;
-  --color-reading-error: #96190f;
-  /* What a block of a lesson is for, and the reader's own highlights. */
-  --color-role-definition: #1c4b86;
-  --color-role-example: #6a3787;
-  --color-role-caution: #97331a;
-  --color-role-key-idea: #0c5a44;
-  --color-role-check: #665000;
+  /* The reader's own highlights in a lesson. */
   --color-highlight-yellow: #f3df7c;
   --color-highlight-blue: #b5d3f2;
   --color-highlight-pink: #f2bccb;
@@ -87,11 +70,11 @@
   --page-padding: var(--space-32);
   --section-gap: var(--space-64);
   --reading-width: 68ch;
-  /* Lines of at most 76 characters in the reading font. A "ch" is the width of a zero, wider than most letters. */
-  --measure: 40rem;
-  --reading-gutter: clamp(1rem, 4vw, 3rem);
+  /* Running text of a lesson. Its cards, tables and code are wider. */
+  --measure: 46rem;
+  --role-label-width: 6.5rem;
   --note-width: 24rem;
-  --outline-width: 16rem;
+  --outline-width: 14rem;
   --form-width: 28rem;
   --level-width: 24rem;
   --dialog-width: 32rem;
@@ -155,24 +138,8 @@
   --color-success-ground: #10291d;
   --color-error: #ff9d94;
   --color-error-ground: #351a19;
-  --color-reading-ground: #303d38;
-  --color-reading-surface: #384741;
-  --color-reading-tint: #41524b;
-  --color-reading-panel: #28332f;
-  --color-reading-text: #e6eee9;
-  --color-reading-muted: #c2cfc8;
-  --color-reading-line: #566a61;
-  --color-reading-control: #9db0a6;
-  --color-reading-accent: #b7cbff;
-  --color-reading-success: #7fdcae;
-  --color-reading-error: #ffaba2;
-  --color-role-definition: #9cc6f8;
-  --color-role-example: #dab8f1;
-  --color-role-caution: #ffad96;
-  --color-role-key-idea: #88dcb4;
-  --color-role-check: #e7cf72;
-  --color-highlight-yellow: #594b0e;
-  --color-highlight-blue: #2a4b73;
+  --color-highlight-yellow: #51440c;
+  --color-highlight-blue: #26466c;
   --color-highlight-pink: #6d3449;
 }
 

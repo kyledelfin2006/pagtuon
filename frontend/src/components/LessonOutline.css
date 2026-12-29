@@ -47,8 +47,8 @@
     z-index: 1;
     top: var(--header-offset);
     margin-bottom: var(--space-16);
-    margin-inline: calc(-1 * var(--reading-gutter));
-    padding-inline: var(--reading-gutter);
+    margin-inline: calc(-1 * var(--page-padding));
+    padding-inline: var(--page-padding);
     border-bottom: var(--border) solid var(--color-line);
     background: var(--color-ground);
   }

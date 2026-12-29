@@ -49,12 +49,11 @@ test('the lesson page has a contrast of at least 4.5 for text in both themes, on
       return (high! + 0.05) / (low! + 0.05)
     }
     const highlights = ['highlight-yellow', 'highlight-blue', 'highlight-pink']
-    const grounds = ['reading-ground', 'reading-surface', 'reading-tint', 'reading-panel']
-    const roles = ['definition', 'example', 'caution', 'key-idea', 'check'].map((role) => `role-${role}`)
+    const grounds = ['ground', 'surface', 'tint']
     return [
-      ...['reading-text', 'reading-accent'].flatMap((text) => [...grounds, ...highlights].map((ground) => [text, ground])),
-      ...['reading-muted', 'reading-success', 'reading-error'].flatMap((text) => grounds.map((ground) => [text, ground])),
-      ...roles.map((role) => [role, 'reading-ground']),
+      ...['text', 'accent'].flatMap((text) => [...grounds, ...highlights].map((ground) => [text, ground])),
+      ...['muted', 'success', 'error'].flatMap((text) => grounds.map((ground) => [text, ground])),
+      ['on-panel', 'panel'],
     ]
       .filter(([text, ground]) => contrast(text!, ground!) < 4.5)
       .map((pair) => `${['light', 'dark'][theme]}: ${pair.join(' on ')} ${contrast(pair[0]!, pair[1]!).toFixed(2)}`)

@@ -14,7 +14,7 @@ export function LessonPage() {
   const { data: modules } = useLoad('lessons', api.lessons)
   const place = placeOf(modules, id)
   return (
-    <div className="on-ground lesson-page">
+    <div className="on-ground container lesson-page">
       <title>Lesson | Pagtuon</title>
       <div className="lesson-top">
         <BackLink to="/lessons">All lessons</BackLink>
