@@ -126,6 +126,11 @@
   color: var(--color-muted);
 }
 
+/* The quiet version, in the one colour of the footer. */
+.landing-footer .brand {
+  color: inherit;
+}
+
 @media (max-width: 70rem) {
   .hero .container {
     gap: var(--space-32);

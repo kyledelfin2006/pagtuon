@@ -45,7 +45,7 @@
 }
 
 @media (max-width: 30rem) {
-  .public-header .brand img:last-child {
+  .public-header .brand-word {
     position: absolute;
     opacity: 0;
     pointer-events: none;

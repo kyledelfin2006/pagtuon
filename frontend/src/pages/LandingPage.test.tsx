@@ -57,6 +57,7 @@ test('a visitor can find log in, create account and the way to start', () => {
   open()
 
   const header = within(screen.getByRole('banner'))
+  expect(header.getByRole('link', { name: 'Pagtuon' })).toHaveAttribute('href', '/')
   expect(header.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
   expect(header.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
   expect(screen.getByRole('figure', { name: 'Server log' })).toHaveTextContent(landingScenario.log)

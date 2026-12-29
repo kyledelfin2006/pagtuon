@@ -2,18 +2,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
+  color: var(--color-accent);
 }
 
-.brand img:first-child {
+.brand-mark {
   height: var(--brand-height);
 }
 
-.brand img:last-child {
-  height: var(--icon-large);
+/* The g hangs below the line, so the word sits a little lower to line up with the mark. */
+.brand-word {
+  height: calc(var(--brand-height) * 0.9);
   margin-top: var(--space-4);
 }
 
-/* The word is black and the mark dark blue, so both turn white on dark. */
-:root[data-theme='dark'] .brand img {
-  filter: brightness(0) invert(1);
+/* Log in and create account, where the logo stands alone above the form. */
+.brand-stacked {
+  --brand-height: var(--space-64);
+  flex-direction: column;
+}
+
+.brand-stacked .brand-word {
+  height: calc(var(--brand-height) * 0.6);
 }
