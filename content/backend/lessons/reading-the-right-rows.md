@@ -6,6 +6,8 @@
 - write a `SELECT` that returns only the rows and columns you need
 - find missing values without being caught out by `NULL`
 - ask for the newest or largest rows in a reliable order
+- pick the rows of one day or one month without losing any
+- check a result before you send it to someone
 
 **Before you start:** you need to be able to read simple code. No database experience is needed.
 
@@ -107,6 +109,31 @@ This changes only what you see. The stored values stay the same.
 
 In `LIKE`, `%` stands for [any number of characters][pg-like] and `_` for exactly one.
 
+### Upper and lower case
+
+Comparing text is exact. A search box that uses `=` disappoints everyone who doesn't type like your database:
+
+> [!compare]
+> A customer types `mabini mart`.
+>
+> - `=` finds nothing, because the capital letters differ:
+>
+>   ```sql
+>   SELECT id FROM charges
+>   WHERE store = 'mabini mart';
+>   -- no rows
+>   ```
+>
+> - `ILIKE` ignores upper and lower case:
+>
+>   ```sql
+>   SELECT id FROM charges
+>   WHERE store ILIKE 'mabini mart';
+>   -- 1, 3 and 5
+>   ```
+
+`ILIKE` is a [PostgreSQL extension][pg-like]. Other databases have other ways.
+
 ### AND comes before OR
 
 `AND` [binds more tightly than `OR`][pg-precedence], as multiplication does before addition. Suppose you want the unpaid charges of two stores:
@@ -165,6 +192,17 @@ WHERE paid_at > '2026-12-02' OR paid_at IS NULL;
 
 A column can be declared `NOT NULL`, and then it always has a value. A primary key is [always `NOT NULL`][pg-pk]. For every other column, check before you trust your condition.
 
+### NULL in a list
+
+`NOT IN` has the same trap, and it is harder to see. Someone wants every charge except those of Mabini Mart, but the list of stores contains a `NULL`:
+
+```sql
+SELECT id FROM charges WHERE store NOT IN ('Mabini Mart');        -- 2 and 4
+SELECT id FROM charges WHERE store NOT IN ('Mabini Mart', NULL);  -- no rows
+```
+
+The second query asks for each row: "is this store different from Mabini Mart **and** different from unknown?" The answer is [never true][pg-not-in]. Lists like this often come from another query, so nobody sees the `NULL`. Remove it from the list first.
+
 > [!check]
 > A charge has no `paid_at`. Does `WHERE NOT (paid_at > '2026-12-02')` return it?
 >
@@ -220,6 +258,167 @@ LIMIT 1;
 >
 > Without it, the database may return either of two rows that tie.
 
+## How a query is put together
+
+Nobody writes a long query in one go. Start with the table and add one part at a time, looking at the rows after each step. The question is: "What are the two largest charges over 100 pesos?"
+
+> [!steps]
+> 1. **Which table?** `FROM charges` gives you all five rows.
+> 2. **Which rows?** `WHERE amount > 100` drops charge 5.
+>
+>    | id | amount |
+>    |---|---|
+>    | 1 | 250 |
+>    | 2 | 120 |
+>    | 3 | 980 |
+>    | 4 | 430 |
+>
+> 3. **In what order?** `ORDER BY amount DESC, id` puts the largest first.
+>
+>    | id | amount |
+>    |---|---|
+>    | 3 | 980 |
+>    | 4 | 430 |
+>    | 1 | 250 |
+>    | 2 | 120 |
+>
+> 4. **How many?** `LIMIT 2` keeps the first two.
+>
+>    | id | amount |
+>    |---|---|
+>    | 3 | 980 |
+>    | 4 | 430 |
+
+```sql
+SELECT id, amount
+FROM charges
+WHERE amount > 100
+ORDER BY amount DESC, id
+LIMIT 2;
+```
+
+You write `SELECT` first, but the rows are chosen before the columns are calculated. That explains an error that puzzles many beginners:
+
+> [!compare]
+> You want the charges over 20,000 centavos.
+>
+> - `WHERE` [can't use the new name][pg-select]:
+>
+>   ```sql
+>   SELECT id, amount * 100 AS centavos
+>   FROM charges
+>   WHERE centavos > 20000;
+>   -- ERROR: column "centavos"
+>   --        does not exist
+>   ```
+>
+> - Write the calculation again:
+>
+>   ```sql
+>   SELECT id, amount * 100 AS centavos
+>   FROM charges
+>   WHERE amount * 100 > 20000
+>   ORDER BY centavos DESC;
+>   -- 3, 4 and 1
+>   ```
+
+`ORDER BY` may use the new name, because it runs after the columns exist.
+
+> [!check]
+> Why can't `WHERE` use a name that you made with `AS`?
+>
+> - [ ] The name must be in double quotes
+> - [x] The rows are chosen before the column is calculated
+> - [ ] `WHERE` works only with text
+>
+> At that moment, the new column doesn't exist yet. `ORDER BY` comes later, so it can use the name.
+
+## Dates and times
+
+"All charges of 1 and 2 December" sounds easy. But a column such as `created_at` holds a time as well as a date, and a date without a time means **midnight at the start of the day**.
+
+> [!compare]
+> You want charges 1, 2 and 3.
+>
+> - `BETWEEN` stops when 2 December begins. Charge 3, at 14:40, is lost:
+>
+>   ```sql
+>   SELECT id FROM charges
+>   WHERE created_at
+>     BETWEEN '2026-12-01'
+>         AND '2026-12-02';
+>   -- 1 and 2
+>   ```
+>
+> - Start at the first day, and stop before the day after the last:
+>
+>   ```sql
+>   SELECT id FROM charges
+>   WHERE created_at >= '2026-12-01'
+>     AND created_at <  '2026-12-03';
+>   -- 1, 2 and 3
+>   ```
+
+The second form works for a day, a month and a year. You never have to know how many days February has: ask for `>= '2027-02-01'` and `< '2027-03-01'`.
+
+### Whose midnight?
+
+When it is 07:30 on 1 December in Manila, it is still 23:30 on 30 November in London. So "the charges of 1 December" depends on where you are.
+
+PostgreSQL has two types for this. `timestamp` is a date and a time, without a place. `timestamp with time zone` is a real moment. It is [stored in UTC][pg-timezones], and shown in the time zone of whoever asks.
+
+> [!caution]
+> When a report and an app disagree about a few charges around midnight, suspect the time zone. Ask which day the business means, and write it in the report.
+
+> [!check]
+> `created_at` holds dates with times. Which condition finds all charges of December 2026?
+>
+> - [ ] `BETWEEN '2026-12-01' AND '2026-12-31'`
+> - [ ] `> '2026-12-01' AND < '2026-12-31'`
+> - [x] `>= '2026-12-01' AND < '2027-01-01'`
+>
+> The first one loses everything after midnight on 31 December. The second also loses a charge at exactly midnight on the first day.
+
+## Check a result before you send it
+
+A wrong query rarely gives an error. It gives a result that looks fine. Before you answer Support, spend two minutes on it:
+
+> [!steps]
+> 1. **Count the whole table.** `COUNT(*)` counts rows.
+>
+>    ```sql
+>    SELECT COUNT(*) FROM charges;
+>    -- 5
+>    ```
+>
+> 2. **Count each part.**
+>
+>    ```sql
+>    SELECT COUNT(*) FROM charges
+>    WHERE paid_at IS NULL;
+>    -- 2
+>
+>    SELECT COUNT(*) FROM charges
+>    WHERE paid_at IS NOT NULL;
+>    -- 3
+>    ```
+>
+> 3. **Add the parts up.** 2 and 3 make 5, so no charge is missing. If they don't add up, look for a `NULL`.
+> 4. **Open one row that you know.** Rizal Bakery hasn't paid charge 2. Is it in your list?
+> 5. **Say what you counted.** "Two unpaid charges, as of today at 10:00" is an answer. "Two" is not.
+
+> [!key idea]
+> An empty list needs the same care as a long one. Run the query without its `WHERE`, then add the conditions back one at a time. The one that empties the list is the one to look at.
+
+> [!check]
+> A table has 5 rows. One query finds 2 of them, and its "opposite" finds 1. What do you look for?
+>
+> - [x] Rows with `NULL`
+> - [ ] A missing `LIMIT`
+> - [ ] Text in the wrong case
+>
+> For two rows, both conditions were unknown. `WHERE` keeps only what is true.
+
 ## Trade-offs and limits
 
 - **This is one table.** Real data is spread over several, such as charges, customers and stores. Joining them is the next lesson.
@@ -244,6 +443,8 @@ LIMIT 1;
 - Mixing `AND` and `OR` without parentheses.
 - Expecting rows in the order they were added.
 - Using `LIMIT` without `ORDER BY` to get "the latest".
+- Using `BETWEEN` for days when the column also holds a time.
+- Using `NOT IN` with a list that contains `NULL`.
 - Trusting an empty result. It can mean that nothing matches, or that the condition can never be true.
 
 ## Summary
@@ -253,6 +454,8 @@ LIMIT 1;
 - `NULL` means no value. Test it with `IS NULL` or `IS NOT NULL`.
 - `AND` comes before `OR`. Use parentheses.
 - Only `ORDER BY` gives an order. Use it with `LIMIT`, and break ties with the primary key.
+- For days and months, use `>=` the start and `<` the day after the end.
+- Count the whole and the parts. If they don't add up, look for `NULL`.
 
 ## Exercises
 
@@ -263,6 +466,8 @@ All of them use the five charges above.
 3. Which rows does `WHERE amount < 100 OR amount > 400 AND paid_at IS NULL` return?
 4. A screen shows "your last payment" with `ORDER BY paid_at DESC LIMIT 1`. What goes wrong?
 5. A colleague says `SELECT * FROM charges` always lists the oldest charge first, because it did every time they tried. What do you answer?
+6. Write a query for the ids of all charges made on 3 December 2026.
+7. How many rows does `SELECT id FROM charges WHERE store NOT IN ('Luna Pharmacy', NULL)` return?
 
 ### Answers
 
@@ -271,16 +476,19 @@ All of them use the five charges above.
 3. **Charges 3 and 5.** `AND` is applied first, so the query asks for amounts under 100, or unpaid amounts over 400.
 4. **It shows an unpaid charge**, because `NULL` sorts first in descending order. Add `WHERE paid_at IS NOT NULL`, and `id DESC` to break ties.
 5. **It isn't promised.** The order can change as the table is updated or grows. Add `ORDER BY created_at, id`.
+6. `SELECT id FROM charges WHERE created_at >= '2026-12-03' AND created_at < '2026-12-04';` It returns 4 and 5. With `created_at = '2026-12-03'` you would get nothing, because no charge was made at exactly midnight.
+7. **None.** The `NULL` in the list makes the condition unknown or false for every row. Without it, the query returns 1, 2, 3 and 5.
 
 ## References
 
-All sources were opened on 27 December 2026.
+All sources were opened on 27 December 2026. The sources behind the newest parts were opened on 30 December 2026.
 
 **Product documentation**
 
 - PostgreSQL: [SELECT][pg-select], [Table expressions][pg-where], [Sorting rows][pg-order] and [LIMIT and OFFSET][pg-limit]
 - PostgreSQL: [Comparison functions and operators][pg-compare], [Logical operators][pg-logic] and [Pattern matching][pg-like]
 - PostgreSQL: [Constraints][pg-pk] and [Lexical structure][pg-strings]
+- PostgreSQL: [NOT IN][pg-not-in] and [Time zones][pg-timezones]
 
 [pg-pk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS
 [pg-select]: https://www.postgresql.org/docs/current/sql-select.html
@@ -293,3 +501,5 @@ All sources were opened on 27 December 2026.
 [pg-like]: https://www.postgresql.org/docs/current/functions-matching.html#FUNCTIONS-LIKE
 [pg-order]: https://www.postgresql.org/docs/current/queries-order.html
 [pg-limit]: https://www.postgresql.org/docs/current/queries-limit.html
+[pg-not-in]: https://www.postgresql.org/docs/current/functions-comparisons.html#FUNCTIONS-COMPARISONS-NOT-IN
+[pg-timezones]: https://www.postgresql.org/docs/current/datatype-datetime.html#DATATYPE-TIMEZONES

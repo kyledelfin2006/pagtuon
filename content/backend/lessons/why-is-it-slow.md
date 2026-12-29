@@ -4,6 +4,8 @@
 
 - explain why a query gets slower as its table grows
 - read the important parts of a query plan
+- find the query that costs the most, not only the slowest one
+- notice when the database guesses wrong
 - choose an index that fits a query
 - say what an index costs
 
@@ -152,6 +154,47 @@ Then run `ANALYZE payments_test;`. It [collects the statistics][pg-analyze] that
 >
 > With 50 rows, every query is fast. Test with a realistic number.
 
+## When the database guesses wrong
+
+Before it runs a query, the database guesses how many rows each step will return. It chooses the plan with these guesses. They come from [statistics][pg-stats], a small summary of the table that isn't updated with every change. So they can be old.
+
+Here is a table of jobs. The statistics were collected when all 100,000 jobs were done. Then 50,000 waiting jobs arrived:
+
+> [!compare]
+> `EXPLAIN ANALYZE SELECT * FROM jobs WHERE status = 'waiting';`
+>
+> - With the old statistics, the database expects 1 row and gets 50,000:
+>
+>   ```text
+>   Seq Scan on jobs
+>     (cost=0.00..2684.85 rows=1)
+>     (actual time=3.209..6.893 rows=50000)
+>   ```
+>
+> - After `ANALYZE jobs;`, the guess is almost right:
+>
+>   ```text
+>   Seq Scan on jobs
+>     (cost=0.00..2686.00 rows=49975)
+>     (actual time=2.915..5.595 rows=50000)
+>   ```
+
+For this small query the plan stays the same. In a larger one, the guess decides how tables are joined. A plan that is fine for 1 row can be terrible for 50,000.
+
+PostgreSQL normally collects statistics by itself in the background, after enough rows have changed. Right after a large import, it may not have done so yet.
+
+> [!key idea]
+> Compare the two `rows` in each line of a plan. A difference of two or three times is normal. If it is a hundred times or more, run `ANALYZE` on the table before you try anything else.
+
+> [!check]
+> A plan says `rows=1`, and the actual rows are 50,000. What do you do first?
+>
+> - [ ] Create an index
+> - [x] Run `ANALYZE` on the table
+> - [ ] Buy a larger server
+>
+> The plan was chosen with wrong numbers. Correct them, then look at the plan again.
+
 ## Choosing an index
 
 ### Two columns, in the right order
@@ -197,6 +240,31 @@ An index on `account_id` alone would help a lot too. The database would find the
 >   AND created_at < '2025-12-02';
 > ```
 
+Both queries below ask for the payments of one day, and there is an index on `created_at`:
+
+> [!compare]
+> 1 December has 2,880 payments.
+>
+> - The column is inside a function. The database reads everything:
+>
+>   ```text
+>   WHERE date(created_at) = '2025-12-01'
+>
+>   Seq Scan on payments
+>     Rows Removed by Filter: 997120
+>   Execution Time: 37.620 ms
+>   ```
+>
+> - The column stands alone. The index leads straight to the day:
+>
+>   ```text
+>   WHERE created_at >= '2025-12-01'
+>     AND created_at <  '2025-12-02'
+>
+>   Index Scan using payments_created
+>   Execution Time: 0.445 ms
+>   ```
+
 A sequential scan isn't a mistake in itself. For a small table, or a report over every row, it is the best plan.
 
 > [!check]
@@ -238,6 +306,67 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 - **Too many queries.** One page that sends 100 small queries can be slow although each is fast. Count them, and load the rows together with a join.
 - **It waits for someone.** An `UPDATE` on a row that another transaction has changed waits until that one ends. No index helps. [Changing data safely](/lessons/changing-data-safely) explains why.
 
+### A hundred small queries
+
+A page lists 100 stores with their latest payment. The code looks harmless:
+
+> [!compare]
+> Say that a trip to the database and back takes 2 milliseconds.
+>
+> - One query for the list, and one more for each store. That is 101 trips, so about 200 ms:
+>
+>   ```text
+>   stores = SELECT * FROM stores
+>
+>   for each store:
+>     SELECT * FROM payments
+>     WHERE account_id = ?
+>     ORDER BY created_at DESC
+>     LIMIT 1
+>   ```
+>
+> - One query for all of them. That is 2 trips, so about 4 ms and the work itself:
+>
+>   ```text
+>   stores = SELECT * FROM stores
+>
+>   SELECT DISTINCT ON (account_id) *
+>   FROM payments
+>   WHERE account_id IN (?, ?, ...)
+>   ORDER BY account_id,
+>            created_at DESC
+>   ```
+
+`DISTINCT ON` is a [PostgreSQL extension][pg-distinct-on] that keeps the first row for each account. This problem hides well, because no single query is slow. It often comes from a library that loads related rows for you, one at a time. Count the queries of a page while you test it.
+
+### Skipping is work too
+
+Page 25,001 of a list is slow even with an index, because the database [has to pass every row that it skips][pg-offset]:
+
+> [!compare]
+> Read 20 payments from the middle of the list, newest first.
+>
+> - `OFFSET` reads 500,020 rows and returns 20. It took 65 ms:
+>
+>   ```sql
+>   SELECT id, amount
+>   FROM payments
+>   ORDER BY id DESC
+>   LIMIT 20 OFFSET 500000;
+>   ```
+>
+> - Remember the last id of the page before, and continue from there. It took 0.08 ms:
+>
+>   ```sql
+>   SELECT id, amount
+>   FROM payments
+>   WHERE id < 500001
+>   ORDER BY id DESC
+>   LIMIT 20;
+>   ```
+
+The second form can't jump to a page number. [Resource-oriented design](/lessons/resource-oriented-design) explains what that means for an API.
+
 > [!check]
 > One page sends 100 small queries, and each is fast. What helps?
 >
@@ -247,6 +376,40 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 >
 > The number of queries is the problem, not the speed of each one.
 
+## Which query comes first?
+
+The slowest query isn't always the one that hurts. A query that takes 26 milliseconds and runs all day can cost more than a report that takes 4 seconds:
+
+| Query | Average | Runs each day | Total each day |
+|---|---|---|---|
+| Payment history | 26 ms | 40,000 | 1,040 seconds |
+| Report for Finance | 4,000 ms | 10 | 40 seconds |
+| Login | 1 ms | 90,000 | 90 seconds |
+
+> [!key idea]
+> Multiply the time by the number of runs. Start with the largest total. The report is annoying for one person, and the payment history slows down everybody.
+
+The numbers in the table are invented. PostgreSQL can collect real ones:
+
+- [`pg_stat_statements`][pg-stat-statements] counts the runs and adds up the time of every query. Someone must switch it on, and that needs a restart.
+- [`log_min_duration_statement`][pg-log-slow] writes each query to the log that takes longer than you allow, for example 250 ms. It misses the fast ones that run very often.
+
+```sql
+SELECT calls, mean_exec_time, total_exec_time, query
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 5;
+```
+
+> [!check]
+> Query A takes 2 ms and runs 100,000 times a day. Query B takes 5 seconds and runs 10 times. Which one costs the database more?
+>
+> - [x] A
+> - [ ] B
+> - [ ] Both cost the same
+>
+> A needs 200 seconds in total, and B needs 50.
+
 ## A routine for slow queries
 
 1. Find the exact query, with its real values. An account with 3 payments may be fast while one with 30,000 is slow.
@@ -254,6 +417,46 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 3. Look for many rows removed by a filter, and for a big difference between expected and real rows.
 4. Change **one** thing.
 5. Run it again and compare. Keep the index only if it helped.
+
+### The routine once, with real numbers
+
+Someone wants the sum of all payments on one day:
+
+> [!steps]
+> 1. **The exact query.**
+>
+>    ```sql
+>    SELECT SUM(amount)
+>    FROM payments
+>    WHERE created_at >= '2025-12-01'
+>      AND created_at <  '2025-12-02';
+>    ```
+>
+> 2. **The plan.** It reads a million rows to keep 2,880.
+>
+>    ```text
+>    Seq Scan on payments
+>      Rows Removed by Filter: 997120
+>    Execution Time: 26.593 ms
+>    ```
+>
+> 3. **The guess.** The database expected 2,906 rows and found 2,880. That is close, so the statistics are fine.
+> 4. **One change.** No index starts with `created_at`, so create one.
+>
+>    ```sql
+>    CREATE INDEX CONCURRENTLY payments_created
+>      ON payments (created_at);
+>    ```
+>
+> 5. **The plan again.** Nothing is thrown away any more.
+>
+>    ```text
+>    Index Scan using payments_created
+>      (actual ... rows=2880)
+>    Execution Time: 0.385 ms
+>    ```
+>
+> 6. **The decision.** The query is about 70 times as fast. If it runs once a month, that may still not be worth an index that every payment has to update.
 
 > [!check]
 > You changed two things, and the query is faster. What went wrong?
@@ -289,6 +492,8 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 - Wrapping the column in a function, so that its index can't be used.
 - Raising the timeout. The query still does the same work, and now it holds on for longer.
 - Building an index on a busy table without `CONCURRENTLY`.
+- Working on the slowest query instead of the one that costs the most in total.
+- Sending one query for each row of a list.
 
 ## Summary
 
@@ -297,6 +502,9 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 - `EXPLAIN` shows the plan. `EXPLAIN ANALYZE` runs the query and shows real numbers.
 - Put columns compared with `=` first in an index, then the one you sort by.
 - Every index makes writes slower and takes space. Add one for a reason.
+- If expected and real rows are far apart, run `ANALYZE` first.
+- Time multiplied by the number of runs shows which query to fix first.
+- Many small queries and large offsets are slow for reasons that an index can't fix.
 
 ## Exercises
 
@@ -305,6 +513,8 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 3. Which index fits `WHERE status = 'failed' ORDER BY created_at DESC LIMIT 50`?
 4. You have an index on `(account_id, created_at)`. A new report asks for all payments of last week, for every account. Does the index help?
 5. A colleague wants to add an index on each of the 12 columns of `payments`, "to be safe". What do you answer?
+6. Query A takes 800 ms and runs 50 times a day. Query B takes 12 ms and runs 30,000 times. Which do you look at first?
+7. A nightly import adds two million rows. Every morning the first report is very slow, and by noon it is fast again, without any change. What do you suspect, and what do you try?
 
 ### Answers
 
@@ -313,16 +523,20 @@ An index that no query uses still costs something. [Remove it][pg-index-intro], 
 3. **`(status, created_at)`.** The `=` column comes first, then the one you sort by.
 4. **Hardly.** The rows are sorted by account first, so last week's payments are spread over the whole index. An index on `created_at` would fit, if the report runs often enough to be worth it.
 5. **Each one slows down every payment**, and most would never be used. Start from the slow queries and their plans.
+6. **Query B.** It costs 360 seconds a day, and A costs 40. If someone waits for A each time, it may still deserve a look afterwards.
+7. **Old statistics.** After the import, the database still plans for the smaller table, until it collects statistics in the background. Compare expected and real rows in the morning plan, and run `ANALYZE` at the end of the import. Another possible reason is that the data must first come from disk, so check before you decide.
 
 ## References
 
-All sources were opened on 27 December 2026. The plans and times were measured on PostgreSQL 18.7 on the same day.
+All sources were opened on 27 December 2026. The plans and times were measured on PostgreSQL 18.7 on the same day. The sources behind the newest parts were opened on 30 December 2026. The newer measurements were made on that day, also on PostgreSQL 18.7, so their times differ slightly.
 
 **Product documentation**
 
 - PostgreSQL: [Introduction to indexes][pg-index-intro], [Multicolumn indexes][pg-multicolumn], [Indexes and ORDER BY][pg-ordering], [Unique indexes][pg-unique-index] and [Examining index usage][pg-examine]
 - PostgreSQL: [Using EXPLAIN][pg-explain], with [EXPLAIN ANALYZE][pg-explain-analyze], and the [EXPLAIN command][pg-explain-ref]
 - PostgreSQL: [CREATE INDEX][pg-create-index], [ANALYZE][pg-analyze] and [Foreign keys][pg-fk]
+- PostgreSQL: [Statistics used by the planner][pg-stats], [LIMIT and OFFSET][pg-offset] and [DISTINCT ON][pg-distinct-on]
+- PostgreSQL: [pg_stat_statements][pg-stat-statements] and [log_min_duration_statement][pg-log-slow]
 
 [pg-index-intro]: https://www.postgresql.org/docs/current/indexes-intro.html
 [pg-multicolumn]: https://www.postgresql.org/docs/current/indexes-multicolumn.html
@@ -335,3 +549,8 @@ All sources were opened on 27 December 2026. The plans and times were measured o
 [pg-create-index]: https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY
 [pg-analyze]: https://www.postgresql.org/docs/current/sql-analyze.html
 [pg-fk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK
+[pg-stats]: https://www.postgresql.org/docs/current/planner-stats.html
+[pg-offset]: https://www.postgresql.org/docs/current/queries-limit.html
+[pg-distinct-on]: https://www.postgresql.org/docs/current/sql-select.html#SQL-DISTINCT
+[pg-stat-statements]: https://www.postgresql.org/docs/current/pgstatstatements.html
+[pg-log-slow]: https://www.postgresql.org/docs/current/runtime-config-logging.html#GUC-LOG-MIN-DURATION-STATEMENT

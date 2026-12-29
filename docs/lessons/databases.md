@@ -51,6 +51,8 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
   made-up rows and one worker. The paydays and the notes from Operations in 011 are invented.
 - Every cited claim in the four lessons was compared with its source on 2026-12-28.
 - Every cited page was opened on 2026-12-27, and a script checked that each `#section` exists on it.
+- The new queries, results, plans and times of 2026-12-30 were also run on PostgreSQL 18.7. So was the example with two people
+  changing one row. The table of daily totals and the trip of 2 ms in lesson 4 are invented, and the lesson says so.
 - The links use `/docs/current/`, which was PostgreSQL **19** on that day. Check the lessons again after an upgrade.
 
 ## Sources
@@ -66,6 +68,10 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | OWASP: [SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) | 3 | Placeholders |
 | PostgreSQL: [Introduction to indexes](https://www.postgresql.org/docs/current/indexes-intro.html), [Multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html), [Indexes and ORDER BY](https://www.postgresql.org/docs/current/indexes-ordering.html), [Unique indexes](https://www.postgresql.org/docs/current/indexes-unique.html), [Examining index usage](https://www.postgresql.org/docs/current/indexes-examine.html), [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) | 4 | How an index helps; column order; reading in sorted order and stopping early; which columns already have an index; when an index is ignored; its cost; `CONCURRENTLY` |
 | PostgreSQL: [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [EXPLAIN](https://www.postgresql.org/docs/current/sql-explain.html), [ANALYZE](https://www.postgresql.org/docs/current/sql-analyze.html) | 4 | Reading a plan; `EXPLAIN ANALYZE` runs the statement; statistics |
+| PostgreSQL: [NOT IN](https://www.postgresql.org/docs/current/functions-comparisons.html), [Dates and times](https://www.postgresql.org/docs/current/datatype-datetime.html) | 1 | `NULL` in a list; time zones |
+| PostgreSQL: [Subqueries](https://www.postgresql.org/docs/current/functions-subquery.html) | 2 | `EXISTS` |
+| PostgreSQL: [INSERT](https://www.postgresql.org/docs/current/sql-insert.html), [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html) | 3 | `ON CONFLICT`; `NOT VALID` and `VALIDATE CONSTRAINT` |
+| PostgreSQL: [Planner statistics](https://www.postgresql.org/docs/current/planner-stats.html), [LIMIT](https://www.postgresql.org/docs/current/queries-limit.html), [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html), [Logging](https://www.postgresql.org/docs/current/runtime-config-logging.html) | 4 | Old statistics; the cost of `OFFSET`; finding the queries to fix |
 
 ## Changelog
 
@@ -76,3 +82,4 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | 2026-12-27 | Scenarios unlock per module; scenarios 008 and 009 added |
 | 2026-12-28 | Claim check: two sentences in lessons 2 and 4 corrected. Lesson 4 now explains `loops` and the limits of `CONCURRENTLY`. Three sources that it already cited added to the list above |
 | 2026-12-28 | Scenarios 010 and 011 added |
+| 2026-12-30 | All four lessons deepened: new sections, walkthroughs, comparisons, and two exercises each. The existing sentences stayed, because saved highlights depend on them |
