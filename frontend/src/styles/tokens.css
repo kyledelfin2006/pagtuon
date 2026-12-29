@@ -26,6 +26,11 @@
   --color-success-ground: #e6f4ec;
   --color-error: #a32018;
   --color-error-ground: #fcebe9;
+  /* What a block of a lesson is for. Accent, success and error keep their own meaning: act, right and wrong. */
+  --color-role-definition: #0f5f73;
+  --color-role-example: #5b3a8c;
+  --color-role-caution: #8a4b00;
+  --color-role-key-idea: #8a2a5c;
   /* The reader's own highlights in a lesson. */
   --color-highlight-yellow: #f3df7c;
   --color-highlight-blue: #b5d3f2;
@@ -72,7 +77,7 @@
   --reading-width: 68ch;
   /* Running text of a lesson. Its cards, tables and code are wider. */
   --measure: 46rem;
-  --role-label-width: 6.5rem;
+  --role-label-width: 7rem;
   --note-width: 24rem;
   --outline-width: 14rem;
   --form-width: 28rem;
@@ -113,6 +118,12 @@
   /* How long something takes to arrive, and the pause between two arrivals. */
   --motion-arrive: 250ms;
   --motion-pause: 400ms;
+  /* A marker drawn over a few words. */
+  --motion-mark: 900ms;
+
+  --cursor-default: auto;
+  --cursor-action: pointer;
+  --cursor-read: text;
 }
 
 /* public/theme.js and ThemeToggle set the attribute. */
@@ -138,9 +149,31 @@
   --color-success-ground: #10291d;
   --color-error: #ff9d94;
   --color-error-ground: #351a19;
+  --color-role-definition: #7fd0e3;
+  --color-role-example: #cdb4f5;
+  --color-role-caution: #f2b866;
+  --color-role-key-idea: #f3a6cb;
   --color-highlight-yellow: #51440c;
   --color-highlight-blue: #26466c;
   --color-highlight-pink: #6d3449;
+}
+
+/*
+ * Our own cursors, for a mouse. Someone who chose the system's (theme.js and CursorSetting) or high contrast keeps that.
+ * The files repeat the accent, the ground and the yellow highlight, because an image can't read these tokens.
+ */
+@media (pointer: fine) and (forced-colors: none) {
+  :root:not([data-cursor='system']) {
+    --cursor-default: url('../assets/cursors/arrow-light.svg') 5 4, auto;
+    --cursor-action: url('../assets/cursors/action-light.svg') 5 4, pointer;
+    --cursor-read: url('../assets/cursors/read-light.svg') 16 13, text;
+  }
+
+  :root[data-theme='dark']:not([data-cursor='system']) {
+    --cursor-default: url('../assets/cursors/arrow-dark.svg') 5 4, auto;
+    --cursor-action: url('../assets/cursors/action-dark.svg') 5 4, pointer;
+    --cursor-read: url('../assets/cursors/read-dark.svg') 16 13, text;
+  }
 }
 
 /* The header for people who are logged in scrolls away with the page here. See AppHeader.css. */

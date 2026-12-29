@@ -86,7 +86,7 @@
   font-weight: var(--weight-heading);
 }
 
-/* What a block is for: a rail in a colour of the app, and the name of the role in the same colour. */
+/* What a block is for: a rail in a colour of its own, and the name of the role in the same colour. */
 .role {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -97,19 +97,19 @@
 }
 
 .role-definition {
-  --role-colour: var(--color-accent);
+  --role-colour: var(--color-role-definition);
 }
 
 .role-example {
-  --role-colour: var(--color-muted);
+  --role-colour: var(--color-role-example);
 }
 
 .role-caution {
-  --role-colour: var(--color-error);
+  --role-colour: var(--color-role-caution);
 }
 
 .role-key-idea {
-  --role-colour: var(--color-success);
+  --role-colour: var(--color-role-key-idea);
 }
 
 .role-check {
@@ -117,12 +117,19 @@
 }
 
 .markdown .role-label {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
   margin-bottom: calc(-1 * var(--space-8));
   color: var(--role-colour);
   font-family: var(--font-heading);
   font-size: var(--text-caption);
   font-weight: var(--weight-heading);
+}
+
+.role-label svg {
+  width: var(--space-16);
+  height: var(--space-16);
 }
 
 .markdown .role-check .role-label {
@@ -157,7 +164,7 @@
   gap: var(--space-16);
   min-height: var(--space-48);
   padding-block: var(--space-12);
-  cursor: pointer;
+  cursor: var(--cursor-action);
   list-style: none;
 }
 
@@ -167,6 +174,7 @@
 
 .markdown summary h2 {
   margin: 0;
+  cursor: inherit;
   font-size: var(--text-card);
 }
 

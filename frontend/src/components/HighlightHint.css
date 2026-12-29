@@ -1,0 +1,52 @@
+.highlight-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+}
+
+/* The words of the button line up with the edge of the page. */
+.highlight-hint .btn {
+  margin-inline: calc(-1 * var(--space-24));
+}
+
+/* Looks like a real highlight. The background has a size, so that it can be drawn from left to right. */
+.hint-mark {
+  border-radius: var(--border-strong);
+  background: linear-gradient(var(--color-highlight-yellow), var(--color-highlight-yellow)) no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hint-mouse {
+    display: none;
+  }
+
+  .hint-touch {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hint-mark {
+    animation: hint-draw var(--motion-mark) var(--motion-pause) ease-out backwards;
+  }
+}
+
+@media (max-width: 40rem) {
+  .highlight-hint .btn {
+    margin-inline: calc(-1 * var(--space-16));
+  }
+}
+
+@keyframes hint-draw {
+  from {
+    background-size: 0 100%;
+  }
+}

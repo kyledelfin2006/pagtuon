@@ -50,7 +50,7 @@
   font-size: var(--text-body);
   font-weight: var(--weight-heading);
   line-height: var(--leading-heading);
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 
 .field-action:hover:not(:disabled) {

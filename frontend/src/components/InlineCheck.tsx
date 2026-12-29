@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode, useId, useState } from 'react'
 import './InlineCheck.css'
+import { RoleLabel } from './RoleLabel'
 
 type Part = { children?: ReactNode; 'data-right'?: boolean }
 
@@ -16,7 +17,7 @@ export function InlineCheck({ children }: { children?: ReactNode }) {
     <div className="role role-check" data-skip>
       <fieldset>
         <legend>
-          <span className="role-label">Check</span>
+          <RoleLabel>Check</RoleLabel>
           <span className="check-question">{question?.props.children}</span>
         </legend>
         <div className="choices">

@@ -12,6 +12,12 @@
 
 :root {
   background: var(--color-page);
+  cursor: var(--cursor-default);
+}
+
+/* A cursor of our own no longer turns into a text cursor by itself. */
+:where(p, h1, h2, h3, pre, th, td) {
+  cursor: text;
 }
 
 /* Keeps whatever has the focus, or was linked to, clear of the sticky header. */
@@ -63,6 +69,7 @@ strong {
 }
 
 a {
+  cursor: var(--cursor-action);
   color: var(--color-accent);
   text-underline-offset: var(--space-4);
 }
@@ -81,7 +88,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 
 button:disabled {

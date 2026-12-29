@@ -54,7 +54,7 @@ export function markRoles() {
       const text = first.children[0] as Text
       text.value = text.value.replace(MARKER, '')
       if (role === 'check') return checkOf(node.children.filter(isElement))
-      const label = element('p', { className: ['role-label'], dataSkip: true }, [
+      const label = element('role-label', { dataSkip: true }, [
         { type: 'text', value: role[0]!.toUpperCase() + role.slice(1) },
       ])
       return element('div', { className: ['role', `role-${role.replace(' ', '-')}`] }, [label, ...node.children])

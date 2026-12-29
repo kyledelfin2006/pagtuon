@@ -2,6 +2,7 @@ import { Award, BookOpen, Flag } from 'lucide-react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
+import { CursorSetting } from '../components/CursorSetting'
 import { Initial } from '../components/Initial'
 import { LevelBar } from '../components/LevelBar'
 import { Badge } from '../components/ui/Badge'
@@ -62,6 +63,7 @@ export function ProfilePage() {
               </li>
             </ul>
           </section>
+          <CursorSetting />
         </>
       )}
     </div>

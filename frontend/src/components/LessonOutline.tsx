@@ -7,13 +7,13 @@ import { sectionId, sectionTitles } from './sections'
  * The sections of the lesson, and the reader's highlights below it. It marks the section being read.
  * On a narrow screen the list is behind a button.
  */
-export function LessonOutline({ markdown }: { markdown: string }) {
+export function LessonOutline({ markdown, highlights }: { markdown: string; highlights: number }) {
   const [essentials, ...others] = sectionTitles(markdown).map((title) => ({ id: sectionId(title), title }))
   const sections = [
     ...(essentials ? [essentials] : []),
     { id: 'quick-check', title: 'Quick check' },
     ...others,
-    { id: 'your-highlights', title: 'Your highlights' },
+    { id: 'your-highlights', title: highlights > 0 ? `Your highlights (${highlights})` : 'Your highlights' },
   ]
   const ids = sections.map((section) => section.id).join()
   const [current, setCurrent] = useState<string>()

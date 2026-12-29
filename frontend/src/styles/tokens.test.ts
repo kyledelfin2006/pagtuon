@@ -33,6 +33,17 @@ test('the dark theme gives every colour a value', () => {
   expect(colours(dark!)).toEqual(colours(light!))
 })
 
+test('no two meanings share a colour', () => {
+  const [light, dark] = readFileSync('src/styles/tokens.css', 'utf8').split(":root[data-theme='dark']")
+  for (const css of [light!, dark!]) {
+    const colours = ['accent', 'success', 'error', 'role-definition', 'role-example', 'role-caution', 'role-key-idea'].map(
+      (name) => new RegExp(`--color-${name}: (#[\\da-f]{6});`).exec(css)?.[1],
+    )
+    expect(colours).not.toContain(undefined)
+    expect(new Set(colours).size).toBe(colours.length)
+  }
+})
+
 test('the lesson page has a contrast of at least 4.5 for text in both themes, on highlights too', () => {
   const [light, dark] = readFileSync('src/styles/tokens.css', 'utf8').split(":root[data-theme='dark']")
   const luminance = (hex: string) => {
@@ -50,9 +61,10 @@ test('the lesson page has a contrast of at least 4.5 for text in both themes, on
     }
     const highlights = ['highlight-yellow', 'highlight-blue', 'highlight-pink']
     const grounds = ['ground', 'surface', 'tint']
+    const roles = ['definition', 'example', 'caution', 'key-idea'].map((role) => `role-${role}`)
     return [
       ...['text', 'accent'].flatMap((text) => [...grounds, ...highlights].map((ground) => [text, ground])),
-      ...['muted', 'success', 'error'].flatMap((text) => grounds.map((ground) => [text, ground])),
+      ...['muted', 'success', 'error', ...roles].flatMap((text) => grounds.map((ground) => [text, ground])),
       ['on-panel', 'panel'],
     ]
       .filter(([text, ground]) => contrast(text!, ground!) < 4.5)

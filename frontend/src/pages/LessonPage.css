@@ -96,6 +96,11 @@
   break-inside: avoid;
 }
 
+/* The marker below the text cursor says where highlighting works. */
+.lesson-page [data-section] :is(p, h2, h3, li, pre, th, td):not([data-skip] *) {
+  cursor: var(--cursor-read);
+}
+
 /* What is jumped to keeps clear of the top of the window. */
 .lesson-page :is([id], [data-section] > *) {
   scroll-margin-top: var(--space-24);

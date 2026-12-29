@@ -3,15 +3,18 @@ import { api } from '../api/client'
 import type { Lesson } from '../api/types'
 import { useLoad } from '../api/useLoad'
 import { type Editing, Highlighter, spotOf } from './Highlighter'
+import { HighlightHint } from './HighlightHint'
 import { HighlightList } from './HighlightList'
 import './LessonContent.css'
 import {
   type Anchor,
   type Colour,
   type Highlight,
+  knowsHighlights,
   type Place,
   readHighlights,
   readPlace,
+  rememberHighlightsKnown,
   writeHighlights,
   writePlace,
 } from './lessonNotes'
@@ -41,6 +44,7 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
   const [unsaved, setUnsaved] = useState(false)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [stopped, setStopped] = useState<Place | null>(null)
+  const [hinting, setHinting] = useState(false)
   const titles = sectionTitles(lesson.markdown)
   const order = titles.map(sectionId)
   // Saved in the order they were made, because the newest one lies on top. Listed in the order of the lesson.
@@ -53,6 +57,7 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
     if (!owner) return
     setHighlights(readHighlights(owner, lesson.id))
     setStopped(readPlace(owner, lesson.id))
+    setHinting(!knowsHighlights(owner))
   }, [owner, lesson.id])
 
   const savePlace = useCallback(
@@ -76,7 +81,13 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
     setHighlights(next)
   }
 
+  function endHint() {
+    setHinting(false)
+    if (owner) rememberHighlightsKnown(owner)
+  }
+
   function add(anchor: Anchor, colour: Colour) {
+    endHint()
     const id = `${Date.now()}-${anchor.start}`
     change((all) => [...all, { ...anchor, id, colour, note: '' }])
     return id
@@ -123,8 +134,8 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
         aria-valuemax={100}
         ref={line}
       />
-      <LessonOutline markdown={lesson.markdown} />
-      <article className="lesson" ref={article} onClick={onClick}>
+      <LessonOutline markdown={lesson.markdown} highlights={highlights.length} />
+      <article className="lesson" ref={article} tabIndex={-1} onClick={onClick}>
         {stoppedTitle && (
           <p className="lesson-resume">
             <span>You stopped at “{stoppedTitle}”.</span>
@@ -132,6 +143,16 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
               Continue reading
             </Button>
           </p>
+        )}
+        <Markdown text={lesson.markdown} part="introduction" />
+        {hinting && (
+          <HighlightHint
+            onDone={() => {
+              endHint()
+              // The button that had the focus is gone.
+              article.current!.focus({ preventScroll: true })
+            }}
+          />
         )}
         <Markdown text={lesson.markdown} part="essentials" highlights={highlights} />
         {lesson.passed && <Alert tone="success">You have already passed this quick check.</Alert>}

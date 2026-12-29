@@ -13,7 +13,7 @@
   line-height: var(--leading-heading);
   text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 
 .btn-primary,

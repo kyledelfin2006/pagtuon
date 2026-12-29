@@ -297,7 +297,7 @@ Text that could carry a script: display names (typed by users), and chat message
 3. **Content Security Policy** sent by nginx, so an injected script still does not run:
    `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
    There is no `unsafe-inline`; all scripts and styles are built files. API responses use `default-src 'none'`.
-4. **Limit the damage.** The session cookie is HttpOnly, no login data goes in `localStorage` (only the theme, and a learner's own highlights, notes and reading position), and `X-Content-Type-Options: nosniff` stops JSON being treated as a page.
+4. **Limit the damage.** The session cookie is HttpOnly, no login data goes in `localStorage` (only the theme, the choice of cursor, and a learner's own highlights, notes and reading position), and `X-Content-Type-Options: nosniff` stops JSON being treated as a page.
 
 Display names are 1 to 50 characters without control characters. They are stored as typed and escaped when shown; stripping HTML on input damages real names and is not a reliable defence.
 
@@ -382,8 +382,10 @@ React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 
 - `api/client.ts`: one `request()` that adds the CSRF header, gives up after 25 seconds, parses `ApiError`, and redirects to log in on 401. `api/types.ts` mirrors the Java views, and `api/samples.ts` proves it: real responses, written by a backend test, that must fit those types.
 - `pages/`: `LandingPage` (`/`, for visitors), `AccountPage` (log in and register), `HomePage` (`/scenarios`, the dashboard), `ScenarioPage`, `LessonsPage`, `LessonPage`, `ProgressPage`, `NotFoundPage`.
-- `components/`: `Layout`, `ChatPanel`, `EvidencePanel`, `StepForm`, `ChoiceInput`, `SpotBugInput`, `OrderStepsInput`, `LessonReader`, `LessonContent`, `LessonOutline`, `Highlighter`, `HighlightList`, `InlineCheck`, `QuickCheck`, `LevelBar`, `StepMeter`, `Markdown`, `HowItWorks`, `ChatMessage`, `PublicHeader`, `AppHeader`, and the shared parts in `ui/` (`Button`, `Card`, `Alert`, `Field`, `PasswordField`, `Badge`, `ProgressBar`, `LoadState`, `Tabs`, `BackLink`).
+- `components/`: `Layout`, `ChatPanel`, `EvidencePanel`, `StepForm`, `ChoiceInput`, `SpotBugInput`, `OrderStepsInput`, `LessonReader`, `LessonContent`, `LessonOutline`, `Highlighter`, `HighlightHint`, `HighlightList`, `InlineCheck`, `RoleLabel`, `CursorSetting`, `QuickCheck`, `LevelBar`, `StepMeter`, `Markdown`, `HowItWorks`, `ChatMessage`, `PublicHeader`, `AppHeader`, and the shared parts in `ui/` (`Button`, `Card`, `Alert`, `Field`, `PasswordField`, `Badge`, `ProgressBar`, `LoadState`, `Tabs`, `BackLink`).
 - `styles/tokens.css` holds every colour, font, size and distance. `tokens.test.ts` refuses raw values in any other stylesheet. `styles/base.css` sets the defaults for plain elements, and each component has its own stylesheet next to it.
+- A colour has one meaning: accent is something to act on, success is right, error is wrong, and each role of a lesson block has its own. `RoleLabel` adds a word and an icon, so nobody depends on the colour.
+- The cursors are SVG files in `assets/cursors/`, used through the `--cursor-*` tokens and only for a mouse. Over text that can be highlighted, the cursor carries a yellow marker. `CursorSetting` on the profile page gives the system cursor back, and `public/theme.js` applies that choice before the page is drawn.
 - `LandingPage` lets a visitor play the start of scenario 001. `landingScenario.ts` repeats two of its questions with their answers, its final message, and the title and skill of every scenario, because the API shows scenarios only to people who are logged in. A test keeps the text equal to the content files. Its parts are in `components/landing/`: `CustomerScreen`, `TryScenario` and `ScenarioList`.
 - `ChatPanel` fills the left side of the scenario screen. It has a tab for the group chat, then one per character who has messaged the learner, and shows the open chat with names, roles and bubbles.
 - `toConversations(messages, revealedHints)` is a pure function that groups the API data into threads, so it is easy to unit test.
@@ -392,6 +394,7 @@ React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 - `Markdown` uses `react-markdown` with `rehype-sanitize`, as set out in section 5, and `remark-gfm` for tables and task lists. `lessonMarkup.ts` then turns quotes with a role into labelled blocks and checks.
 - `LessonReader` is the lesson page: all sections open, with highlights, notes, a progress line and the place where the reader stopped. `LessonContent` is the same lesson inside a scenario, with the later sections closed.
 - Highlights, notes and the reading position stay in `localStorage` (`lessonNotes.ts`), under the moment the account was made, so accounts in one browser don't mix. They don't follow the learner to another device, and logging out doesn't delete them. A highlight is found by its place in the section's text, or by its words if the lesson has changed.
+- `HighlightHint` says once that text can be highlighted. It stays away after "Got it" or the first highlight, for that account in that browser.
 - `HowItWorks` explains the scenario screen in a dialog that opens from the question mark next to the title.
 - Below 60rem the scenario screen shows the chat, the evidence or the task, one at a time. A new scenario starts with the chat, and one that was started opens at the task.
 - When several requests get a 401 together, only the first one moves the visitor to log in, so the app still knows which page to return to.

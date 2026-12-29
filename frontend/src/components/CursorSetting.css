@@ -1,0 +1,34 @@
+.cursor-setting {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+}
+
+.cursor-setting label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--control-height);
+  font-weight: var(--weight-medium);
+  cursor: var(--cursor-action);
+}
+
+.cursor-setting input {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: inherit;
+}
+
+.cursor-setting p {
+  color: var(--color-muted);
+}
+
+/* A touch screen has no cursor to choose. */
+@media not (pointer: fine) {
+  .cursor-setting {
+    display: none;
+  }
+}
