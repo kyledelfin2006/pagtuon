@@ -9,6 +9,10 @@
   width: var(--space-64);
 }
 
+.lesson-sprite {
+  width: var(--lesson-page);
+}
+
 .book-sprite {
   height: var(--brand-height);
 }
@@ -33,10 +37,15 @@
   stroke: var(--color-surface);
 }
 
-.level-sprite text {
+.level-sprite text,
+.lesson-sprite text {
   fill: var(--color-surface);
   font-family: var(--font-heading);
   font-weight: var(--weight-strong);
+}
+
+.lesson-sprite:not(.passed) text {
+  fill: var(--color-accent);
 }
 
 .page-sprite.locked .sprite-fill {

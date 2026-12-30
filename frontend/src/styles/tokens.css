@@ -89,6 +89,7 @@
   --workspace-min: 32rem;
   --card-min: 18rem;
   --shelf-page: 8.5rem;
+  --lesson-page: 2.25rem;
   --contents-min: 24rem;
   --book-slant: clamp(0.75rem, 2vw, 1.5rem);
   --badge-column: 7rem;
