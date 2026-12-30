@@ -1,9 +1,8 @@
 import { ChevronRight, CircleCheck } from 'lucide-react'
 import { Link } from 'react-router'
-import { api } from '../api/client'
 import type { LessonModule } from '../api/types'
 import { useLoad } from '../api/useLoad'
-import { readPlace } from '../components/lessonNotes'
+import { loadLessons } from '../components/loadLessons'
 import { moduleName } from '../components/moduleName'
 import { nextLesson, type Places } from '../components/nextLesson'
 import { BookSprite, LessonSprite } from '../components/ProgressSprites'
@@ -12,21 +11,9 @@ import { LoadState } from '../components/ui/LoadState'
 import '../components/ui/Rows.css'
 import './LessonsPage.css'
 
-/** How long the page waits to know whose reading places to look up. Without them it only can't say what was started. */
-const PROFILE_WAIT_MS = 1_000
-
 /** What to read next, and below it every lesson by module. */
 export function LessonsPage() {
-  const { data, error, reload } = useLoad('lessons', async () => {
-    const timeUp = new Promise<null>((resolve) => setTimeout(resolve, PROFILE_WAIT_MS, null))
-    const [modules, profile] = await Promise.all([api.lessons(), Promise.race([api.profile().catch(() => null), timeUp])])
-    const places: Places = {}
-    for (const { id } of modules.flatMap(({ lessons }) => lessons)) {
-      const place = profile && readPlace(profile.createdAt, id)
-      if (place) places[id] = place
-    }
-    return { modules, places }
-  })
+  const { data, error, reload } = useLoad('lessons', loadLessons)
   return (
     <div className="on-ground container lessons-page">
       <title>Lessons | Pagtuon</title>

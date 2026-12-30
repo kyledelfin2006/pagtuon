@@ -197,7 +197,10 @@ test('the scenario fits a phone in one column', async ({ page }) => {
   await expect(page.getByText('The server received the request and replied.')).toBeInViewport()
 
   await press(page, 'link', 'Dashboard')
-  await press(page, 'link', 'Lessons')
+  await press(page, 'button', 'Lessons')
+  await expect(page.getByRole('list', { name: 'Databases lessons' })).toBeVisible()
+  await fits()
+  await press(page, 'link', 'All lessons')
   await expect(restApis(page).getByText('0 of 7 passed')).toBeVisible()
   await fits()
   await press(page, 'link', 'HTTP status codes')
@@ -297,6 +300,38 @@ test('the header reaches both sides of the window and never runs off it', async 
     expect(right, `right of Log out at ${width}`).toBeGreaterThanOrEqual(0)
     expect(right, `right of Log out at ${width}`).toBeLessThanOrEqual(32)
   }
+})
+
+test('the lessons menu goes from a topic to a lesson with the keyboard, and fits every window', async ({ page }) => {
+  // The demo account of the README. This test only reads, and an address may register just five accounts an hour.
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('learner@pagtuon.test')
+  await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+
+  await press(page, 'button', 'Lessons')
+  const topic = page.getByRole('button', { name: /^REST APIs/ })
+  await expect(topic).toBeVisible()
+  for (const [width, height] of [[320, 640], [800, 600], [801, 600], [1024, 768], [1216, 800], [1217, 800], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height })
+    const menu = (await page.locator('.lessons-menu-book').boundingBox())!
+    expect(menu.x, `left of the menu at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(menu.x + menu.width, `right of the menu at ${width}`).toBeLessThanOrEqual(width)
+    // Beside each other, the pages scroll by themselves, so the menu never needs more than the window.
+    if (width > 800) expect(menu.y + menu.height, `below the menu at ${width}`).toBeLessThanOrEqual(height)
+    await expectAccessible(page)
+  }
+
+  if ((await topic.getAttribute('aria-expanded')) === 'false') await press(page, 'button', /^REST APIs/)
+  await page.getByRole('list', { name: 'REST APIs lessons' }).getByRole('link', { name: 'HTTP status codes' }).press('Enter')
+  await expect(page).toHaveURL(/\/lessons\/http-status-codes$/)
+  await expect(page.locator('.lessons-menu-book')).toHaveCount(0)
+
+  await press(page, 'button', 'Lessons')
+  await expect(page.getByRole('link', { name: 'HTTP status codes' }).first()).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Lessons' })).toBeFocused()
 })
 
 test('the account forms fit a small phone and explain what is wrong', async ({ page }) => {

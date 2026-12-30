@@ -5,6 +5,7 @@ import { useLoad } from '../api/useLoad'
 import './AppHeader.css'
 import { Brand } from './Brand'
 import { Initial } from './Initial'
+import { LessonsMenu } from './LessonsMenu'
 import { ThemeToggle } from './ThemeToggle'
 
 /** The header for people who are logged in. */
@@ -19,7 +20,7 @@ export function AppHeader({ onLogOut }: { onLogOut: () => void }) {
         </Link>
         <nav aria-label="Main">
           <NavLink to="/scenarios">Dashboard</NavLink>
-          <NavLink to="/lessons">Lessons</NavLink>
+          <LessonsMenu />
           <NavLink to="/progress">Progress</NavLink>
         </nav>
         <div className="app-header-controls">

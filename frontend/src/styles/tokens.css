@@ -90,6 +90,10 @@
   --card-min: 18rem;
   --shelf-page: 8.5rem;
   --lesson-page: 2.25rem;
+  /* The lessons menu in the header, and its left page. */
+  --menu-width: 50rem;
+  --menu-topics: 18.75rem;
+  --menu-height: 22rem;
   --contents-min: 24rem;
   --book-slant: clamp(0.75rem, 2vw, 1.5rem);
   --badge-column: 7rem;
