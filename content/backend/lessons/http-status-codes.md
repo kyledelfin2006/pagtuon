@@ -578,6 +578,14 @@ All sources were opened on 26 December 2026, and MDN's page on `302` on 28 Decem
 - MDN: [301][mdn-301], [302][mdn-302] and [402][mdn-402]
 - MDN: [fetch()][mdn-fetch]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [HTTP Status Codes Explained: What Every API Developer Must Know](https://www.youtube.com/watch?v=S_g6O36_TVI), Elegant Code, 8 min
+- [HTTP Status Codes Explained for REST APIs](https://www.youtube.com/watch?v=x2d59rJ7vgo), Topictrick, 13 min
+- [REST HTTP Basics Explained](https://www.youtube.com/watch?v=5Phfb9FGqGI), Gyan Darpan, 10 min, part of a Spring Boot series
+
 [9110-codes]: https://www.rfc-editor.org/rfc/rfc9110.html#section-15
 [9110-expect]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.1.1
 [9110-errata]: https://www.rfc-editor.org/errata/rfc9110

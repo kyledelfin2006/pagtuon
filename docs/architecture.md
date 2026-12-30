@@ -130,7 +130,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 ### 3.2 `content`
 
 **Model (records)**
-- `Lesson(id, module, title, order, body, quickCheck)`, `QuizQuestion(id, question, choices, answer, explanation)`
+- `Lesson(id, module, title, goal, order, body, quickCheck)`, `QuizQuestion(id, question, choices, answer, explanation)`
 - `Scenario(id, track, title, skill, difficulty, lessonId, lessonAfterStep, xp, messages, evidence, start, steps)` with `firstStepAfterLesson()`
 - `Message(from, role, text, channel)` with `enum Channel { GROUP, DIRECT }`; a missing channel becomes `GROUP`
 - `Evidence`, `Hint(from, text)`, `Choice(id, text, correct, feedback)`, `Item(id, text)`, `StepFeedback(correct, incorrect)`
@@ -150,6 +150,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 
 **Validation rules**
 - Required fields present; ids unique; lesson id matches its file name; Markdown body exists inside the lessons folder; no duplicate order within a module.
+- `goal` is at most 80 characters. The list of lessons shows it before the quick check, so it must not give an answer away. Only an author can check that.
 - `quickCheck` is not empty, each `answer` is within range, and each question has an `explanation`.
 - `difficulty` is beginner, intermediate or advanced; `xp` is 100 whatever the difficulty; `lessonId` exists; `lessonAfterStep` exists and is not the last step.
 - `start` and every `next` exist; the chain ends, has no loops and reaches every step.
@@ -347,7 +348,7 @@ Display names are 1 to 50 characters without control characters. They are stored
 | Extra statuses | 429 for rate limits; 409 also for `EMAIL_TAKEN`, `LESSON_REQUIRED`, `HINT_MISMATCH`, `NO_MORE_HINTS` |
 | Two quick hint requests | Reveal one hint, since both ask for the same `level`. The button is also disabled while a request runs |
 | How long a lesson may be | Each opens with "The essentials", which is enough for the quick check and the scenario. The rest goes deeper and is not graded |
-| Lessons in the REST APIs module | Four are built. [The roadmap](lessons/rest-apis.md) lists the others and records the decisions |
+| Lessons in the REST APIs module | Seven are built. [The roadmap](lessons/rest-apis.md) lists the others and records the decisions |
 
 ---
 
@@ -388,6 +389,7 @@ React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 - `Brand` draws the logo as inline SVG, so it takes the colours of the theme. It has a row for headers and a stacked layout for the account pages. The front page shows only the mark on phones, and one quiet colour in its footer. `public/favicon.svg` is a simpler drawing for small sizes, and the two PNG icons in `public/` are made from it. `docs/logo/pagtuon-logo-sprite.svg` shows every version.
 - `HomePage` opens with a book: who needs help on the left page, and what to do next on the right. It shows a scenario the learner has already started, or else the first open one. To know that, it loads every open scenario, usually one for each module. It waits at most a second for them, and still works when that fails. Below the book is a contents list with every scenario.
 - `ProgressPage` shows each module as a shelf, with a page for every scenario. It joins the track with the learner's completed scenarios by id. `ProgressSprites` draws the pages, the module books and the level book in the shape and accent colour of the logo. They are decoration, so the text beside them says the same. A ribbon marks a scenario that kept all of its XP, which means no hints.
+- `LessonsPage` opens with one slanted page that says what to read next, chosen by `nextLesson`: the lesson that was read last, or else the first open one of a module that was started, or else the first one of all. Below it, each lesson is a page with its number (`LessonSprite`), which fills in as it is started and passed. "Started" comes from the reading position in this browser. The page waits at most a second for the profile that this needs, and works without it. Its "Continue reading" passes `resume` in the state of the link, and `LessonReader` then goes straight to the saved place. A lesson opened from its row starts at the top.
 - The cursors are SVG files in `assets/cursors/`, used through the `--cursor-*` tokens and only for a mouse. Over text that can be highlighted, the cursor carries a yellow marker. `CursorSetting` on the profile page gives the system cursor back, and `public/theme.js` applies that choice before the page is drawn.
 - `components/Book.css` (two pages that slant towards the fold) and `components/Contents.css` (scenarios by module) are shared by `HomePage` and `LandingPage`, so visitors see the same shapes before and after they log in.
 - `LandingPage` lets a visitor play the start of scenario 001. `landingScenario.ts` repeats two of its questions with their answers, its final message, and the title, skill, module and difficulty of every scenario, because the API shows scenarios only to people who are logged in. A test keeps the text equal to the content files. Its parts are in `components/landing/`: `CustomerScreen`, `TryScenario` and `ScenarioList`.
@@ -397,7 +399,7 @@ React 19, TypeScript, Vite, React Router; plain CSS, no component library.
 - `OrderStepsInput` uses Move up and Move down buttons, so the keyboard works with no drag library.
 - `Markdown` uses `react-markdown` with `rehype-sanitize`, as set out in section 5, and `remark-gfm` for tables and task lists. `lessonMarkup.ts` then turns quotes with a role into labelled blocks, comparisons, steps and checks, and moves each answer of the exercises into its question, closed. If the numbers of questions and answers differ, the answers stay a list in sight. A table too wide for its place scrolls in a box of its own (`ScrollTable`), which is then a stop for the Tab key.
 - `LessonReader` is the lesson page: all sections open, with highlights, notes, a progress line and the place where the reader stopped. `LessonContent` is the same lesson inside a scenario, with the later sections closed.
-- Highlights, notes and the reading position stay in `localStorage` (`lessonNotes.ts`), under the moment the account was made, so accounts in one browser don't mix. They don't follow the learner to another device, and logging out doesn't delete them. A highlight is found by its place in the section's text, or by its words if the lesson has changed.
+- Highlights, notes and the reading position stay in `localStorage` (`lessonNotes.ts`), under the moment the account was made, so accounts in one browser don't mix. A position also keeps when it was saved and the title and number of its section, so the list of lessons can show them without loading the lesson. They don't follow the learner to another device, and logging out doesn't delete them. A highlight is found by its place in the section's text, or by its words if the lesson has changed.
 - `HighlightHint` says once that text can be highlighted. It stays away after "Got it" or the first highlight, for that account in that browser.
 - `HowItWorks` explains the scenario screen in a dialog that opens from the question mark next to the title.
 - Below 60rem the scenario screen shows the chat, the evidence or the task, one at a time. A new scenario starts with the chat, and one that was started opens at the task.

@@ -627,6 +627,14 @@ All sources were opened on 26 December 2026. The sources behind the newest parts
 - MDN: [crypto.randomUUID()][mdn-uuid]
 - [Brandur Leach: Implementing Stripe-like idempotency keys in Postgres][brandur], a personal article from 2017
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Idempotency in APIs Explained](https://www.youtube.com/watch?v=dZTkBeB_dmg), Arkynate, 5 min
+- [Idempotency in REST API web service](https://www.youtube.com/watch?v=os2qxwSbGmw), SoftWiz Circle, 4 min
+- [REST API Design Best Practices and Idempotency Explained](https://www.youtube.com/watch?v=lMzaJbWD7TI), Code To Product, 9 min
+
 [9110-safe]: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1
 [9110-idem]: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2
 [9110-retry-after]: https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3

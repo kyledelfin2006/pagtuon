@@ -2,7 +2,8 @@
   "id": "changing-data-safely",
   "module": "databases",
   "title": "Changing data safely",
-  "order": 3,
+  "goal": "Change rows in a way that you can still undo.",
+  "order": 5,
   "body": "changing-data-safely.md",
   "quickCheck": [
     {

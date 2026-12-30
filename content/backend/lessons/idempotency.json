@@ -2,6 +2,7 @@
   "id": "idempotency",
   "module": "rest-apis",
   "title": "Idempotency",
+  "goal": "Make a payment safe to send twice.",
   "order": 4,
   "body": "idempotency.md",
   "quickCheck": [

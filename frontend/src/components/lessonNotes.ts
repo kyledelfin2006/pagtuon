@@ -7,7 +7,10 @@ export const COLOURS = ['yellow', 'blue', 'pink'] as const
 export type Colour = (typeof COLOURS)[number]
 export type Anchor = { section: string; start: number; end: number; quote: string }
 export type Highlight = Anchor & { id: string; colour: Colour; note: string }
-export type Place = { section: string; block: number }
+/** For the list of lessons, which doesn't load their text. `number` counts from 1, and `at` is when it was saved. */
+type PlaceDetails = { at: number; title: string; number: number; count: number }
+/** Places saved by an older version have no details. */
+export type Place = { section: string; block: number; details?: PlaceDetails }
 
 export const NOTE_LIMIT = 1000
 
@@ -79,6 +82,10 @@ function write(key: string, value: unknown) {
 
 const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0
 
+function isDetails(value: Partial<PlaceDetails> | undefined): value is PlaceDetails {
+  return typeof value?.title === 'string' && isCount(value.at) && isCount(value.number) && isCount(value.count)
+}
+
 function isHighlight(value: Partial<Highlight> | null): value is Highlight {
   return (
     typeof value?.id === 'string' &&
@@ -118,7 +125,9 @@ export function rememberHighlightsKnown(owner: string) {
 
 export function readPlace(owner: string, lessonId: string): Place | null {
   const place = read(placeKey(owner, lessonId)) as Partial<Place> | null
-  return typeof place?.section === 'string' && isCount(place.block) ? (place as Place) : null
+  if (typeof place?.section !== 'string' || !isCount(place.block)) return null
+  const { section, block, details } = place as Place
+  return isDetails(details) ? { section, block, details } : { section, block }
 }
 
 /** A place that can't be saved is no reason to interrupt someone who is reading, so the result is not reported. */

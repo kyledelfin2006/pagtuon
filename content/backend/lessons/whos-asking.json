@@ -1,0 +1,42 @@
+{
+  "id": "whos-asking",
+  "module": "rest-apis",
+  "title": "Who's asking, and what can they do?",
+  "goal": "Let people in, and keep them out of each other's data.",
+  "order": 7,
+  "body": "whos-asking.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "What does authorization decide?",
+      "choices": ["What the caller may do", "Who the caller is", "Whether the body is valid JSON"],
+      "answer": 0,
+      "explanation": "Authentication establishes who is calling. Authorization decides what that caller may do."
+    },
+    {
+      "id": "q2",
+      "question": "A request for a private payment arrives without any credentials. Which status fits?",
+      "choices": ["403", "401", "422"],
+      "answer": 1,
+      "explanation": "401 means that valid credentials are missing."
+    },
+    {
+      "id": "q3",
+      "question": "A customer is signed in but may not issue refunds. Which status fits?",
+      "choices": ["401", "500", "403"],
+      "answer": 2,
+      "explanation": "The server knows who they are and refuses the action."
+    },
+    {
+      "id": "q4",
+      "question": "How should the server load payment 82 for a signed-in customer?",
+      "choices": [
+        "By the payment id only",
+        "By the payment id and the customer id from the login",
+        "By the payment id and a customer id from the query"
+      ],
+      "answer": 1,
+      "explanation": "The owner is part of the lookup, and the caller can't change it. Another person's payment then looks missing."
+    }
+  ]
+}

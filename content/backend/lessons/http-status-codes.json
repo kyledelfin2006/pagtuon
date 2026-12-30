@@ -2,6 +2,7 @@
   "id": "http-status-codes",
   "module": "rest-apis",
   "title": "HTTP status codes",
+  "goal": "Choose a status code and defend your choice.",
   "order": 2,
   "body": "http-status-codes.md",
   "quickCheck": [

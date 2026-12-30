@@ -1,4 +1,5 @@
 import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { api } from '../api/client'
 import type { Lesson } from '../api/types'
 import { useLoad } from '../api/useLoad'
@@ -25,7 +26,7 @@ import { sectionId, sectionTitles } from './sections'
 import { Alert } from './ui/Alert'
 import { Button } from './ui/Button'
 import { LoadState } from './ui/LoadState'
-import { useReadingPosition } from './useReadingPosition'
+import { readingLine, useReadingPosition } from './useReadingPosition'
 
 /** The lesson page's view of a lesson: one long text to read, mark and come back to. */
 export function LessonReader({ lessonId }: { lessonId: string }) {
@@ -45,6 +46,8 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
   const [editing, setEditing] = useState<Editing | null>(null)
   const [stopped, setStopped] = useState<Place | null>(null)
   const [hinting, setHinting] = useState(false)
+  // Set by the link on the list of lessons that offers to go on.
+  const resuming = useLocation().state?.resume === true
   const titles = sectionTitles(lesson.markdown)
   const order = titles.map(sectionId)
   // Saved in the order they were made, because the newest one lies on top. Listed in the order of the lesson.
@@ -62,9 +65,14 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
 
   const savePlace = useCallback(
     (place: Place | null) => {
-      if (owner) writePlace(owner, lesson.id, place)
+      if (!owner) return
+      const sections = sectionTitles(lesson.markdown)
+      const index = sections.findIndex((title) => sectionId(title) === place?.section)
+      const title = sections[index]
+      const details = title === undefined ? undefined : { at: Date.now(), title, number: index + 1, count: sections.length }
+      writePlace(owner, lesson.id, place && { ...place, details })
     },
-    [owner, lesson.id],
+    [owner, lesson.id, lesson.markdown],
   )
   useReadingPosition(article, line, savePlace)
 
@@ -72,6 +80,11 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
     const shown = new Set([...article.current!.querySelectorAll<HTMLElement>('mark')].map((mark) => mark.dataset.highlight))
     setHidden(highlights.filter(({ id }) => !shown.has(id)).map(({ id }) => id))
   }, [highlights])
+
+  // Only when the place arrives, so that nothing moves the reader later.
+  useEffect(() => {
+    if (resuming && stoppedTitle) resume()
+  }, [stopped])
 
   function change(update: (highlights: Highlight[]) => Highlight[]) {
     if (!owner) return
@@ -124,7 +137,8 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
     // A wide table can have focus already, and must stay a stop for the Tab key.
     if (block.tabIndex < 0) block.tabIndex = -1
     block.focus({ preventScroll: true })
-    block.scrollIntoView({ block: 'start' })
+    // Just above the line, so that this block is the one saved again. Higher up, every visit would skip a few blocks.
+    window.scrollBy(0, block.getBoundingClientRect().top - readingLine() + 1)
   }
 
   return (

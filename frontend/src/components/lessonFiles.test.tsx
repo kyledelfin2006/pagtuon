@@ -56,3 +56,24 @@ test.each(lessons)('$name compares exactly two things at a time', ({ text }) => 
     expect(comparison.querySelectorAll('.compare > li')).toHaveLength(2)
   }
 })
+
+test.each(lessons)('$name ends its references with two or three videos', ({ text }) => {
+  const { container } = render(<Markdown text={text} part="details" highlights={[]} />)
+  const references = container.querySelector('[data-section="section-references"]')!
+  const title = [...references.querySelectorAll('p')].find((paragraph) => paragraph.textContent === 'Videos')
+  expect(title).toBeDefined()
+  const list = references.lastElementChild!
+  expect(list.previousElementSibling!.previousElementSibling).toBe(title)
+
+  const links = [...list.querySelectorAll('li > a')].map((link) => link.getAttribute('href'))
+  expect(links).toHaveLength(list.children.length)
+  expect(links.length).toBeGreaterThanOrEqual(2)
+  expect(links.length).toBeLessThanOrEqual(3)
+  for (const link of links) expect(link).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/)
+})
+
+test('no video is in two places', () => {
+  const videos = lessons.flatMap(({ text }) => text.match(/youtube\.com\/watch\?v=[\w-]{11}/g) ?? [])
+  expect(videos.length).toBeGreaterThan(0)
+  expect(new Set(videos).size).toBe(videos.length)
+})

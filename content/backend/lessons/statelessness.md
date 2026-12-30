@@ -583,6 +583,14 @@ All sources were opened on 26 December 2026. The parts about the inside of a tok
 - [Microsoft: Design to scale out][azure-scale]
 - Token lifetimes: [Okta][okta-life], [Microsoft Entra][entra-life], [Auth0][auth0-life]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Statelessness in REST](https://www.youtube.com/watch?v=xtMEA7aF-ck), Software Interviews Prep, 5 min
+- [REST API Explained in 2 Minutes](https://www.youtube.com/watch?v=jG1QCstrHdo), Design Gurus, 2 min
+- [REST Architecture and RESTful APIs Explained](https://www.youtube.com/watch?v=fVeWnvQb60w), procademy, 16 min
+
 [fielding-stateless]: https://roy.gbiv.com/pubs/dissertation/rest_arch_style.htm#sec_5_1_3
 [fielding-cookies]: https://roy.gbiv.com/pubs/dissertation/evaluation.htm#sec_6_3_4_2
 [9110-stateless]: https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3
