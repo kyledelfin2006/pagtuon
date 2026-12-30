@@ -39,7 +39,7 @@ public class LessonService {
                 // The catalog is already sorted, and a LinkedHashMap keeps that order while grouping.
                 .collect(Collectors.groupingBy(Lesson::module, LinkedHashMap::new, Collectors.mapping(
                         lesson -> new ModuleView.LessonSummary(
-                                lesson.id(), lesson.title(), passed.contains(lesson.id())),
+                                lesson.id(), lesson.title(), lesson.goal(), passed.contains(lesson.id())),
                         Collectors.toList())))
                 .entrySet().stream()
                 // One view per module, holding its lessons.

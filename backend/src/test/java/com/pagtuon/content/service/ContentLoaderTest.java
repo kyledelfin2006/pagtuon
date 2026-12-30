@@ -60,6 +60,8 @@ class ContentLoaderTest {
         return Stream.of(
                 arguments(LESSON, "\"id\": \"first-lesson\"", "\"id\": \"other\"", "does not match the file name"),
                 arguments(LESSON, "\"title\": \"First lesson\"", "\"title\": \" \"", "title is missing"),
+                arguments(LESSON, "\"goal\": \"Goal one.\",", "", "goal is missing"),
+                arguments(LESSON, "Goal one.", "x".repeat(81), "goal is longer than 80 characters"),
                 arguments(LESSON, "first-lesson.md", "missing.md", "the file missing.md is missing"),
                 arguments(LESSON, "first-lesson.md", "../../../secret.md", "body must be the name of a .md file"),
                 arguments(LESSON, "\"answer\": 1", "\"answer\": 2", "answer must be the index"),

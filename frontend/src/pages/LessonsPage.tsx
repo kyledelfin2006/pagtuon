@@ -77,11 +77,11 @@ function NextLesson({ modules, places }: { modules: LessonModule[]; places: Plac
             {moduleName(module)}, lesson {number}
           </p>
           <h2 id="next-title">{lesson.title}</h2>
-          {place?.details && (
-            <p>
-              You stopped at “{place.details.title}”, section {place.details.number} of {place.details.count}.
-            </p>
-          )}
+          <p>
+            {place?.details
+              ? `You stopped at “${place.details.title}”, section ${place.details.number} of ${place.details.count}.`
+              : lesson.goal}
+          </p>
         </div>
         <ButtonLink variant="inverse" to={`/lessons/${lesson.id}`} state={{ resume: place !== undefined }}>
           {place ? 'Continue reading' : 'Start lesson'}
@@ -110,7 +110,10 @@ function Module({ module, lessons, places }: LessonModule & { places: Places }) 
             <li key={lesson.id}>
               {/* Lessons refer to each other by number. */}
               <LessonSprite number={index + 1} status={status} />
-              <Link to={`/lessons/${lesson.id}`}>{lesson.title}</Link>
+              <div className="lesson-about">
+                <Link to={`/lessons/${lesson.id}`}>{lesson.title}</Link>
+                <p>{lesson.goal}</p>
+              </div>
               {status === 'passed' && (
                 <span className="lesson-status lesson-passed">
                   <CircleCheck aria-hidden="true" />

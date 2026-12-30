@@ -2,6 +2,7 @@
   "id": "keeping-bad-data-out",
   "module": "databases",
   "title": "Keeping bad data out",
+  "goal": "Let the database refuse what should never be saved.",
   "order": 6,
   "body": "keeping-bad-data-out.md",
   "quickCheck": [

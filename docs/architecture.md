@@ -130,7 +130,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 ### 3.2 `content`
 
 **Model (records)**
-- `Lesson(id, module, title, order, body, quickCheck)`, `QuizQuestion(id, question, choices, answer, explanation)`
+- `Lesson(id, module, title, goal, order, body, quickCheck)`, `QuizQuestion(id, question, choices, answer, explanation)`
 - `Scenario(id, track, title, skill, difficulty, lessonId, lessonAfterStep, xp, messages, evidence, start, steps)` with `firstStepAfterLesson()`
 - `Message(from, role, text, channel)` with `enum Channel { GROUP, DIRECT }`; a missing channel becomes `GROUP`
 - `Evidence`, `Hint(from, text)`, `Choice(id, text, correct, feedback)`, `Item(id, text)`, `StepFeedback(correct, incorrect)`
@@ -150,6 +150,7 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 
 **Validation rules**
 - Required fields present; ids unique; lesson id matches its file name; Markdown body exists inside the lessons folder; no duplicate order within a module.
+- `goal` is at most 80 characters. The list of lessons shows it before the quick check, so it must not give an answer away. Only an author can check that.
 - `quickCheck` is not empty, each `answer` is within range, and each question has an `explanation`.
 - `difficulty` is beginner, intermediate or advanced; `xp` is 100 whatever the difficulty; `lessonId` exists; `lessonAfterStep` exists and is not the last step.
 - `start` and every `next` exist; the chain ends, has no loops and reaches every step.

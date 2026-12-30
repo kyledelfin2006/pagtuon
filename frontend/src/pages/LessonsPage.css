@@ -78,6 +78,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-16);
+  padding-block: var(--space-12);
 }
 
 .lesson-list > li:hover {
@@ -94,11 +95,17 @@
   border-end-end-radius: var(--radius-card);
 }
 
-.lesson-list a {
-  display: flex;
+.lesson-about {
   flex: 1;
-  align-items: center;
-  min-height: var(--control-height);
+  min-width: 0;
+}
+
+.lesson-about p {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+.lesson-list a {
   font-weight: var(--weight-medium);
   text-decoration: none;
 }
@@ -181,6 +188,17 @@
 
   .leaf .btn {
     flex: 1 0 100%;
+  }
+
+  /* The status goes below the text, which needs the width. */
+  .lesson-list > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4) var(--space-16);
+  }
+
+  .lesson-status {
+    grid-column: 2;
   }
 
   .lesson-open {

@@ -2,6 +2,7 @@
   "id": "resource-oriented-design",
   "module": "rest-apis",
   "title": "Resource-oriented design",
+  "goal": "Give things clear addresses, and pick the right method.",
   "order": 1,
   "body": "resource-oriented-design.md",
   "quickCheck": [

@@ -2,6 +2,7 @@
   "id": "designing-your-tables",
   "module": "databases",
   "title": "Designing your tables",
+  "goal": "Store each fact once, with a key that never changes.",
   "order": 4,
   "body": "designing-your-tables.md",
   "quickCheck": [

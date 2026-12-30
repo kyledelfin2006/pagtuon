@@ -65,7 +65,9 @@ export type AnswerResult = {
   nextStepId: string | null
 }
 
-export type LessonModule = { module: string; lessons: { id: string; title: string; passed: boolean }[] }
+/** `goal` says in one sentence what the lesson is good for. */
+type LessonSummary = { id: string; title: string; goal: string; passed: boolean }
+export type LessonModule = { module: string; lessons: LessonSummary[] }
 
 export type Lesson = {
   id: string

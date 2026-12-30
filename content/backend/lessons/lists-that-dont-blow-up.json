@@ -2,6 +2,7 @@
   "id": "lists-that-dont-blow-up",
   "module": "rest-apis",
   "title": "Lists that don't blow up",
+  "goal": "Keep a list usable, however long it gets.",
   "order": 5,
   "body": "lists-that-dont-blow-up.md",
   "quickCheck": [

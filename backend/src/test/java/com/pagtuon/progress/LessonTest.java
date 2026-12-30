@@ -19,6 +19,7 @@ class LessonTest extends IntegrationTest {
 
         assertThat(modules.findValuesAsString("module")).containsExactly("module-one", "module-two");
         assertThat(modules.get(0).get("lessons").get(0).get("title").asString()).isEqualTo("First lesson");
+        assertThat(modules.get(0).get("lessons").get(0).get("goal").asString()).isEqualTo("Goal one.");
     }
 
     @Test

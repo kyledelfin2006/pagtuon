@@ -9,7 +9,7 @@ function modules(...passed: string[]): LessonModule[] {
     module,
     lessons: [1, 2, 3].map((number) => {
       const id = `${module}${number}`
-      return { id, title: id, passed: passed.includes(id) }
+      return { id, title: id, goal: '', passed: passed.includes(id) }
     }),
   }))
 }

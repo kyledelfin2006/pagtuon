@@ -2,6 +2,7 @@
   "id": "statelessness",
   "module": "rest-apis",
   "title": "Statelessness",
+  "goal": "Grow from one server to two without surprises.",
   "order": 3,
   "body": "statelessness.md",
   "quickCheck": [

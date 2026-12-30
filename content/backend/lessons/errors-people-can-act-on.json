@@ -2,6 +2,7 @@
   "id": "errors-people-can-act-on",
   "module": "rest-apis",
   "title": "Errors people can act on",
+  "goal": "Write errors that help a customer, a form and your own team.",
   "order": 6,
   "body": "errors-people-can-act-on.md",
   "quickCheck": [

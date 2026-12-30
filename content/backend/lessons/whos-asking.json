@@ -2,6 +2,7 @@
   "id": "whos-asking",
   "module": "rest-apis",
   "title": "Who's asking, and what can they do?",
+  "goal": "Let people in, and keep them out of each other's data.",
   "order": 7,
   "body": "whos-asking.md",
   "quickCheck": [

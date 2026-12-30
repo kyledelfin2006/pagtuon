@@ -2,6 +2,7 @@
   "id": "counting-and-summarizing",
   "module": "databases",
   "title": "Counting and summarizing",
+  "goal": "Turn many rows into one number that you can defend.",
   "order": 3,
   "body": "counting-and-summarizing.md",
   "quickCheck": [

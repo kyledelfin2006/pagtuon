@@ -25,6 +25,8 @@ class ContentValidator {
 
     private static final int SCENARIO_XP = 100;
     private static final int MAX_HINTS = 3;
+    /** One short line in the list of lessons. */
+    private static final int MAX_GOAL_LENGTH = 80;
     /** Ids and names end up in URLs, database columns and file paths. */
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,100}");
     /** No slashes or dots before the extension, so the path cannot leave the lessons folder. */
@@ -68,6 +70,9 @@ class ContentValidator {
         check(file.equals(lesson.id() + ".json"), "the id '" + lesson.id() + "' does not match the file name");
         text("module", lesson.module());
         text("title", lesson.title());
+        text("goal", lesson.goal());
+        check(lesson.goal() == null || lesson.goal().length() <= MAX_GOAL_LENGTH,
+                "goal is longer than " + MAX_GOAL_LENGTH + " characters");
         check(lesson.order() != null, "order is missing");
         if (lesson.body() == null || !MARKDOWN_FILE.matcher(lesson.body()).matches()) {
             problem("body must be the name of a .md file in the same folder");

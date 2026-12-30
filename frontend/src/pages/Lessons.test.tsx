@@ -28,8 +28,8 @@ const modules = [
   {
     module: 'rest-apis',
     lessons: [
-      { id: 'l1', title: 'Resources', passed: true },
-      { id: 'l2', title: 'Codes', passed: false },
+      { id: 'l1', title: 'Resources', goal: 'Name things well.', passed: true },
+      { id: 'l2', title: 'Codes', goal: 'Choose a code.', passed: false },
     ],
   },
 ]
@@ -43,6 +43,7 @@ test('lists the lessons and shows which are passed', async () => {
   const rows = screen.getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent('Passed')
   expect(rows[1]).not.toHaveTextContent('Passed')
+  expect(rows[0]).toHaveTextContent('Name things well.')
 })
 
 const savePlace = (lessonId: string, place: object) =>
@@ -54,6 +55,7 @@ test('offers the first lesson that is not passed, and marks nothing as started',
 
   expect(await screen.findByRole('link', { name: 'Start lesson: Codes' })).toHaveAttribute('href', '/lessons/l2')
   expect(screen.getByRole('region', { name: 'Codes' })).toHaveTextContent('REST APIs, lesson 2')
+  expect(screen.getByRole('region', { name: 'Codes' })).toHaveTextContent('Choose a code.')
   expect(screen.queryByText('Started')).not.toBeInTheDocument()
 })
 
@@ -92,6 +94,7 @@ test('a place saved before it had details still counts as started', async () => 
 
   expect(await screen.findByRole('link', { name: 'Continue reading: Codes' })).toBeInTheDocument()
   expect(screen.queryByText(/You stopped at/)).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Codes' })).toHaveTextContent('Choose a code.')
 })
 
 test('a passed lesson says so, also when its reader stopped halfway', async () => {
@@ -105,7 +108,7 @@ test('a passed lesson says so, also when its reader stopped halfway', async () =
 })
 
 test('leads to the scenarios when every lesson is passed', async () => {
-  vi.spyOn(api, 'lessons').mockResolvedValue([{ module: 'databases', lessons: [{ id: 'l1', title: 'Rows', passed: true }] }])
+  vi.spyOn(api, 'lessons').mockResolvedValue([{ module: 'databases', lessons: [{ id: 'l1', title: 'Rows', goal: 'Get rows.', passed: true }] }])
   open('/lessons')
 
   expect(await screen.findByRole('heading', { name: 'You passed every lesson' })).toBeInTheDocument()
