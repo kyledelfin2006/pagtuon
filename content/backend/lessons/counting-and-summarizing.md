@@ -462,6 +462,14 @@ All sources were opened on 30 December 2026.
 - PostgreSQL: [GROUP BY clause][pg-select-group], [Joined tables][pg-join] and [NOT IN][pg-not-in]
 - PostgreSQL: [COALESCE][pg-coalesce] and [Mathematical operators][pg-math]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [GROUP BY and HAVING in MySQL](https://www.youtube.com/watch?v=WKe56SDr34o), Placed Elite, 6 min, uses MySQL
+- [Advanced Aggregate Functions in SQL](https://www.youtube.com/watch?v=nNrgRVIzeHg), Becoming a Data Scientist, 5 min
+- [Intermediate SQL Tutorial: GROUP BY and HAVING](https://www.youtube.com/watch?v=eR6VsNgB_VU), Data Engineering With David, 10 min
+
 [pg-aggregate]: https://www.postgresql.org/docs/current/functions-aggregate.html
 [pg-tutorial-agg]: https://www.postgresql.org/docs/current/tutorial-agg.html
 [pg-expressions]: https://www.postgresql.org/docs/current/sql-expressions.html#SYNTAX-AGGREGATES

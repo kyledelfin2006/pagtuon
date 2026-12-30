@@ -380,6 +380,14 @@ All sources were opened on 30 December 2026.
 - PostgreSQL wiki: [Don't Do This][pg-dont]
 - Let's Encrypt: [The incident of 17 November 2019][letsencrypt]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Database Design: ER Modeling & Normalization](https://www.youtube.com/watch?v=bcU4f2RVjJU), Chalkrivet Software, 12 min
+- [SQL 101: Fundamentals of Database Design](https://www.youtube.com/watch?v=KDMaOjL0o6s), Vikas Agrawal, 43 min
+- [Easy explanation of Normalization](https://www.youtube.com/watch?v=Ipr9ws2bPEU), OdinTree, 1 h 7 min
+
 [pg-pk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS
 [pg-fk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK
 [pg-identity]: https://www.postgresql.org/docs/current/ddl-identity-columns.html

@@ -538,6 +538,14 @@ All sources were opened on 27 December 2026. The plans and times were measured o
 - PostgreSQL: [Statistics used by the planner][pg-stats], [LIMIT and OFFSET][pg-offset] and [DISTINCT ON][pg-distinct-on]
 - PostgreSQL: [pg_stat_statements][pg-stat-statements] and [log_min_duration_statement][pg-log-slow]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Why Your Database Query Is Slow: Indexes and EXPLAIN](https://www.youtube.com/watch?v=22CFhPV07t8), TechWhistle, 9 min
+- [SQL Indexes Explained: Why Your Query Is Still Slow](https://www.youtube.com/watch?v=uHo5g_Zff0w), StarCode Kh, 8 min
+- [Advanced SQL Query Optimization](https://www.youtube.com/watch?v=Qzq3ykoZaDA), Manish Sharma, 16 min
+
 [pg-index-intro]: https://www.postgresql.org/docs/current/indexes-intro.html
 [pg-multicolumn]: https://www.postgresql.org/docs/current/indexes-multicolumn.html
 [pg-ordering]: https://www.postgresql.org/docs/current/indexes-ordering.html

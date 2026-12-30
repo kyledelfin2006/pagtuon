@@ -244,3 +244,4 @@ All of these passed on 2026-12-26.
 | 2026-12-30 | Lesson 3 deepened as a pilot: two new sections, three walkthroughs, three comparisons and two exercises. The existing sentences stayed, because saved highlights depend on them |
 | 2026-12-30 | Lessons 1, 2 and 4 deepened in the same way: two new sections and two exercises each, with walkthroughs and comparisons |
 | 2026-12-30 | Lessons 5 to 7 added: lists, errors and access. Proposed lessons renumbered |
+| 2026-12-31 | Two or three videos added to the references of each lesson |

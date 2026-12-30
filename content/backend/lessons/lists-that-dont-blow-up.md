@@ -317,6 +317,13 @@ All sources were opened on 30 December 2026.
 
 - OWASP: [Unrestricted Resource Consumption][api4] and [SQL Injection Prevention][owasp-sqli]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Web API Pagination: Offset-based vs Cursor-based](https://www.youtube.com/watch?v=WUICbOOtAic), Ambient Coder, 11 min
+- [How to implement Filtering, Sorting, and Paging in ASP.NET Core REST API](https://www.youtube.com/watch?v=9a0ppipDOgI), Biswa Ranjan, 11 min, uses ASP.NET
+
 [rfc8288]: https://www.rfc-editor.org/rfc/rfc8288.html
 [whatwg]: https://url.spec.whatwg.org/#urlencoded-parsing
 [aip158]: https://google.aip.dev/158

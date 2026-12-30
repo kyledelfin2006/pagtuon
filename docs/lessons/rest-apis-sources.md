@@ -155,6 +155,18 @@ compiled, and the status of these RFCs was not checked again.
 | [KrebsOnSecurity, USPS](https://krebsonsecurity.com/2018/11/usps-site-exposed-data-on-60-million-users/) | Convention (journalism, one source) | The 2018 incident |
 | [KrebsOnSecurity, First American](https://krebsonsecurity.com/2019/05/first-american-financial-corp-leaked-hundreds-of-millions-of-title-insurance-records/) | Convention (journalism) | The 2019 incident |
 
+## Videos
+
+Each lesson ends its references with two or three videos, for learners who like to watch. They are **further viewing, not
+sources**: no claim in a lesson may rest on one. The closest match to the lesson comes first, then the shorter ones.
+
+- The links, titles, channels and lengths were checked on YouTube on 2026-12-31. **Nobody has reviewed what the videos say
+  yet.** They were matched to the lessons by title and description.
+- Two proposed videos were left out: a [Django pagination guide](https://www.youtube.com/watch?v=G4WqhQFHujY), because YouTube
+  detects its speech as Telugu, and an [error handling guide](https://www.youtube.com/watch?v=G_HZtL8BpCA) about catching
+  errors in React, while lesson 6 is about designing error responses.
+- They are links, because the site's Content Security Policy blocks embedded players and pictures from other sites.
+
 ## Recheck these first
 
 | What | Why |

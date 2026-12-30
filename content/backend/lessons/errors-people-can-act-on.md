@@ -334,6 +334,13 @@ All sources were opened on 30 December 2026.
 - OWASP: [Error Handling][owasp-errors], [REST Security][owasp-rest] and [Authentication][owasp-authn]
 - Shopware: [Security advisory on account enumeration][shopware]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Stop returning custom error responses from your API. Do this instead.](https://www.youtube.com/watch?v=4NfflZilTvk), Amichai Mantinband, 12 min, uses ASP.NET
+- [RFC 9457 Problem Details for HTTP APIs](https://www.youtube.com/watch?v=5vC-IZFkwkg), Bruce Hartpence, 8 min
+
 [rfc9457]: https://www.rfc-editor.org/rfc/rfc9457.html
 [rfc9110]: https://www.rfc-editor.org/rfc/rfc9110.html
 [spring-errors]: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html

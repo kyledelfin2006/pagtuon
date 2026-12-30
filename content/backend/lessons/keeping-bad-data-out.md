@@ -377,6 +377,14 @@ All sources were opened on 30 December 2026.
 - [RFC 9110: 409 Conflict][rfc-409]
 - OWASP: [Error Handling Cheat Sheet][owasp-errors]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Constraints in SQL](https://www.youtube.com/watch?v=yKtRr-hleq8), infoYUG, 11 min
+- [SQL Foreign Key Constraint: A Complete Tutorial](https://www.youtube.com/watch?v=P5YeE27xbLE), The SQL Guy, 8 min, uses SQL Server
+- [SQL Foreign Key Explained](https://www.youtube.com/watch?v=kwoB-w3FtYw), KnowledgeUpgrad, 15 min, uses MySQL
+
 [pg-check]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-CHECK-CONSTRAINTS
 [pg-notnull]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-NOT-NULL
 [pg-unique]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS

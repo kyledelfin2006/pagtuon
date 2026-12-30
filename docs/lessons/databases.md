@@ -86,6 +86,16 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | PostgreSQL: [Default values](https://www.postgresql.org/docs/current/ddl-default.html), [Indexes on expressions](https://www.postgresql.org/docs/current/indexes-expressional.html), [Partial indexes](https://www.postgresql.org/docs/current/indexes-partial.html), [Error codes](https://www.postgresql.org/docs/current/errcodes-appendix.html), [Error fields](https://www.postgresql.org/docs/current/protocol-error-fields.html) | 6 | Defaults; rules on some rows; reading a refusal |
 | [Spring](https://docs.spring.io/spring-framework/reference/data-access/dao.html), [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html) | 6 | What an API does with a refused write |
 
+## Videos
+
+Each lesson ends its references with two or three videos, for learners who like to watch. They are **further viewing, not
+sources**: no claim in a lesson may rest on one. The closest match to the lesson comes first, then the shorter ones.
+
+- The links, titles, channels and lengths were checked on YouTube on 2026-12-31. **Nobody has reviewed what the videos say
+  yet.** They were matched to the lessons by title and description.
+- The lessons use PostgreSQL. A video that says it uses another database is marked in the lesson.
+- They are links, because the site's Content Security Policy blocks embedded players and pictures from other sites.
+
 ## Changelog
 
 | Date | Change |
@@ -97,3 +107,4 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 | 2026-12-28 | Scenarios 010 and 011 added |
 | 2026-12-30 | All four lessons deepened: new sections, walkthroughs, comparisons, and two exercises each. The existing sentences stayed, because saved highlights depend on them |
 | 2026-12-30 | Lessons 3, 4 and 6 written. Changing data safely moved from 3 to 5 and Why is it slow? from 4 to 7. Rows above use the old numbers |
+| 2026-12-31 | Three videos added to the references of each lesson |

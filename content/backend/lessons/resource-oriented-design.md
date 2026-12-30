@@ -638,6 +638,14 @@ All sources were opened on 26 December 2026. The sources behind the newest parts
 - Stripe: [Supported currencies][stripe-units]
 - Markus Winand: [We need tool support for keyset pagination][winand]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [How To Design Amazing REST APIs](https://www.youtube.com/watch?v=A8t5LSxVJFM), Amichai Mantinband, 18 min
+- [REST API Design Like a Senior Engineer](https://www.youtube.com/watch?v=BvtIqaiabJA), System Design Lab, 2 h 24 min, a full course
+- [REST API Principles: Working with Resource](https://www.youtube.com/watch?v=oI2j7W64Wn8), Tausief S, 2 h 25 min, a recorded live session
+
 [9110-resource]: https://www.rfc-editor.org/rfc/rfc9110.html#section-3.1
 [9110-representation]: https://www.rfc-editor.org/rfc/rfc9110.html#section-3.2
 [9110-case]: https://www.rfc-editor.org/rfc/rfc9110.html#section-4.2.3

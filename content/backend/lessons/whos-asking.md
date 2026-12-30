@@ -292,6 +292,14 @@ All sources were opened on 30 December 2026.
 - OWASP: [Broken Object Level Authorization][bola], [Insecure Direct Object Reference Prevention][idor] and [REST Security][owasp-rest]
 - KrebsOnSecurity: [The US Postal Service site][usps] and [First American][firstam]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Authentication Explained: Sessions, JWT & OAuth](https://www.youtube.com/watch?v=V8utm_77TEs), Anton Putra, 30 min
+- [API Authentication Explained: Basic Auth, API Keys, JWT, OAuth](https://www.youtube.com/watch?v=NvSLPM8n5cM), Elegant Code, 5 min
+- [API Authentication: JWT, OAuth2, and More](https://www.youtube.com/watch?v=xJA8tP74KD0), ByteMonk, 6 min
+
 [rfc9110]: https://www.rfc-editor.org/rfc/rfc9110.html
 [rfc6749]: https://www.rfc-editor.org/rfc/rfc6749.html
 [rfc6750]: https://www.rfc-editor.org/rfc/rfc6750.html

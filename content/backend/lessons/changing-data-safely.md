@@ -592,6 +592,14 @@ All sources were opened on 27 December 2026. The sources behind the newest parts
 
 - OWASP: [SQL Injection Prevention Cheat Sheet][owasp-sqli]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [Transactions, ACID and Locking](https://www.youtube.com/watch?v=SdCcLeQNMXQ), 10-Minute IT Roadmap, 6 min
+- [ROLLBACK in SQL in 3 Minutes](https://www.youtube.com/watch?v=ckzDccw4v6U), Jeevitha Ramsudha, 3 min
+- [Transaction SQL tutorial: SQL Commit and Rollback](https://www.youtube.com/watch?v=0ieOVOpTONQ), edureka!, 14 min
+
 [pg-update]: https://www.postgresql.org/docs/current/sql-update.html
 [pg-delete]: https://www.postgresql.org/docs/current/sql-delete.html
 [pg-begin]: https://www.postgresql.org/docs/current/sql-begin.html
