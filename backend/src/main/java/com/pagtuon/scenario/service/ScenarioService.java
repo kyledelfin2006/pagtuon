@@ -15,17 +15,19 @@ import com.pagtuon.scenario.dto.AnswerResult;
 import com.pagtuon.scenario.dto.HintView;
 import com.pagtuon.scenario.dto.ScenarioView;
 import com.pagtuon.scenario.dto.StepView;
+import com.pagtuon.scenario.dto.TrackView;
 import com.pagtuon.scenario.mapper.ScenarioViewMapper;
 import com.pagtuon.scenario.repository.AttemptRepository;
 import com.pagtuon.scenario.repository.HintUsageRepository;
 import com.pagtuon.scenario.service.Grader.Grade;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Playing a scenario: looking at it, answering a step and asking for a hint. */
+/** Listing the scenarios and playing one: looking at it, answering a step and asking for a hint. */
 @Service
 public class ScenarioService {
 
@@ -48,6 +50,17 @@ public class ScenarioService {
         this.attempts = attempts;
         this.hints = hints;
         this.json = json;
+    }
+
+    /** Every scenario in file order, marked locked, open or done for this user. */
+    @Transactional(readOnly = true)
+    public TrackView track(long userId) {
+        // Read the user's completions once, instead of once per scenario.
+        Set<String> completed = progress.completedScenarioIds(userId);
+        return new TrackView(catalog.scenarios().stream()
+                .map(scenario -> ScenarioViewMapper.summary(
+                        scenario, catalog.moduleOf(scenario), progress.status(scenario, completed)))
+                .toList());
     }
 
     /**
@@ -77,17 +90,7 @@ public class ScenarioService {
                 userId, scenario, stepId, countForStep(used, stepId), status == ScenarioStatus.DONE,
                 attempts.countWrongSinceLastCorrect(userId, scenario.id(), stepId)
                         >= WRONG_ANSWERS_BEFORE_SUGGESTING_A_HINT);
-        // The messages and evidence hold nothing secret, so the content records are sent as they are.
-        return new ScenarioView(
-                scenario.id(), scenario.title(), scenario.skill(), scenario.xp(), status,
-                scenario.messages(), scenario.evidence(),
-                scenario.numberOf(stepId), scenario.steps().size(), step,
-                lessonFirst ? scenario.lessonId() : null,
-                used.stream()
-                        // Skips hints that were removed from the content after the user asked for them.
-                        .filter(usage -> ScenarioViewMapper.stillExists(scenario, usage))
-                        .map(usage -> ScenarioViewMapper.hint(scenario, usage))
-                        .toList());
+        return ScenarioViewMapper.scenario(scenario, status, stepId, step, used);
     }
 
     /**
@@ -123,7 +126,7 @@ public class ScenarioService {
             locked.moveTo(step.next());
             return new AnswerResult(true, grade.feedback(), null, step.next());
         }
-        // Right on the last step: the XP is 100 less what the hints cost, but at least 50.
+        // Right on the last step: the XP is the scenario's less what the hints cost, but at least 50.
         int totalHintCost = hints.findByUserIdAndScenarioIdOrderById(userId, scenario.id()).stream()
                 .mapToInt(HintUsage::cost).sum();
         return new AnswerResult(
