@@ -2,7 +2,8 @@ import type { ScenarioStatus } from '../api/types'
 import './ProgressSprites.css'
 
 /*
- * Pictures of progress, drawn like the logo: a scenario is a page, a module is a book, and a level adds pages to one.
+ * Pictures of progress, drawn like the logo: a scenario is a page, a lesson is a page with its number, a module is a book,
+ * and a level adds pages to one.
  * All of them are decoration. The text beside them has to say the same.
  */
 
@@ -38,6 +39,25 @@ export function PageSprite({ status, ribbon = false, started = false }: PageProp
           </>
         )}
       </g>
+    </svg>
+  )
+}
+
+type LessonStatus = 'new' | 'started' | 'passed'
+
+/** One lesson. Its page is empty at first, filled at the bottom once it was started, and full when it is passed. */
+export function LessonSprite({ number, status }: { number: number; status: LessonStatus }) {
+  return (
+    <svg className={`sprite lesson-sprite ${status}`} viewBox="0 0 40 54" aria-hidden="true">
+      {status === 'passed' ? (
+        <path className="sprite-fill" d="M3 14L37 3V43L3 54Z" />
+      ) : (
+        <path className="sprite-outline" strokeWidth="3" d="M4.5 15.1L35.5 5.1V41.9L4.5 51.9Z" />
+      )}
+      {status === 'started' && <path className="sprite-fill" d="M3 41L37 30V43L3 54Z" />}
+      <text x="20" y={status === 'started' ? 29 : 35} fontSize="20" textAnchor="middle" transform={ON_PAGE}>
+        {number}
+      </text>
     </svg>
   )
 }

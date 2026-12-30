@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
 import { Markdown } from './Markdown'
 
 test('renders headings, lists and code', () => {
@@ -93,4 +94,32 @@ test('answers that do not match the questions stay in sight', () => {
 
   expect(screen.getByRole('heading', { name: 'Answers' })).toBeInTheDocument()
   expect(container.querySelector('details')).toBeNull()
+})
+
+test('only a table too wide for its place is a stop for the Tab key', async () => {
+  let resized = () => {}
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  // jsdom has no layout, so the test says how wide the table is. Its place is 300 pixels.
+  const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(300)
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  render(<Markdown text={'| Code | Meaning |\n|---|---|\n| 404 | Not found |'} />)
+  act(() => resized())
+  await userEvent.tab()
+  expect(document.body).toHaveFocus()
+
+  width.mockReturnValue(301)
+  act(() => resized())
+  await userEvent.tab()
+  const box = screen.getByRole('group', { name: 'Table that scrolls sideways' })
+  expect(box).toHaveFocus()
+  expect(box).toContainElement(screen.getByRole('table'))
 })

@@ -197,8 +197,11 @@ test('the scenario fits a phone in one column', async ({ page }) => {
   await expect(page.getByText('The server received the request and replied.')).toBeInViewport()
 
   await press(page, 'link', 'Dashboard')
-  await press(page, 'link', 'Lessons')
-  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
+  await press(page, 'button', 'Lessons')
+  await expect(page.getByRole('list', { name: 'Databases lessons' })).toBeVisible()
+  await fits()
+  await press(page, 'link', 'All lessons')
+  await expect(restApis(page).getByText('0 of 7 passed')).toBeVisible()
   await fits()
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
@@ -299,6 +302,38 @@ test('the header reaches both sides of the window and never runs off it', async 
   }
 })
 
+test('the lessons menu goes from a topic to a lesson with the keyboard, and fits every window', async ({ page }) => {
+  // The demo account of the README. This test only reads, and an address may register just five accounts an hour.
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('learner@pagtuon.test')
+  await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+
+  await press(page, 'button', 'Lessons')
+  const topic = page.getByRole('button', { name: /^REST APIs/ })
+  await expect(topic).toBeVisible()
+  for (const [width, height] of [[320, 640], [800, 600], [801, 600], [1024, 768], [1216, 800], [1217, 800], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height })
+    const menu = (await page.locator('.lessons-menu-book').boundingBox())!
+    expect(menu.x, `left of the menu at ${width}`).toBeGreaterThanOrEqual(0)
+    expect(menu.x + menu.width, `right of the menu at ${width}`).toBeLessThanOrEqual(width)
+    // Beside each other, the pages scroll by themselves, so the menu never needs more than the window.
+    if (width > 800) expect(menu.y + menu.height, `below the menu at ${width}`).toBeLessThanOrEqual(height)
+    await expectAccessible(page)
+  }
+
+  if ((await topic.getAttribute('aria-expanded')) === 'false') await press(page, 'button', /^REST APIs/)
+  await page.getByRole('list', { name: 'REST APIs lessons' }).getByRole('link', { name: 'HTTP status codes' }).press('Enter')
+  await expect(page).toHaveURL(/\/lessons\/http-status-codes$/)
+  await expect(page.locator('.lessons-menu-book')).toHaveCount(0)
+
+  await press(page, 'button', 'Lessons')
+  await expect(page.getByRole('link', { name: 'HTTP status codes' }).first()).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Lessons' })).toBeFocused()
+})
+
 test('the account forms fit a small phone and explain what is wrong', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/register')
@@ -324,6 +359,49 @@ test('the account forms fit a small phone and explain what is wrong', async ({ p
   await expectAccessible(page)
 })
 
+test('no lesson makes a small phone scroll sideways, and a wide table scrolls with the keyboard', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 390, height: 800 })
+  // The demo account of the README. This test only reads, and an address may register just five accounts an hour.
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('learner@pagtuon.test')
+  await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.goto('/lessons')
+  const links = page.locator('main a[href^="/lessons/"]')
+  await expect(links.first()).toBeVisible()
+  const lessons = new Set(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href')!)))
+
+  let wideTables = 0
+  for (const lesson of lessons) {
+    await page.goto(lesson)
+    await expect(page.getByRole('heading', { name: 'The rest of the lesson' })).toBeVisible()
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect.soft(overflow, `${lesson} at ${width}`).toBe(0)
+    }
+    const wide = page.getByRole('group', { name: 'Table that scrolls sideways' })
+    // A box becomes a stop for the Tab key a moment after the window changes.
+    const wrongStops = () =>
+      page
+        .locator('.table-box')
+        .evaluateAll((all) => all.filter((box) => box.scrollWidth > box.clientWidth !== box.matches('[tabindex="0"]')).length)
+    await expect.poll(wrongStops).toBe(0)
+    await expectAccessible(page)
+    if ((await wide.count()) === 0) continue
+    wideTables++
+    await wide.first().focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => wide.first().evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
+  }
+  // Without one, the keyboard was not tested.
+  expect(wideTables).toBeGreaterThan(0)
+})
+
 test('the dark theme is readable and remembered', async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   const dark = page.locator('html[data-theme="dark"]')
@@ -344,7 +422,7 @@ test('the dark theme is readable and remembered', async ({ page }, testInfo) => 
   await expect(page.getByRole('log').first()).toBeVisible()
   await check('scenario')
   await page.goto('/lessons')
-  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
+  await expect(restApis(page).getByText('0 of 7 passed')).toBeVisible()
   await check('lessons')
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()

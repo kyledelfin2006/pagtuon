@@ -1,27 +1,84 @@
 .lessons-page {
   display: grid;
-  gap: var(--space-24);
+  gap: var(--space-32);
   padding-block: var(--space-32) var(--section-gap);
 }
 
 .lessons-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-16);
-  margin-bottom: var(--space-16);
+  display: grid;
+  gap: var(--space-8);
 }
 
-.lessons-top p {
+.lessons-top p,
+.lessons-module-top p {
   color: var(--color-muted);
+}
+
+/* One page that slants like the right page of the book. The shadow follows its shape. */
+.leaf {
+  filter: drop-shadow(0 var(--space-4) 0 var(--color-line));
+}
+
+.leaf-page {
+  display: flex;
+  align-items: center;
+  gap: var(--space-32);
+  padding: var(--space-48);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
+  clip-path: polygon(0 var(--book-slant), 100% 0, 100% calc(100% - var(--book-slant)), 0 100%);
+}
+
+.leaf-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.leaf h2 {
+  font-size: var(--text-title);
+}
+
+.leaf .btn {
+  flex: none;
+}
+
+.leaf .lesson-sprite {
+  width: var(--space-64);
+}
+
+.leaf .sprite-outline {
+  fill: none;
+  stroke: var(--color-on-fill);
+}
+
+.leaf .sprite-fill,
+.leaf .lesson-sprite text {
+  fill: var(--color-on-fill);
+}
+
+.lessons-module {
+  display: grid;
+  grid-template-columns: var(--outline-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-32);
+}
+
+/* Stays in sight beside its lessons. */
+.lessons-module-top {
+  position: sticky;
+  top: calc(var(--header-offset) + var(--space-24));
+  display: grid;
+  gap: var(--space-12);
 }
 
 .lesson-list > li {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-16);
+  padding-block: var(--space-12);
 }
 
 .lesson-list > li:hover {
@@ -38,18 +95,17 @@
   border-end-end-radius: var(--radius-card);
 }
 
-.lesson-number {
-  min-width: var(--space-16);
+.lesson-about {
+  flex: 1;
+  min-width: 0;
+}
+
+.lesson-about p {
   color: var(--color-muted);
-  font-family: var(--font-heading);
-  font-weight: var(--weight-heading);
+  font-size: var(--text-caption);
 }
 
 .lesson-list a {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-height: var(--control-height);
   font-weight: var(--weight-medium);
   text-decoration: none;
 }
@@ -73,21 +129,79 @@
   outline: var(--focus-ring) solid var(--color-accent);
 }
 
-.lesson-list svg {
+.lesson-open,
+.lesson-status svg {
   width: var(--icon);
   height: var(--icon);
+}
+
+.lesson-open {
   color: var(--color-muted);
 }
 
-.lesson-passed {
+.lesson-status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  color: var(--color-success);
+  color: var(--color-accent);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
 }
 
-.lesson-passed svg {
-  color: inherit;
+.lesson-passed {
+  color: var(--color-success);
+}
+
+@media (max-width: 50rem) {
+  .lessons-module {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+
+  .lessons-module-top {
+    position: static;
+    display: flex;
+    align-items: center;
+  }
+
+  .lessons-module-top p {
+    flex: none;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .lessons-page {
+    gap: var(--space-24);
+    padding-top: var(--space-16);
+  }
+
+  .leaf-page {
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    padding: var(--space-32) var(--space-16);
+  }
+
+  .leaf h2 {
+    font-size: var(--text-section);
+  }
+
+  .leaf .btn {
+    flex: 1 0 100%;
+  }
+
+  /* The status goes below the text, which needs the width. */
+  .lesson-list > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4) var(--space-16);
+  }
+
+  .lesson-status {
+    grid-column: 2;
+  }
+
+  .lesson-open {
+    display: none;
+  }
 }

@@ -206,6 +206,7 @@ export const lessons: Api.LessonModule[] = [ {
   "lessons" : [ {
     "id" : "first-lesson",
     "title" : "First lesson",
+    "goal" : "Goal one.",
     "passed" : true
   } ]
 }, {
@@ -213,6 +214,7 @@ export const lessons: Api.LessonModule[] = [ {
   "lessons" : [ {
     "id" : "second-lesson",
     "title" : "Second lesson",
+    "goal" : "Goal two.",
     "passed" : false
   } ]
 } ]

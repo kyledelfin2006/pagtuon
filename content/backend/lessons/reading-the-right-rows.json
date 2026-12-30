@@ -2,6 +2,7 @@
   "id": "reading-the-right-rows",
   "module": "databases",
   "title": "Reading the right rows",
+  "goal": "Get exactly the rows you need, without NULL catching you out.",
   "order": 1,
   "body": "reading-the-right-rows.md",
   "quickCheck": [

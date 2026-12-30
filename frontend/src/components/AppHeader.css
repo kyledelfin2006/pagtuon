@@ -26,21 +26,27 @@
   gap: var(--space-12);
 }
 
-.app-header nav a {
+.app-header nav > a,
+.lessons-menu > button {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: var(--space-4);
   min-height: var(--control-height);
   padding-inline: var(--space-16);
+  border: 0;
   border-radius: var(--radius-control);
+  background: transparent;
   color: var(--color-muted);
   font-family: var(--font-heading);
+  font-size: var(--text-body);
   font-weight: var(--weight-heading);
   text-decoration: none;
 }
 
-.app-header nav a:hover,
-.app-header nav a.active {
+.app-header nav > a:hover,
+.app-header nav > a.active,
+.lessons-menu > button:is(:hover, .active, [aria-expanded='true']) {
   background: var(--color-tint);
   color: var(--color-accent);
 }
@@ -64,7 +70,7 @@
    leave room. */
 @media (max-width: 50rem) {
   .app-header {
-    position: static;
+    position: relative;
   }
 
   .app-header .container {
@@ -83,8 +89,16 @@
     gap: var(--space-8);
   }
 
-  .app-header nav a {
+  .app-header nav > :is(a, .lessons-menu) {
     flex: 1;
+  }
+
+  .app-header nav > a,
+  .lessons-menu > button {
     padding-inline: var(--space-4);
+  }
+
+  .lessons-menu > button {
+    width: 100%;
   }
 }

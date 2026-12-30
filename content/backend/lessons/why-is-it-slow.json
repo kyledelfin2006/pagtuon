@@ -2,7 +2,8 @@
   "id": "why-is-it-slow",
   "module": "databases",
   "title": "Why is it slow?",
-  "order": 4,
+  "goal": "Find out why a page got slow, and fix the cause.",
+  "order": 7,
   "body": "why-is-it-slow.md",
   "quickCheck": [
     {

@@ -39,10 +39,12 @@ class RealContentTest {
 
         assertThat(catalog.lessons()).filteredOn(lesson -> lesson.module().equals("rest-apis"))
                 .extracting(Lesson::id)
-                .containsExactly("resource-oriented-design", "http-status-codes", "statelessness", "idempotency");
+                .containsExactly("resource-oriented-design", "http-status-codes", "statelessness", "idempotency",
+                        "lists-that-dont-blow-up", "errors-people-can-act-on", "whos-asking");
         assertThat(catalog.lessons()).filteredOn(lesson -> lesson.module().equals("databases"))
                 .extracting(Lesson::id)
-                .containsExactly("reading-the-right-rows", "joining-tables", "changing-data-safely", "why-is-it-slow");
+                .containsExactly("reading-the-right-rows", "joining-tables", "counting-and-summarizing",
+                        "designing-your-tables", "changing-data-safely", "keeping-bad-data-out", "why-is-it-slow");
         assertThat(catalog.lessons()).extracting(catalog::markdown)
                 .allSatisfy(text -> assertThat(text).contains("## The essentials", "## References"));
     }

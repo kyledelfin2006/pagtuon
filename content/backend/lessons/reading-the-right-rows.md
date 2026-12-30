@@ -490,6 +490,14 @@ All sources were opened on 27 December 2026. The sources behind the newest parts
 - PostgreSQL: [Constraints][pg-pk] and [Lexical structure][pg-strings]
 - PostgreSQL: [NOT IN][pg-not-in] and [Time zones][pg-timezones]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [SQL WHERE: Filtering Query Results](https://www.youtube.com/watch?v=a-AwHLQpaPM), Data with Baraa, 6 min
+- [SQL WHERE Clause Explained](https://www.youtube.com/watch?v=fkM0LYUipak), The Industry Portal, 4 min, uses MySQL
+- [Learn SQL FILTER Data: WHERE Clause Tutorial for Beginners](https://www.youtube.com/watch?v=uJJjQOFKK6Y), MyLearnNest Training Academy, 21 min
+
 [pg-pk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS
 [pg-select]: https://www.postgresql.org/docs/current/sql-select.html
 [pg-where]: https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-WHERE

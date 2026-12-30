@@ -559,6 +559,14 @@ All sources were opened on 27 December 2026. The sources behind the newest parts
 - PostgreSQL: [Foreign keys][pg-fk], [GROUP BY][pg-group] and [Aggregate functions][pg-aggregate]
 - PostgreSQL: [EXISTS][pg-exists]
 
+**Videos**
+
+Another way into the same topic. The lesson does not rely on them, and where they differ, trust the sources above.
+
+- [SQL Joins Basics (Visually Explained)](https://www.youtube.com/watch?v=aY7z4HcHm5M), Data with Baraa, 40 min
+- [SQL Joins Explained: INNER, LEFT, RIGHT, FULL JOIN](https://www.youtube.com/watch?v=7k5wL2S-Btk), NexByte, 8 min
+- [SQL Joins Explained: INNER, LEFT, RIGHT, FULL and SELF JOIN](https://www.youtube.com/watch?v=Muyao9tqaOw), SQL Academy, 10 min
+
 [pg-fk]: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK
 [pg-alias]: https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-TABLE-ALIASES
 [pg-join]: https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN

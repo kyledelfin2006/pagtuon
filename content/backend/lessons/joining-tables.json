@@ -2,6 +2,7 @@
   "id": "joining-tables",
   "module": "databases",
   "title": "Joining tables",
+  "goal": "Combine tables, and get totals that you can trust.",
   "order": 2,
   "body": "joining-tables.md",
   "quickCheck": [

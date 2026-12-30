@@ -41,6 +41,20 @@ test('finds a highlight again after the text before it was changed, and says whe
   expect(locate(anchor, 'readarule')).toBeNull()
 })
 
+test('keeps a place without its details when they are missing or damaged', () => {
+  const place = { section: 's', block: 2 }
+  const details = { at: 5, title: 'Later', number: 2, count: 3 }
+  const read = (value: object) => {
+    localStorage.setItem('lesson-place:ana:l1', JSON.stringify(value))
+    return readPlace('ana', 'l1')
+  }
+  expect(read({ ...place, details })).toEqual({ ...place, details })
+  expect(read(place)).toEqual(place)
+  expect(read({ ...place, details: { ...details, title: 7 } })).toEqual(place)
+  expect(read({ ...place, details: { ...details, at: 'now' } })).toEqual(place)
+  localStorage.clear()
+})
+
 test('ignores saved values that are damaged', () => {
   localStorage.setItem('lesson-highlights:ana:l1', '{oops')
   localStorage.setItem('lesson-place:ana:l1', '{"section":"s","block":-1}')

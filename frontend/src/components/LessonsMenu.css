@@ -1,0 +1,255 @@
+/*
+ * An open book below the header: the topics on the left page, the lessons of one topic on the right. Its size stays the
+ * same however many there are, and each page scrolls by itself.
+ */
+.lessons-menu {
+  position: relative;
+}
+
+.lessons-menu > button svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.lessons-menu > button[aria-expanded='true'] svg {
+  transform: scaleY(-1);
+}
+
+/* The shadows follow the shape of the sheet: a thin edge, and the cover below it. */
+.lessons-menu-book {
+  position: absolute;
+  top: calc(100% + (var(--header-height) - var(--control-height)) / 2);
+  left: 0;
+  width: var(--menu-width);
+  filter: drop-shadow(0 0 var(--border) var(--color-control)) drop-shadow(0 var(--space-8) 0 var(--color-fill));
+}
+
+.lessons-menu-sheet {
+  display: flow-root;
+  padding-bottom: var(--book-slant);
+  background: var(--color-surface);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--book-slant)), var(--menu-topics) 100%, 0 calc(100% - var(--book-slant)));
+}
+
+/* The sheet cuts off what is outside it. */
+.lessons-menu-sheet :focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring));
+}
+
+.lessons-menu-sheet a {
+  text-decoration: none;
+}
+
+.lessons-menu-sheet :is(a, .lessons-menu-topic):hover,
+.lessons-menu-sheet [data-marked] {
+  background: var(--color-tint);
+}
+
+.lessons-menu-sheet small {
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+}
+
+.lessons-menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-12);
+  border-bottom: var(--border) solid var(--color-line);
+}
+
+.lessons-menu-top > p {
+  padding-inline: var(--space-12);
+}
+
+.lessons-menu-top > a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-control);
+}
+
+.lessons-menu-top > .lessons-menu-next {
+  flex: 1;
+  gap: var(--space-16);
+  padding-block: var(--space-4);
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+}
+
+.lessons-menu-next small {
+  display: block;
+}
+
+.lessons-menu-top > .lessons-menu-all {
+  flex: none;
+  margin-left: auto;
+  font-weight: var(--weight-medium);
+}
+
+.lessons-menu-state {
+  padding: var(--space-24);
+}
+
+.lessons-menu-pages {
+  position: relative;
+  /* On a low window the pages leave room for the header, the top row and the cover. */
+  height: min(var(--menu-height), calc(100vh - var(--header-height) - var(--space-64) - var(--space-48)));
+}
+
+/* The fold runs on to the point of the sheet. */
+.lessons-menu-pages::before {
+  position: absolute;
+  inset: 0 auto calc(-1 * var(--book-slant)) var(--menu-topics);
+  border-left: var(--border) solid var(--color-line);
+  content: '';
+}
+
+.lessons-menu-pages :is(ul, ol) {
+  height: 100%;
+  padding: var(--space-12);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.lessons-menu-pages ul {
+  width: var(--menu-topics);
+}
+
+.lessons-menu-pages ol {
+  position: absolute;
+  inset: 0 0 0 calc(var(--menu-topics) + var(--border));
+}
+
+.lessons-menu-topic,
+.lessons-menu-pages a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-control);
+  line-height: var(--leading-heading);
+}
+
+.lessons-menu-topic {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-heading);
+  text-align: left;
+}
+
+.lessons-menu-topic small {
+  display: block;
+  line-height: var(--leading-body);
+}
+
+.lessons-menu-topic > .lucide {
+  width: var(--icon);
+  height: var(--icon);
+  transform: rotate(-90deg);
+}
+
+.lessons-menu-pages a {
+  font-weight: var(--weight-medium);
+}
+
+.lessons-menu-pages a[data-marked] {
+  font-weight: var(--weight-heading);
+}
+
+.lessons-menu-pages :is(a, button) > span:not(.visually-hidden) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.lessons-menu-pages a .lesson-sprite {
+  width: var(--icon-large);
+}
+
+.lessons-menu-pages a .lucide {
+  width: var(--icon);
+  height: var(--icon);
+  color: var(--color-success);
+}
+
+.lessons-menu-pages a small {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+}
+
+/* Not enough room to the right of the button. */
+@media (max-width: 76rem) {
+  .lessons-menu {
+    position: static;
+  }
+
+  .lessons-menu-book {
+    top: 100%;
+    right: var(--space-16);
+    left: auto;
+    width: min(var(--menu-width), calc(100% - var(--space-32)));
+  }
+}
+
+/* One page: a topic opens its lessons below it, and the menu scrolls with the page. */
+@media (max-width: 50rem) {
+  .lessons-menu-book {
+    right: 0;
+    width: 100%;
+  }
+
+  .lessons-menu-sheet {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--book-slant)), 0 100%);
+  }
+
+  .lessons-menu-top {
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .lessons-menu-state {
+    padding: var(--space-16);
+  }
+
+  .lessons-menu-pages {
+    height: auto;
+  }
+
+  .lessons-menu-pages::before {
+    display: none;
+  }
+
+  .lessons-menu-pages :is(ul, ol) {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .lessons-menu-pages ol {
+    padding: var(--space-4) 0 var(--space-12) var(--space-12);
+  }
+
+  .lessons-menu-topic > .lucide {
+    transform: none;
+  }
+
+  .lessons-menu-topic[aria-expanded='true'] > .lucide {
+    transform: scaleY(-1);
+  }
+
+  .lessons-menu-sheet .lessons-menu-topic[data-marked] {
+    background: transparent;
+  }
+}

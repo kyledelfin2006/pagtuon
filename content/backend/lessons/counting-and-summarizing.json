@@ -1,0 +1,42 @@
+{
+  "id": "counting-and-summarizing",
+  "module": "databases",
+  "title": "Counting and summarizing",
+  "goal": "Turn many rows into one number that you can defend.",
+  "order": 3,
+  "body": "counting-and-summarizing.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A table has 4 rows, and total is NULL in one of them. What does COUNT(total) return?",
+      "choices": ["4", "3", "NULL"],
+      "answer": 1,
+      "explanation": "COUNT of a column counts only the rows where it has a value. COUNT(*) would return 4."
+    },
+    {
+      "id": "q2",
+      "question": "What does SUM return when no row matches and there is no GROUP BY?",
+      "choices": ["NULL", "0", "An error"],
+      "answer": 0,
+      "explanation": "The sum of no rows is NULL, not 0. Use COALESCE if you need 0."
+    },
+    {
+      "id": "q3",
+      "question": "You want only the customers whose total is over 90. Where does SUM(total) > 90 go?",
+      "choices": ["In WHERE", "In ON", "In HAVING"],
+      "answer": 2,
+      "explanation": "The total exists only after grouping. HAVING chooses groups."
+    },
+    {
+      "id": "q4",
+      "question": "You query only the table orders and write GROUP BY customer_id. What do you get?",
+      "choices": [
+        "One row for each order",
+        "One row for each customer_id found in orders",
+        "One row for each customer in customers"
+      ],
+      "answer": 1,
+      "explanation": "Groups come from the rows that the query reads. A customer with no orders is not among them."
+    }
+  ]
+}

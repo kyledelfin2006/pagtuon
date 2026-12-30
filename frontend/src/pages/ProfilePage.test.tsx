@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.spyOn(api, 'profile').mockResolvedValue(profile)
   vi.spyOn(api, 'progress').mockResolvedValue({ totalXp: 390, level: 2, completedScenarios: [], skills: ['One', 'Two'] })
   vi.spyOn(api, 'lessons').mockResolvedValue([
-    { module: 'rest-apis', lessons: [{ id: 'a', title: 'A', passed: true }, { id: 'b', title: 'B', passed: false }] },
+    { module: 'rest-apis', lessons: [{ id: 'a', title: 'A', goal: '', passed: true }, { id: 'b', title: 'B', goal: '', passed: false }] },
   ])
 })
 
