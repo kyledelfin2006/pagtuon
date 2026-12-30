@@ -103,6 +103,15 @@ test('goes on with a started lesson at the saved place, and closes', async () =>
   expect(toggle()).toHaveFocus()
 })
 
+test('goes on with the rest of a lesson whose quick check is passed', async () => {
+  const details = { at: 1, title: 'Later', number: 2, count: 3 }
+  localStorage.setItem(`lesson-place:${ana.createdAt}:rows`, JSON.stringify({ section: 's', block: 0, details }))
+  open()
+  await userEvent.click(toggle())
+  await userEvent.click(await screen.findByRole('link', { name: /Continue reading.*Rows/ }))
+  expect(screen.getByTestId('address')).toHaveTextContent('/lessons/rows{"resume":true}')
+})
+
 test('does not offer the lesson that is already open', async () => {
   open('/lessons/joins')
   await userEvent.click(toggle())

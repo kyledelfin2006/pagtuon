@@ -107,6 +107,16 @@ test('a passed lesson says so, also when its reader stopped halfway', async () =
   expect(row).not.toHaveTextContent('Started')
 })
 
+test('offers to go on with the rest of a lesson whose quick check is passed', async () => {
+  vi.spyOn(api, 'lessons').mockResolvedValue(modules)
+  savePlace('l1', { section: 's', block: 0, details: { at: 1, title: 'Naming', number: 3, count: 14 } })
+  open('/lessons')
+
+  expect(await screen.findByRole('link', { name: 'Continue reading: Resources' })).toHaveAttribute('href', '/lessons/l1')
+  expect(screen.getByText('You stopped at “Naming”, section 3 of 14.')).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Passed')
+})
+
 test('leads to the scenarios when every lesson is passed', async () => {
   vi.spyOn(api, 'lessons').mockResolvedValue([{ module: 'databases', lessons: [{ id: 'l1', title: 'Rows', goal: 'Get rows.', passed: true }] }])
   open('/lessons')

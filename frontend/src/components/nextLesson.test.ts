@@ -14,7 +14,8 @@ function modules(...passed: string[]): LessonModule[] {
   }))
 }
 
-const readAt = (at: number): Place => ({ section: 's', block: 0, details: { at, title: 'S', number: 1, count: 2 } })
+/** Section 1 is the essentials. The quick check comes after it, and then the rest of the lesson. */
+const readAt = (at: number, number = 1): Place => ({ section: 's', block: 0, details: { at, title: 'S', number, count: 3 } })
 const old: Place = { section: 's', block: 0 }
 
 test('starts with the first lesson', () => {
@@ -31,8 +32,21 @@ test('a place without a time counts as the oldest', () => {
   expect(nextLesson(modules(), { a2: old })?.lesson.id).toBe('a2')
 })
 
-test('a passed lesson is not offered again', () => {
+test('a passed lesson is not offered again to someone who stopped at the quick check', () => {
   expect(nextLesson(modules('b1'), { b1: readAt(9) })?.lesson.id).toBe('b2')
+  expect(nextLesson(modules('b1'), { b1: old })?.lesson.id).toBe('b2')
+})
+
+test('goes on with a passed lesson when its rest was read last', () => {
+  const places = { b1: readAt(9, 2), a1: readAt(1) }
+  expect(nextLesson(modules('b1'), places)).toMatchObject({ module: 'b', number: 1, lesson: { id: 'b1' }, place: places.b1 })
+  const all = modules('a1', 'a2', 'a3', 'b1', 'b2', 'b3')
+  expect(nextLesson(all, { b1: readAt(9, 2) })?.lesson.id).toBe('b1')
+})
+
+test('the rest of a passed lesson does not hold up someone who has read another one since', () => {
+  expect(nextLesson(modules('a1'), { a1: readAt(1, 2), b1: readAt(2) })?.lesson.id).toBe('b1')
+  expect(nextLesson(modules('a1', 'a2'), { a1: readAt(1, 2), a2: readAt(2) })?.lesson.id).toBe('a3')
 })
 
 test('stays in the module that was started', () => {
