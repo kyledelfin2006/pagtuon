@@ -1,0 +1,41 @@
+{
+  "id": "keeping-bad-data-out",
+  "module": "databases",
+  "title": "Keeping bad data out",
+  "order": 6,
+  "body": "keeping-bad-data-out.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A column is stock integer NOT NULL DEFAULT 0. An insert sends NULL for stock. What happens?",
+      "choices": ["0 is stored", "NULL is stored", "The insert fails"],
+      "answer": 2,
+      "explanation": "The default is used only when no value is sent. NULL was sent, and NOT NULL refuses it."
+    },
+    {
+      "id": "q2",
+      "question": "Which rule refuses a second account with the same email?",
+      "choices": ["UNIQUE", "CHECK", "DEFAULT"],
+      "answer": 0,
+      "explanation": "UNIQUE compares a row with the other rows. A CHECK looks only at its own row."
+    },
+    {
+      "id": "q3",
+      "question": "Order lines have ON DELETE CASCADE to their order. You delete the order. What happens to its lines?",
+      "choices": ["They stay without an order", "They are deleted too", "The delete is refused"],
+      "answer": 1,
+      "explanation": "CASCADE deletes the rows that point to the deleted row."
+    },
+    {
+      "id": "q4",
+      "question": "The database refuses a sign-up because the email is taken. What should the API do?",
+      "choices": [
+        "Send the database error to the user",
+        "Answer 200 and ignore it",
+        "Answer 409 with its own message"
+      ],
+      "answer": 2,
+      "explanation": "409 says that the request conflicts with what is stored. The database's text can hold other people's data."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "designing-your-tables",
+  "module": "databases",
+  "title": "Designing your tables",
+  "order": 4,
+  "body": "designing-your-tables.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "One store has many charges. Where does the foreign key go?",
+      "choices": ["In charges", "In stores", "In both tables"],
+      "answer": 0,
+      "explanation": "The foreign key goes on the many side. Each charge names its one store."
+    },
+    {
+      "id": "q2",
+      "question": "Which type keeps amounts of money exact, including centavos?",
+      "choices": ["double precision", "numeric", "text"],
+      "answer": 1,
+      "explanation": "numeric stores exact values. double precision is approximate, and text can't be added up."
+    },
+    {
+      "id": "q3",
+      "question": "An order holds many products, and a product is on many orders. Where does the quantity go?",
+      "choices": ["In products", "In orders", "In the table that links orders and products"],
+      "answer": 2,
+      "explanation": "The quantity is a fact about one product on one order, so it belongs on that pair."
+    },
+    {
+      "id": "q4",
+      "question": "A store's city is written on every one of its charges. The store moves. What can go wrong?",
+      "choices": [
+        "The database refuses the new city",
+        "Some rows change and others don't",
+        "The store's id changes"
+      ],
+      "answer": 1,
+      "explanation": "A fact stored many times must be changed many times. Miss one row and the data disagrees with itself."
+    }
+  ]
+}
