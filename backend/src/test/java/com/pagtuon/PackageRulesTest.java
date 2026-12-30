@@ -64,6 +64,20 @@ class PackageRulesTest {
         assertThat(forbidden).isEmpty();
     }
 
+    /** Services use CurrentUser, so an arrow back from security would make the two depend on each other. */
+    @Test
+    void accountSecurityDoesNotUseServices() throws IOException {
+        List<Path> users = new ArrayList<>();
+        for (Path file : javaFiles()) {
+            if (file.startsWith(ROOT.resolve("account/security"))
+                    && Files.readString(file).contains("com.pagtuon.account.service.")) {
+                users.add(file);
+            }
+        }
+
+        assertThat(users).isEmpty();
+    }
+
     /** Every class inside a feature package. PagtuonApplication, above them, belongs to none. */
     private static List<Path> javaFiles() throws IOException {
         try (Stream<Path> files = Files.walk(ROOT)) {

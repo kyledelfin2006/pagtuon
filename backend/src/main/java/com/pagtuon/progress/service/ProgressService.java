@@ -106,7 +106,7 @@ public class ProgressService {
             return 0;
         }
         // First completion: fix the XP on the row.
-        int xp = XpRules.scenarioXp(totalHintCost);
+        int xp = XpRules.scenarioXp(scenario.xp(), totalHintCost);
         locked.complete(xp);
         // Award the scenario's skill. Two scenarios may teach the same one, so it may already be there.
         skills.insertIfAbsent(userId, scenario.skill(), scenario.id());

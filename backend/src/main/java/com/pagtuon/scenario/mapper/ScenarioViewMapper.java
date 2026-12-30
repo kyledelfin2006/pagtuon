@@ -6,9 +6,12 @@ import com.pagtuon.content.domain.OrderStepsStep;
 import com.pagtuon.content.domain.Scenario;
 import com.pagtuon.content.domain.SpotBugStep;
 import com.pagtuon.content.domain.Step;
+import com.pagtuon.progress.domain.ScenarioStatus;
 import com.pagtuon.progress.domain.XpRules;
 import com.pagtuon.scenario.domain.HintUsage;
 import com.pagtuon.scenario.dto.HintView;
+import com.pagtuon.scenario.dto.ScenarioSummary;
+import com.pagtuon.scenario.dto.ScenarioView;
 import com.pagtuon.scenario.dto.StepView;
 import com.pagtuon.scenario.dto.StepView.NextHint;
 import com.pagtuon.scenario.dto.StepView.Option;
@@ -23,6 +26,34 @@ import java.util.Random;
 public final class ScenarioViewMapper {
 
     private ScenarioViewMapper() {
+    }
+
+    /** One entry of the list, with the first message to show what the scenario is about. */
+    public static ScenarioSummary summary(Scenario scenario, String module, ScenarioStatus status) {
+        return new ScenarioSummary(scenario.id(), scenario.title(), module, scenario.skill(),
+                scenario.difficulty(), scenario.xp(), status, scenario.messages().getFirst());
+    }
+
+    /**
+     * The scenario screen. The messages and evidence hold nothing secret, so the content records are sent as they
+     * are.
+     *
+     * @param stepId the user's current step
+     * @param step   the view of that step, or null while the lesson's quick check still has to be passed
+     * @param used   every hint the user has asked for in this scenario
+     */
+    public static ScenarioView scenario(
+            Scenario scenario, ScenarioStatus status, String stepId, StepView step, List<HintUsage> used) {
+        return new ScenarioView(
+                scenario.id(), scenario.title(), scenario.skill(), scenario.xp(), status,
+                scenario.messages(), scenario.evidence(),
+                scenario.numberOf(stepId), scenario.steps().size(), step,
+                step == null ? scenario.lessonId() : null,
+                used.stream()
+                        // Skips hints that were removed from the content after the user asked for them.
+                        .filter(usage -> stillExists(scenario, usage))
+                        .map(usage -> hint(scenario, usage))
+                        .toList());
     }
 
     /**
@@ -70,7 +101,7 @@ public final class ScenarioViewMapper {
     }
 
     /** False when the content was edited after the hint was revealed and the hint no longer exists. */
-    public static boolean stillExists(Scenario scenario, HintUsage usage) {
+    private static boolean stillExists(Scenario scenario, HintUsage usage) {
         Step step = scenario.steps().get(usage.stepId());
         return step != null && step.hints().size() >= usage.hintLevel();
     }

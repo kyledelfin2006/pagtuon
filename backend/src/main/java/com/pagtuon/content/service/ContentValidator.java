@@ -57,8 +57,6 @@ class ContentValidator {
         scenarios.forEach((file, scenario) -> {
             place = file;
             validateScenario(file, scenario, lessonIds);
-            place = file;
-            // Checking the steps changed the label, so it was set back above.
             check(scenarioIds.add(scenario.id()), "the id '" + scenario.id() + "' is already used");
         });
         return problems;

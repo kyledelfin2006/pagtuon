@@ -13,11 +13,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /** Plays the scenarios in src/test/resources/content. */
+@ExtendWith(OutputCaptureExtension.class)
 class ScenarioTest extends IntegrationTest {
 
     private static final List<String> SORTED = List.of("w", "x", "y", "z");
@@ -187,12 +191,15 @@ class ScenarioTest extends IntegrationTest {
     }
 
     @Test
-    void answersAreLimitedPerUser() {
+    void answersAreLimitedPerUser(CapturedOutput output) {
         for (int i = 0; i < 30; i++) {
             assertThat(answer("pick", "choiceId", "a").status()).isEqualTo(200);
         }
+        assertThat(output).doesNotContain("Rate limit reached");
 
         assertError(answer("pick", "choiceId", "a"), 429, "RATE_LIMITED");
+
+        assertThat(output).contains("Rate limit reached");
 
         assertThat(jdbc.sql("SELECT count(*) FROM attempts WHERE user_id = ?").param(userId)
                 .query(Integer.class).single()).isEqualTo(30);

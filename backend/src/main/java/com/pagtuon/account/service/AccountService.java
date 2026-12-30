@@ -8,7 +8,6 @@ import com.pagtuon.account.repository.UserRepository;
 import com.pagtuon.account.security.CurrentUser;
 import com.pagtuon.common.exception.ApiException;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,7 +40,7 @@ public class AccountService implements UserDetailsService {
         if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw ApiException.badRequest("INVALID_REQUEST", "password is too long.");
         }
-        String email = normalise(request.email());
+        String email = User.normaliseEmail(request.email());
         int inserted = users.insertIfAbsent(
                 email, passwords.encode(request.password()), request.displayName().strip());
         if (inserted == 0) {
@@ -65,13 +64,8 @@ public class AccountService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public CurrentUser loadUserByUsername(String email) {
-        return users.findByEmail(normalise(email))
+        return users.findByEmail(User.normaliseEmail(email))
                 .map(CurrentUser::new)
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
-    }
-
-    /** The form in which emails are stored and compared: trimmed and lower case. */
-    public static String normalise(String email) {
-        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

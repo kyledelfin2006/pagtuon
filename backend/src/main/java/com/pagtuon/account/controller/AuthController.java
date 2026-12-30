@@ -84,7 +84,7 @@ class AuthController {
     UserView login(
             @Valid @RequestBody LoginRequest login, HttpServletRequest request, HttpServletResponse response) {
         // Refuse a blocked account before the password is even checked.
-        attempts.requireAllowed(login.email());
+        attempts.requireAllowed(login.email(), request);
         // Throws for a wrong email or password, and counts the failure.
         Authentication authentication = authenticate(login, request);
         // A successful log in clears the account's failures.

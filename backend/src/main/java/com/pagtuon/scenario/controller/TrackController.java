@@ -1,11 +1,8 @@
 package com.pagtuon.scenario.controller;
 
 import com.pagtuon.account.security.CurrentUser;
-import com.pagtuon.content.service.ContentCatalog;
-import com.pagtuon.progress.service.ProgressService;
-import com.pagtuon.scenario.dto.ScenarioSummary;
 import com.pagtuon.scenario.dto.TrackView;
-import java.util.Set;
+import com.pagtuon.scenario.service.ScenarioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,22 +11,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class TrackController {
 
-    private final ContentCatalog catalog;
-    private final ProgressService progress;
+    private final ScenarioService scenarios;
 
-    TrackController(ContentCatalog catalog, ProgressService progress) {
-        this.catalog = catalog;
-        this.progress = progress;
+    TrackController(ScenarioService scenarios) {
+        this.scenarios = scenarios;
     }
 
     /** {@code GET /api/tracks/backend}: every scenario in file order, marked locked, open or done. */
     @GetMapping("/api/tracks/backend")
     TrackView backend(@AuthenticationPrincipal CurrentUser user) {
-        Set<String> completed = progress.completedScenarioIds(user.id());
-        return new TrackView(catalog.scenarios().stream()
-                .map(scenario -> new ScenarioSummary(scenario.id(), scenario.title(), catalog.moduleOf(scenario),
-                        scenario.skill(), scenario.difficulty(), scenario.xp(), progress.status(scenario, completed),
-                        scenario.messages().getFirst()))
-                .toList());
+        return scenarios.track(user.id());
     }
 }

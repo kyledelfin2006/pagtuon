@@ -64,7 +64,7 @@ Inside each feature, classes are grouped by layer:
 | `dto` | Request and response records | `account`, `progress`, `scenario`, `common` |
 | Others | `account.security`, `scenario.mapper`, `content.config`, `content.exception`, `common.exception`, `common.web`, `common.logging` | as named |
 
-Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are not enforced by the compiler, so `PackageRulesTest` checks them.
+Java treats each sub-package as separate, so a class used from another layer has to be `public`. The dependency arrows above are not enforced by the compiler, so `PackageRulesTest` checks them. It also checks that `account.security` does not use `account.service`, which uses `CurrentUser` from it.
 
 The code uses plain controller → service → repository layers, not hexagonal ports and adapters, because ports with a single implementation would add files without benefit.
 
@@ -168,8 +168,8 @@ This is the same lesson scenario 001 teaches: name expected cases, log unexpecte
 | `AuthController` | `csrf`, `register`, `login`, `logout` | HTTP only |
 | `SecurityConfig` | `securityFilterChain`, `passwordEncoder`, `authenticationManager`, `sessionAuthenticationStrategy` | Deny by default; JSON 401 and 403 responses |
 | `RateLimitFilter` | `doFilterInternal` | Counts per IP; returns 429 `RATE_LIMITED` |
-| `LoginAttemptLimiter` | `requireAllowed(email)`, `recordFailure`, `reset` | Counts failed log ins per account |
-| `AnswerLimiter` | `requireAllowed(userId)` | Counts scenario answers per user, because each one is stored |
+| `LoginAttemptLimiter` | `requireAllowed(email, request)`, `recordFailure`, `reset` | Counts failed log ins per account |
+| `AnswerLimiter` | `requireAllowed(userId, request)` | Counts scenario answers per user, because each one is stored |
 | `DemoUsers` | `run` | With `DEMO_USERS=true`, creates the two demo accounts in the README at startup. Off by default |
 | `AttemptCounter` | `tryAcquire(key)`, `isExhausted(key)`, `reset(key)` | The fixed-window counter behind all three, in a Caffeine cache |
 
@@ -212,7 +212,7 @@ Details:
 | `ScenarioProgress` | `moveTo(stepId)`, `complete(xp)`, `isCompleted()` | Entity that guards its own state changes |
 | `ScenarioProgressRepository` | `insertIfAbsent(...)`, `findForUpdate(...)`, `findCompleted(userId)` | `ON CONFLICT DO NOTHING`, then `SELECT … FOR UPDATE` |
 | `QuizPass`, `SkillEarned` and repositories | `insertIfAbsent` | Repeating the action is harmless |
-| `XpRules` | `hintCost(level)`, `scenarioXp(totalHintCost)`, `level(totalXp)` | Pure functions: 10/15/25, `max(50, 100 - cost)`, `1 + xp / 300` |
+| `XpRules` | `hintCost(level)`, `scenarioXp(fullXp, totalHintCost)`, `level(totalXp)` | Pure functions: 10/15/25, `max(50, xp - cost)` with the scenario's `xp`, `1 + xp / 300` |
 | `ProgressService` | `status`, `requireUnlocked`, `lockOrStart`, `needsLesson`, `finish`, `summary` | Rules on position and unlocking |
 | `LessonService` | `modules(userId)`, `view(userId, lessonId)`, `submitQuiz(userId, lessonId, answers)` | Lessons without their answers, and grading of quick checks |
 | `LessonController`, `ProgressController` | the `/api/lessons` and `/api/me/progress` endpoints | |
@@ -226,8 +226,8 @@ Details:
 |---|---|---|
 | `Attempt`, `HintUsage` and repositories | `countWrongSinceLastCorrect`, `findByUserIdAndScenarioIdOrderById` | History and hint costs. `answer_json` is `jsonb` |
 | `Grader` | `Grade grade(Step, AnswerRequest)` | Pure logic, one `switch` over the sealed type. Returns `Grade(correct, feedback)`; a malformed answer gives 400 |
-| `ScenarioService` | `view`, `answer`, `revealHint` | The use cases; each write is one transaction |
-| `ScenarioViewMapper` | `step(...)`, `hint(...)` | The **only** place content becomes a response |
+| `ScenarioService` | `track`, `view`, `answer`, `revealHint` | The use cases; each write is one transaction |
+| `ScenarioViewMapper` | `summary(...)`, `scenario(...)`, `step(...)`, `hint(...)` | The **only** place content becomes a response |
 | `ScenarioController`, `TrackController` | the scenario and track endpoints | |
 
 **Request and responses**

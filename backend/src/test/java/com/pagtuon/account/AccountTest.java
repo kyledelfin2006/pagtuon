@@ -235,7 +235,7 @@ class AccountTest extends IntegrationTest {
     }
 
     @Test
-    void failedLoginsAreLimitedPerAccountAcrossAddresses() {
+    void failedLoginsAreLimitedPerAccountAcrossAddresses(CapturedOutput output) {
         String email = register(newClient(), newEmail());
         for (int i = 0; i < 10; i++) {
             newClient().fetchCsrf().post("/api/auth/login", Map.of("email", email, "password", "wrong"));
@@ -245,6 +245,7 @@ class AccountTest extends IntegrationTest {
                 .post("/api/auth/login", Map.of("email", email, "password", PASSWORD));
 
         assertThat(correct.status()).isEqualTo(429);
+        assertThat(output).contains("Rate limit reached").doesNotContain(email);
     }
 
     /** Takes every database connection, so the log in gives up after the pool's connection timeout. */

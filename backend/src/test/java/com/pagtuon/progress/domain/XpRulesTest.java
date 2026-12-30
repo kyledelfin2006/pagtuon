@@ -21,9 +21,9 @@ class XpRulesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0, 100", "10, 90", "50, 50", "51, 50", "500, 50"})
-    void hintsReduceXpButNeverBelowFifty(int hintCost, int xp) {
-        assertThat(XpRules.scenarioXp(hintCost)).isEqualTo(xp);
+    @CsvSource({"100, 0, 100", "100, 10, 90", "100, 50, 50", "100, 51, 50", "100, 500, 50", "80, 0, 80", "80, 10, 70"})
+    void hintsReduceTheScenariosXpButNeverBelowFifty(int fullXp, int hintCost, int xp) {
+        assertThat(XpRules.scenarioXp(fullXp, hintCost)).isEqualTo(xp);
     }
 
     @ParameterizedTest

@@ -8,6 +8,7 @@ import com.pagtuon.scenario.dto.HintRequest;
 import com.pagtuon.scenario.dto.HintView;
 import com.pagtuon.scenario.dto.ScenarioView;
 import com.pagtuon.scenario.service.ScenarioService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,9 +42,10 @@ class ScenarioController {
     AnswerResult answer(
             @AuthenticationPrincipal CurrentUser user,
             @PathVariable String id,
-            @Valid @RequestBody AnswerRequest request) {
-        limiter.requireAllowed(user.id());
-        return scenarios.answer(user.id(), id, request);
+            @Valid @RequestBody AnswerRequest answer,
+            HttpServletRequest request) {
+        limiter.requireAllowed(user.id(), request);
+        return scenarios.answer(user.id(), id, answer);
     }
 
     /** {@code POST /api/scenarios/{id}/hints}: reveals a hint of the current step. */
