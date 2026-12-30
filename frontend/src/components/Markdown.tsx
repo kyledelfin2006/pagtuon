@@ -4,18 +4,22 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { InlineCheck } from './InlineCheck'
-import { markHighlights, markRoles } from './lessonMarkup'
+import { hideAnswers, markHighlights, markRoles } from './lessonMarkup'
 import type { Highlight } from './lessonNotes'
 import './Markdown.css'
+import { RoleLabel } from './RoleLabel'
 import { sectionId } from './sections'
 
-/** Everything, only what comes before the second section, or only the sections from there on, each one closed. */
-type Part = 'all' | 'essentials' | 'details'
+/**
+ * Everything, only the title and what comes before the first section, only what comes before the second section, or only
+ * the sections from there on, each one closed. With highlights, the essentials leave the introduction out.
+ */
+type Part = 'all' | 'introduction' | 'essentials' | 'details'
 
 type Props = { text: string; part?: Part; highlights?: Highlight[] }
 
-// Not an HTML element, so the type doesn't know it. markRoles makes it, and nothing in a text can.
-const components = { 'inline-check': InlineCheck } as Components
+// Not HTML elements, so the type doesn't know them. markRoles makes them, and nothing in a text can.
+const components = { 'inline-check': InlineCheck, 'role-label': RoleLabel } as Components
 
 /**
  * Raw HTML in the text is ignored, because the plugin that would allow it is not installed. The sanitizer is
@@ -28,7 +32,7 @@ export const Markdown = memo(function Markdown({ text, part = 'all', highlights 
       <ReactMarkdown
         skipHtml
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, markRoles, [keepPart, part, highlights]]}
+        rehypePlugins={[rehypeSanitize, markRoles, hideAnswers, [keepPart, part, highlights]]}
         components={components}
       >
         {text}
@@ -76,12 +80,16 @@ function keepPart(part: Part, highlights?: Highlight[]) {
     }
     const titles = tree.children.flatMap((node, index) => (isSectionTitle(node) ? [index] : []))
     const split = titles[1] ?? tree.children.length
+    const start = titles[0] ?? split
+    if (part === 'introduction') {
+      // The title of the first section tells boxIntroduction where to stop.
+      tree.children = boxIntroduction(tree.children.slice(0, start + 1)).filter((node) => !isSectionTitle(node))
+      return
+    }
     if (part === 'essentials') {
-      const start = titles[0] ?? split
       const essentials = tree.children.slice(start, split)
-      tree.children = boxIntroduction(tree.children.slice(0, split))
-      if (highlights && essentials.length > 0)
-        tree.children.splice(-essentials.length, essentials.length, openSection(essentials, highlights))
+      if (!highlights) tree.children = boxIntroduction(tree.children.slice(0, split))
+      else tree.children = essentials.length > 0 ? [openSection(essentials, highlights)] : []
       return
     }
     if (highlights) {

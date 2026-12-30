@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { api, ApiError } from '../api/client'
 import { LandingPage } from './LandingPage'
-import { landingScenario, scenarioGroups } from './landingScenario'
+import { landingModules, landingScenario } from './landingScenario'
 
 function open() {
   render(
@@ -57,6 +57,7 @@ test('a visitor can find log in, create account and the way to start', () => {
   open()
 
   const header = within(screen.getByRole('banner'))
+  expect(header.getByRole('link', { name: 'Pagtuon' })).toHaveAttribute('href', '/')
   expect(header.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
   expect(header.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
   expect(screen.getByRole('figure', { name: 'Server log' })).toHaveTextContent(landingScenario.log)
@@ -94,12 +95,29 @@ test('the text is the same as in the content file', () => {
 
 test('the list has every scenario in the content files', () => {
   const files = globSync('../content/backend/scenarios/*.json').map((file) => JSON.parse(readFileSync(file, 'utf8')))
-  const listed = scenarioGroups.flatMap(({ difficulty, scenarios }) =>
-    scenarios.map((scenario) => ({ ...scenario, difficulty: difficulty.toLowerCase() })),
+  const listed = landingModules.flatMap(({ module, scenarios }) =>
+    scenarios.map((scenario) => ({ ...scenario, module, difficulty: scenario.difficulty.toLowerCase() })),
   )
+  // A scenario belongs to the module of its lesson.
+  const moduleOf = (lessonId: string) =>
+    JSON.parse(readFileSync(`../content/backend/lessons/${lessonId}.json`, 'utf8')).module
 
   expect(listed).toHaveLength(files.length)
   expect(listed).toEqual(
-    expect.arrayContaining(files.map(({ title, skill, difficulty }) => ({ title, skill, difficulty }))),
+    expect.arrayContaining(
+      files.map(({ title, skill, difficulty, lessonId }) => ({ title, skill, difficulty, module: moduleOf(lessonId) })),
+    ),
   )
+})
+
+test('the scenarios are listed by module, with the skill and how hard each one is', () => {
+  vi.spyOn(api, 'progress').mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Log in first.'))
+  open()
+
+  const rest = within(screen.getByRole('region', { name: 'REST APIs' })).getAllByRole('listitem')
+  const databases = within(screen.getByRole('region', { name: 'Databases' })).getAllByRole('listitem')
+  expect(rest).toHaveLength(7)
+  expect(databases).toHaveLength(4)
+  expect(rest[0]).toHaveTextContent(/Something went wrong.*Can return useful API errors.*Beginner/)
+  expect(databases[3]).toHaveTextContent(/The page that grew slow.*Can find and fix a slow query.*Intermediate/)
 })

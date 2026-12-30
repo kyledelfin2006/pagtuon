@@ -1,21 +1,29 @@
-import { scenarioGroups } from '../../pages/landingScenario'
+import { landingModules } from '../../pages/landingScenario'
+import '../Contents.css'
+import { moduleName } from '../moduleName'
+import { BookSprite } from '../ProgressSprites'
 import './ScenarioList.css'
 
-/** Every scenario with the skill it teaches, from easy to hard. */
+/** Every scenario with the skill it teaches, in the same contents list that learners have on their dashboard. */
 export function ScenarioList() {
   return (
-    <div className="scenario-groups">
-      {scenarioGroups.map(({ difficulty, scenarios }) => (
-        <section key={difficulty} className="scenario-group">
-          <h3>{difficulty}</h3>
-          <ul>
-            {scenarios.map(({ title, skill }) => (
+    <div className="contents">
+      {landingModules.map(({ module, scenarios }) => (
+        <section key={module} className="contents-module" aria-labelledby={`module-${module}`}>
+          <div className="contents-title">
+            <BookSprite done={false} />
+            <h3 id={`module-${module}`}>{moduleName(module)}</h3>
+          </div>
+          <ol>
+            {scenarios.map(({ title, skill, difficulty }) => (
               <li key={title}>
-                <strong>{title}</strong>
-                <span>{skill}</span>
+                <p className="scenario-skill">
+                  <strong>{title}</strong> <span>{skill}</span>
+                </p>
+                <span className="contents-difficulty">{difficulty}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
       ))}
     </div>

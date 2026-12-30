@@ -202,6 +202,7 @@ test('the scenario fits a phone in one column', async ({ page }) => {
   await fits()
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Got it' })).toBeVisible()
   await fits()
 
   // Highlight a sentence, read on, and come back later.
@@ -222,6 +223,7 @@ test('the scenario fits a phone in one column', async ({ page }) => {
     .toBe(true)
   await page.reload()
   await expect(page.locator('.lesson mark').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(0)
   await page.evaluate(() => window.scrollTo(0, 0))
   await press(page, 'button', 'Continue reading')
   await expect(page.locator('[data-section="section-the-five-classes"]')).toBeInViewport()
@@ -258,6 +260,29 @@ for (const [width, height] of [
     await expectAccessible(page)
   })
 }
+
+test('our cursors load under the policy, and give way to the system cursor', async ({ page }) => {
+  const problems: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('401')) problems.push(message.text())
+  })
+  await page.goto('/login')
+  const cursorOf = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).cursor)
+  for (const [selector, fallback] of [['html', 'auto'], ['button[type=submit]', 'pointer'], ['main a', 'pointer']] as const) {
+    const cursor = await cursorOf(selector)
+    expect(cursor).toMatch(new RegExp(`^url\\(.+\\.svg"?\\) 5 4, ${fallback}$`))
+    const file = await page.request.get(/url\("?([^")]+)/.exec(cursor)![1]!)
+    expect(file.headers()['content-type']).toContain('image/svg+xml')
+  }
+  expect(await cursorOf('input[type=email]')).toBe('text')
+
+  await page.evaluate(() => localStorage.setItem('cursor', 'system'))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
+  expect(await cursorOf('html')).toBe('auto')
+  expect(await cursorOf('button[type=submit]')).toBe('pointer')
+  expect(problems).toEqual([])
+})
 
 test('the header reaches both sides of the window and never runs off it', async ({ page }) => {
   await register(page)

@@ -76,7 +76,7 @@ export function AccountPage({ mode }: { mode: 'login' | 'register' }) {
       </div>
       <main>
         <Link to="/" className="account-brand">
-          <Brand />
+          <Brand layout="stacked" />
         </Link>
         <div className="account-card">
           <h1>{title}</h1>

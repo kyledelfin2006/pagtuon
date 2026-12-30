@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import './Button.css'
 
-/** Use primary once per screen, for the main thing to do there. */
-type Look = { variant?: 'primary' | 'secondary' | 'quiet' }
+/** Use primary once per screen, for the main thing to do there. On a filled area that is inverse. */
+type Look = { variant?: 'primary' | 'inverse' | 'secondary' | 'quiet' }
 
 export function Button({ variant = 'primary', type = 'button', ...props }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>) {
   return <button {...props} type={type} className={`btn btn-${variant}`} />

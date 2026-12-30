@@ -15,7 +15,9 @@
   --color-control: #6b7686;
   --color-accent: #0b2a6f;
   --color-accent-hover: #081f54;
-  --color-on-accent: #ffffff;
+  /* A large area: the page of a book, a learner's own message. In the dark theme it is deep ink, and accent is pale ink. */
+  --color-fill: #0b2a6f;
+  --color-on-fill: #ffffff;
   /* Logs and code are dark in both themes. */
   --color-panel: #0a0a0a;
   --color-panel-line: #0a0a0a;
@@ -26,24 +28,12 @@
   --color-success-ground: #e6f4ec;
   --color-error: #a32018;
   --color-error-ground: #fcebe9;
-  /* The lesson page: a cool grey-green that is easy on the eyes for an hour. It replaces the colours above there. */
-  --color-reading-ground: #dae3df;
-  --color-reading-surface: #e9efec;
-  --color-reading-tint: #c9d5cf;
-  --color-reading-panel: #cdd8d3;
-  --color-reading-text: #16211c;
-  --color-reading-muted: #42524a;
-  --color-reading-line: #aebdb5;
-  --color-reading-control: #596a62;
-  --color-reading-accent: #0b2a6f;
-  --color-reading-success: #0b5c3b;
-  --color-reading-error: #96190f;
-  /* What a block of a lesson is for, and the reader's own highlights. */
-  --color-role-definition: #1c4b86;
-  --color-role-example: #6a3787;
-  --color-role-caution: #97331a;
-  --color-role-key-idea: #0c5a44;
-  --color-role-check: #665000;
+  /* What a block of a lesson is for. Accent, success and error keep their own meaning: act, right and wrong. */
+  --color-role-definition: #0f5f73;
+  --color-role-example: #5b3a8c;
+  --color-role-caution: #8a4b00;
+  --color-role-key-idea: #8a2a5c;
+  /* The reader's own highlights in a lesson. */
   --color-highlight-yellow: #f3df7c;
   --color-highlight-blue: #b5d3f2;
   --color-highlight-pink: #f2bccb;
@@ -58,7 +48,7 @@
   --weight-strong: 700;
 
   /* In rem, so that text follows the size set in the browser. 1rem is 16px. */
-  --text-hero: 3.5rem;
+  --text-hero: 3.25rem;
   --text-title: 2rem;
   --text-section: 1.5rem;
   --text-card: 1.25rem;
@@ -87,17 +77,20 @@
   --page-padding: var(--space-32);
   --section-gap: var(--space-64);
   --reading-width: 68ch;
-  /* Lines of at most 76 characters in the reading font. A "ch" is the width of a zero, wider than most letters. */
-  --measure: 40rem;
-  --reading-gutter: clamp(1rem, 4vw, 3rem);
+  /* Running text of a lesson. Its cards, tables and code are wider. */
+  --measure: 46rem;
+  --role-label-width: 7rem;
   --note-width: 24rem;
-  --outline-width: 16rem;
+  --outline-width: 14rem;
   --form-width: 28rem;
   --level-width: 24rem;
   --dialog-width: 32rem;
   --meter-width: 10rem;
   --workspace-min: 32rem;
   --card-min: 18rem;
+  --shelf-page: 8.5rem;
+  --contents-min: 24rem;
+  --book-slant: clamp(0.75rem, 2vw, 1.5rem);
   --badge-column: 7rem;
   --link-column: 8rem;
   --control-height: 2.75rem;
@@ -130,50 +123,64 @@
   /* How long something takes to arrive, and the pause between two arrivals. */
   --motion-arrive: 250ms;
   --motion-pause: 400ms;
+  /* A marker drawn over a few words. */
+  --motion-mark: 900ms;
+
+  --cursor-default: auto;
+  --cursor-action: pointer;
+  --cursor-read: text;
 }
 
 /* public/theme.js and ThemeToggle set the attribute. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-page: #121722;
-  --color-surface: #171e2b;
-  --color-ground: #0d1117;
-  --color-tint: #232f4a;
-  --color-text: #e8ecf4;
-  --color-muted: #a9b4c6;
-  --color-line: #2c3546;
-  --color-control: #7a879c;
-  --color-accent: #9ab6ff;
-  --color-accent-hover: #bccfff;
-  --color-on-accent: #0b1530;
-  --color-panel: #05080d;
-  --color-panel-line: #3a455a;
-  --color-panel-hover: #273043;
-  --color-on-panel: #f1f4f9;
-  --color-on-panel-muted: #c3ccdb;
+  /* One ink, from black to pale. Only the colours that mean something, such as right and wrong, are not part of it. */
+  --color-page: #0b0d12;
+  --color-surface: #12151c;
+  --color-ground: #06070a;
+  --color-tint: #1f2637;
+  --color-text: #eef1f7;
+  --color-muted: #a4adbf;
+  --color-line: #2a3040;
+  --color-control: #7b859b;
+  --color-accent: #cbd5ea;
+  --color-accent-hover: #e6ebf7;
+  --color-fill: #1f2b48;
+  --color-on-fill: #ffffff;
+  --color-panel: #000000;
+  --color-panel-line: #343b4c;
+  --color-panel-hover: #222838;
+  --color-on-panel: #eef1f7;
+  --color-on-panel-muted: #c0c8d8;
   --color-success: #6fd3a3;
-  --color-success-ground: #10291d;
+  --color-success-ground: #0c2419;
   --color-error: #ff9d94;
-  --color-error-ground: #351a19;
-  --color-reading-ground: #303d38;
-  --color-reading-surface: #384741;
-  --color-reading-tint: #41524b;
-  --color-reading-panel: #28332f;
-  --color-reading-text: #e6eee9;
-  --color-reading-muted: #c2cfc8;
-  --color-reading-line: #566a61;
-  --color-reading-control: #9db0a6;
-  --color-reading-accent: #b7cbff;
-  --color-reading-success: #7fdcae;
-  --color-reading-error: #ffaba2;
-  --color-role-definition: #9cc6f8;
-  --color-role-example: #dab8f1;
-  --color-role-caution: #ffad96;
-  --color-role-key-idea: #88dcb4;
-  --color-role-check: #e7cf72;
-  --color-highlight-yellow: #594b0e;
-  --color-highlight-blue: #2a4b73;
-  --color-highlight-pink: #6d3449;
+  --color-error-ground: #2e1413;
+  --color-role-definition: #7fd0e3;
+  --color-role-example: #cdb4f5;
+  --color-role-caution: #f2b866;
+  --color-role-key-idea: #f3a6cb;
+  --color-highlight-yellow: #4b3f08;
+  --color-highlight-blue: #1f3f66;
+  --color-highlight-pink: #64293f;
+}
+
+/*
+ * Our own cursors, for a mouse. Someone who chose the system's (theme.js and CursorSetting) or high contrast keeps that.
+ * The files repeat the accent, the ground and the yellow highlight, because an image can't read these tokens.
+ */
+@media (pointer: fine) and (forced-colors: none) {
+  :root:not([data-cursor='system']) {
+    --cursor-default: url('../assets/cursors/arrow-light.svg') 5 4, auto;
+    --cursor-action: url('../assets/cursors/action-light.svg') 5 4, pointer;
+    --cursor-read: url('../assets/cursors/read-light.svg') 16 13, text;
+  }
+
+  :root[data-theme='dark']:not([data-cursor='system']) {
+    --cursor-default: url('../assets/cursors/arrow-dark.svg') 5 4, auto;
+    --cursor-action: url('../assets/cursors/action-dark.svg') 5 4, pointer;
+    --cursor-read: url('../assets/cursors/read-dark.svg') 16 13, text;
+  }
 }
 
 /* The header for people who are logged in scrolls away with the page here. See AppHeader.css. */

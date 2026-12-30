@@ -1,0 +1,73 @@
+.sprite {
+  display: block;
+  /* The ribbon hangs out of its page. */
+  overflow: visible;
+}
+
+.page-sprite,
+.level-sprite {
+  width: var(--space-64);
+}
+
+.book-sprite {
+  height: var(--brand-height);
+}
+
+.sprite-fill {
+  fill: var(--color-accent);
+}
+
+.sprite-outline {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+}
+
+.sprite-line {
+  fill: none;
+  stroke: var(--color-accent);
+}
+
+/* Drawn on top of a filled shape. */
+.sprite-mark {
+  fill: none;
+  stroke: var(--color-surface);
+}
+
+.level-sprite text {
+  fill: var(--color-surface);
+  font-family: var(--font-heading);
+  font-weight: var(--weight-strong);
+}
+
+.page-sprite.locked .sprite-fill {
+  fill: var(--color-line);
+}
+
+.sprite-lock {
+  fill: var(--color-muted);
+}
+
+.sprite-shackle {
+  fill: none;
+  stroke: var(--color-muted);
+}
+
+.question-sprites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.question-sprites svg {
+  height: var(--icon-large);
+  fill: currentColor;
+}
+
+.question-sprites .current {
+  fill: none;
+  stroke: currentColor;
+}
+
+.question-sprites .to-come {
+  opacity: 0.35;
+}

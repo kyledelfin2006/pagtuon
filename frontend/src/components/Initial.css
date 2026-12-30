@@ -6,8 +6,8 @@
   width: var(--avatar);
   height: var(--avatar);
   border-radius: var(--radius-round);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
   font-family: var(--font-heading);
   font-weight: var(--weight-heading);
 }

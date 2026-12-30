@@ -1,0 +1,36 @@
+/* Two pages that slant towards the fold, like the logo. The shadow follows their shape and looks like the pages below. */
+.book {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  filter: drop-shadow(0 var(--space-4) 0 var(--color-line));
+}
+
+.book-left,
+.book-right {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-16);
+  padding: var(--space-48) var(--space-32);
+}
+
+.book-left {
+  background: var(--color-surface);
+  clip-path: polygon(0 0, 100% var(--book-slant), 100% 100%, 0 calc(100% - var(--book-slant)));
+}
+
+@media (max-width: 50rem) {
+  .book {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .book-left,
+  .book-right {
+    gap: var(--space-12);
+    padding: var(--space-24) var(--space-16);
+  }
+}

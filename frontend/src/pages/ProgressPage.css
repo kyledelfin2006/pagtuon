@@ -4,14 +4,6 @@
   padding-block: var(--space-32) var(--section-gap);
 }
 
-.progress-page > section + section {
-  margin-top: var(--space-24);
-}
-
-.progress-page h2 {
-  margin-bottom: var(--space-16);
-}
-
 .progress-top {
   display: flex;
   flex-wrap: wrap;
@@ -20,36 +12,74 @@
   gap: var(--space-16) var(--space-32);
 }
 
-.skills {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
-  gap: var(--space-24);
-}
-
-.skill-action {
-  margin-top: var(--space-8);
-}
-
-.completed > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--badge-column) var(--space-64);
+.progress-level {
+  display: flex;
+  flex: 0 1 var(--level-width);
   align-items: center;
-  gap: 0 var(--space-16);
+  gap: var(--space-16);
 }
 
-.completed a {
+.progress-level .level {
+  flex: 1;
+}
+
+.shelf {
+  padding: var(--space-24);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.shelf-top {
   display: flex;
   align-items: center;
-  min-height: var(--control-height);
-  font-weight: var(--weight-medium);
+  gap: var(--space-12);
 }
 
-.completed span {
+.shelf-top p {
+  flex: none;
+  margin-left: auto;
   color: var(--color-muted);
 }
 
-.completed strong {
-  text-align: right;
+/* No gap between the columns, so that the boards under the pages join into one shelf. */
+.shelf ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-page), 1fr));
+  gap: var(--space-24) 0;
+  margin-top: var(--space-24);
+}
+
+.shelf-board {
+  margin-bottom: var(--space-16);
+  border-bottom: var(--space-4) solid var(--color-line);
+}
+
+.shelf h3,
+.shelf li p {
+  padding-right: var(--space-16);
+}
+
+.shelf h3 {
+  font-size: var(--text-body);
+}
+
+.shelf li p {
+  margin-top: var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-heading);
+}
+
+.shelf .locked h3 {
+  color: var(--color-muted);
+}
+
+.shelf-play {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 40rem) {
@@ -57,11 +87,11 @@
     padding-top: var(--space-16);
   }
 
-  .completed > li {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .progress-level {
+    flex-basis: 100%;
   }
 
-  .completed span {
-    grid-row: 2;
+  .shelf {
+    padding: var(--space-16);
   }
 }

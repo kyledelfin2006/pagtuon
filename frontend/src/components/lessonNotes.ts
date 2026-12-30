@@ -54,6 +54,7 @@ export function locate({ start, end, quote }: Anchor, text: string) {
 }
 
 const highlightsKey = (owner: string, lessonId: string) => `lesson-highlights:${owner}:${lessonId}`
+const hintKey = (owner: string) => `lesson-hint:${owner}`
 const placeKey = (owner: string, lessonId: string) => `lesson-place:${owner}:${lessonId}`
 
 function read(key: string): unknown {
@@ -97,6 +98,22 @@ export function readHighlights(owner: string, lessonId: string): Highlight[] {
 
 export function writeHighlights(owner: string, lessonId: string, highlights: Highlight[]) {
   return write(highlightsKey(owner, lessonId), highlights.length > 0 ? highlights : null)
+}
+
+/** Whether this account was told about highlights in this browser, or found out by using them in any lesson. */
+export function knowsHighlights(owner: string) {
+  if (read(hintKey(owner)) === true) return true
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith(highlightsKey(owner, '')))
+  } catch {
+    // Storage is blocked. Being told again does no harm.
+    return false
+  }
+}
+
+/** Not saving this only means that the hint comes back, so the result is not reported. */
+export function rememberHighlightsKnown(owner: string) {
+  write(hintKey(owner), true)
 }
 
 export function readPlace(owner: string, lessonId: string): Place | null {

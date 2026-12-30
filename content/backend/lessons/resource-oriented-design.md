@@ -5,6 +5,8 @@
 - tell a resource from its representation
 - design clear URIs for collections, items and relationships
 - choose the right method, also for actions such as "refund"
+- choose field names and formats that clients can rely on
+- turn a request from a colleague into a small API
 - filter, sort and paginate a collection
 - judge how "RESTful" an API really is
 
@@ -65,6 +67,62 @@ So a resource doesn't have to match a table in your database. Google's guide cal
 > - [ ] None, because a file is not a resource
 >
 > The payment is the resource. JSON and CSV are two ways to describe it.
+
+## What belongs in a representation
+
+The JSON is as much a part of your design as the URI. Once clients read a field, you can't rename it without breaking them. So choose every field with care:
+
+> [!compare]
+> The same payment, sent in two ways.
+>
+> - A copy of the database row:
+>
+>   ```json
+>   {
+>     "pmt_id": 81,
+>     "cust_fk": 7,
+>     "st": 3,
+>     "amt": 50000,
+>     "crt_dt": "01/12/26 09:15"
+>   }
+>   ```
+>
+> - Written for the person who reads it:
+>
+>   ```json
+>   {
+>     "id": "81",
+>     "customer": "7",
+>     "status": "failed",
+>     "amount": 500,
+>     "currency": "PHP",
+>     "created_at": "2026-12-01T09:15:00Z"
+>   }
+>   ```
+
+| Field | A good choice | Why |
+|---|---|---|
+| Time | `2026-12-01T09:15:00Z`, the [Internet format][3339] | `01/12/26` is 1 December for some readers and 12 January for others |
+| Money | An amount and its currency | 500 alone means nothing |
+| Status | A word | Nobody can guess what 3 means |
+| Id | Text | A large number can change on the way |
+
+Two of these need more explanation:
+
+- **Money has a unit.** Zalando writes [500 pesos as `500`][zalando-money]. Stripe counts in the [smallest unit][stripe-units], so 500 pesos are `50000`. Both work. Say in your documentation which one you use, because a wrong guess is wrong by a factor of 100.
+- **Numbers have a limit.** Programs agree only on whole numbers [up to about 9 quadrillion][8259-numbers]. Above that, a browser may round an id without an error. Text has no such limit.
+
+> [!caution]
+> Pick the fields one by one. If your code sends the whole row, the next column that somebody adds goes out to every client, even when it is private.
+
+> [!check]
+> An answer says only `"amount": 500`. What is missing?
+>
+> - [x] The currency
+> - [ ] The name of the table
+> - [ ] The HTTP method
+>
+> 500 pesos and 500 dollars are very different payments. The documentation must also say whether you count in pesos or in centavos.
 
 ## Designing URIs
 
@@ -245,6 +303,23 @@ Host: api.example.com
 
 The minus sign for descending order is [Zalando's convention][zalando-sort]. Other APIs use names such as `order_by`. No standard defines these parameters, so document yours, and refuse the ones you don't know instead of ignoring them.
 
+> [!compare]
+> A client makes a typing mistake: `stauts` instead of `status`.
+>
+> - The server ignores it. The client gets every payment and believes that they all failed:
+>
+>   ```text
+>   GET /payments?stauts=failed
+>   200, with every payment
+>   ```
+>
+> - The server refuses it, so the mistake is found on the first day:
+>
+>   ```text
+>   GET /payments?stauts=failed
+>   400, "stauts" is unknown
+>   ```
+
 ### Pagination
 
 A collection that returns everything works until it has a million items. Add pages from the first version, because [adding them later breaks clients][aip-158-late] that expect the full list.
@@ -275,6 +350,33 @@ Link: </payments?limit=2&cursor=q7Zt9KfX2m>; rel="next"
 - Clients must treat the cursor as [text without meaning][aip-158-opaque], so that you can change how it works.
 
 `Link` is a [standard header][8288], and `next` is a [registered name][iana-links] for the next part of a series. Many APIs put the link in the body instead. A cursor doesn't promise perfection either: Azure requires teams to [document that items may be skipped or repeated][azure-paging] unless they prevent it.
+
+Here is what happens when a payment arrives between two pages. Each page has two payments, newest first:
+
+> [!steps]
+> 1. **Read the first page.** It is the same for both kinds.
+>
+>    ```text
+>    page 1     84, 83
+>    ```
+>
+> 2. **Payment 85 arrives.** It goes to the front, and everything else moves back one place.
+>
+>    ```text
+>    the list   85, 84, 83, 82, 81
+>    ```
+>
+> 3. **Ask with an offset.** "Skip two" now skips 85 and 84. The customer sees 83 for the second time.
+>
+>    ```text
+>    offset=2   83, 82
+>    ```
+>
+> 4. **Ask with a cursor.** It means "continue after 83", so the new payment changes nothing.
+>
+>    ```text
+>    after 83   82, 81
+>    ```
 
 > [!check]
 > New payments arrive while a customer pages through the list. Which paging keeps the pages from shifting?
@@ -360,6 +462,94 @@ In daily work, "REST API" usually means level 2. That is a useful style. Just kn
 >
 > The client follows links. If the link is missing, the payment can't be cancelled.
 
+## From a request to an API
+
+Nobody asks you for resources. They ask for something like this: "Stores want to remind a customer about a payment. They need to change the day, stop a reminder, and see which ones were sent."
+
+> [!steps]
+> 1. **Underline the things.** Store, customer, payment and reminder. The first three exist already. Only the reminder is new.
+> 2. **Ask what has a life of its own.** A reminder does. Its day doesn't, because a day means nothing without the reminder. So the day is a field.
+> 3. **Give it a place.** It has its own id, so it doesn't need to sit below a store or a payment.
+>
+>    ```text
+>    /reminders
+>    /reminders/5
+>    ```
+>
+> 4. **Match every wish with a request.**
+>
+>    | Wish | Request |
+>    |---|---|
+>    | Remind a customer | `POST /reminders` |
+>    | Change the day | `PATCH /reminders/5` |
+>    | Stop it | `POST /reminders/5/cancel` |
+>    | See what was sent | `GET /reminders?status=sent` |
+>
+> 5. **Let somebody guess.** Ask a colleague who hasn't seen the design how to list the reminders for payment 81. If they say `/reminders?payment=81`, and it works, your design is regular.
+
+Why not `DELETE` for stopping one? Because the store wants to see later what happened. A cancelled reminder stays in the list. If nobody needed that, `DELETE` would be the simpler choice.
+
+### Play it through
+
+A list of wishes describes good days only. Follow one reminder from start to finish, and look for the moment when a request comes too late:
+
+> [!steps]
+> 1. **The store creates it.**
+>
+>    ```text
+>    POST /reminders      { "payment": "81", "day": "2026-12-10" }
+>    201                  Location: /reminders/5
+>    ```
+>
+> 2. **The store changes the day.**
+>
+>    ```text
+>    PATCH /reminders/5   { "day": "2026-12-12" }
+>    200
+>    ```
+>
+> 3. **The day comes**, and the server sends the reminder.
+>
+>    ```text
+>    GET /reminders/5
+>    200                  { "status": "sent" }
+>    ```
+>
+> 4. **The store tries to stop it.** Nobody mentioned this case. Now you have to decide.
+
+> [!compare]
+> The reminder has been sent, and `POST /reminders/5/cancel` arrives.
+>
+> - The store believes that it was stopped:
+>
+>   ```http
+>   HTTP/1.1 200 OK
+>   Content-Type: application/json
+>
+>   { "status": "sent" }
+>   ```
+>
+> - The store knows what happened:
+>
+>   ```http
+>   HTTP/1.1 409 Conflict
+>   Content-Type: application/json
+>
+>   { "code": "ALREADY_SENT", "message": "This reminder was sent on 12 December." }
+>   ```
+
+> [!key idea]
+> For every action, ask: what if it is too late? What if it happens twice? The answers belong in the design, not in the first complaint. [HTTP status codes](/lessons/http-status-codes) and [Idempotency](/lessons/idempotency) help you to find them.
+
+> [!check]
+> "A store can add a note to a payment, change it and delete it." What is the new resource?
+>
+> - [ ] The payment
+> - [x] The note
+> - [ ] The change
+>
+> The payment exists already. Adding, changing and deleting are what the methods do. The note is the new thing.
+
 ## Trade-offs
 
 - **Small or large resources?** Many small ones force the app to [send many requests][ms-chatty]. Large ones send data that nobody needs.
@@ -384,6 +574,8 @@ In daily work, "REST API" usually means level 2. That is a useful style. Just kn
 - Deep nesting that needs four ids.
 - Lists without pages.
 - Mixing styles, such as `/payments` next to `/customer`.
+- Sending the database row as it is, with its short names and numbers for a status.
+- Ignoring parameters that the server doesn't know.
 
 ## Summary
 
@@ -391,6 +583,8 @@ In daily work, "REST API" usually means level 2. That is a useful style. Just kn
 - Clients exchange representations, not the resource itself.
 - Standards define the meaning of methods and the parts of a URI. Plural nouns, casing and nesting depth are conventions.
 - When an action has its own data, make it a resource.
+- Start from what people ask for. Find the things, then play the design through, also when a request comes too late.
+- Choose fields one by one. Time, money and ids need a clear format.
 - Paginate from the first version.
 - Most "REST APIs" are level 2. Fielding's REST also needs hypermedia.
 
@@ -401,6 +595,8 @@ In daily work, "REST API" usually means level 2. That is a useful style. Just kn
 3. A client sends `PUT /customers/7` with `{ "email": "nena@example.com" }`. The customer had a name and a phone number. What should happen to them?
 4. A list uses offset pages, newest first, 20 per page. While someone reads page 1, three payments arrive. What will they see on page 2?
 5. A colleague says: "REST forbids verbs in URLs." Is that right?
+6. "Customers can follow a store, and stop following it. Following twice should make no difference." Design the requests.
+7. An API sends `{ "id": 9007199254740993 }`. A web page shows `9007199254740992` and then finds nothing. What went wrong, and how do you fix it?
 
 ### Answers
 
@@ -409,10 +605,12 @@ In daily work, "REST API" usually means level 2. That is a useful style. Just kn
 3. **They should be gone.** `PUT` says that the state is now exactly this. A server may also refuse the request because required fields are missing. The client wanted `PATCH`.
 4. **Three payments again.** The new ones pushed the last three of page 1 onto page 2. A cursor avoids this.
 5. **No.** No standard in this lesson says so, and Google, Azure and Stripe all use verbs for some actions. It is a house rule at Zalando, for example.
+6. **One good design:** `PUT /customers/7/followed-stores/12` to follow, `DELETE` on the same URI to stop, and `GET /customers/7/followed-stores` for the list. The client knows the whole URI, so `PUT` fits, and doing it twice changes nothing. `/follows` with an id for each would also work.
+7. **The number is too large.** JavaScript rounded it, without an error. Send the id as text: `{ "id": "9007199254740993" }`.
 
 ## References
 
-All sources were opened on 26 December 2026.
+All sources were opened on 26 December 2026. The sources behind the newest parts were opened on 30 December 2026.
 
 **Standards**
 
@@ -421,6 +619,8 @@ All sources were opened on 26 December 2026.
 - [RFC 5789: PATCH Method for HTTP](https://www.rfc-editor.org/rfc/rfc5789.html), Proposed Standard
 - [RFC 7396: JSON Merge Patch][7396], Proposed Standard
 - [RFC 8288: Web Linking](https://www.rfc-editor.org/rfc/rfc8288.html), Proposed Standard
+- [RFC 3339: Date and Time on the Internet](https://www.rfc-editor.org/rfc/rfc3339.html), Proposed Standard
+- [RFC 8259: JSON](https://www.rfc-editor.org/rfc/rfc8259.html), Internet Standard
 - [RFC 10008: The HTTP QUERY Method](https://www.rfc-editor.org/rfc/rfc10008.html), Proposed Standard
 - [IANA Link Relations][iana-links]
 
@@ -435,6 +635,7 @@ All sources were opened on 26 December 2026.
 - Microsoft: [Web API design best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design) and [Azure REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md)
 - [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/)
 - Stripe API: [Refunds][stripe-refund] and [Cancel a PaymentIntent][stripe-cancel]
+- Stripe: [Supported currencies][stripe-units]
 - Markus Winand: [We need tool support for keyset pagination][winand]
 
 [9110-resource]: https://www.rfc-editor.org/rfc/rfc9110.html#section-3.1
@@ -485,3 +686,7 @@ All sources were opened on 26 December 2026.
 [stripe-refund]: https://docs.stripe.com/api/refunds/create
 [stripe-cancel]: https://docs.stripe.com/api/payment_intents/cancel
 [winand]: https://use-the-index-luke.com/no-offset
+[3339]: https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6
+[8259-numbers]: https://www.rfc-editor.org/rfc/rfc8259.html#section-6
+[zalando-money]: https://opensource.zalando.com/restful-api-guidelines/#173
+[stripe-units]: https://docs.stripe.com/currencies#minor-units

@@ -6,6 +6,7 @@
 - tell application state from resource state
 - compare sessions, opaque tokens and signed tokens
 - plan how to end a login before it expires
+- find what else hides in one server's memory, and add a second server safely
 
 **Before you start:** know resources (lesson 1) and `401` and `403` (lesson 2).
 
@@ -80,20 +81,22 @@ HTTP itself is also called stateless. The standard says that each message can be
 | **Example** | "Is on page 3", "filled in the first screen" | The balance, a payment, a saved draft |
 | **Belongs** | With the client | On the server |
 
-> [!example]
-> Paging shows the difference. Here the server must remember where each client is:
+> [!compare]
+> Paging shows the difference.
 >
-> ```http
-> GET /payments/next HTTP/1.1
-> Host: api.example.com
-> ```
+> - Here the server must remember where each client is:
 >
-> Here the request says it:
+>   ```http
+>   GET /payments/next HTTP/1.1
+>   Host: api.example.com
+>   ```
 >
-> ```http
-> GET /payments?after=81&limit=20 HTTP/1.1
-> Host: api.example.com
-> ```
+> - Here the request says it:
+>
+>   ```http
+>   GET /payments?after=81&limit=20 HTTP/1.1
+>   Host: api.example.com
+>   ```
 
 What if the server really must keep unfinished work, for example so that a customer can continue on another phone? Then make it a resource with its own URI, such as `/transfer-drafts/42`. It is now ordinary data that any server can load, and no longer a hidden memory.
 
@@ -108,6 +111,46 @@ What if the server really must keep unfinished work, for example so that a custo
 > - [x] Which page of a list the client is on
 >
 > Where a client is in its work belongs with the client. The other two are data, so they belong on the server.
+
+## What else hides in memory
+
+Logins are what customers notice first. Other things break in the same way:
+
+| Kept on one server | What people notice with two servers | Where it belongs |
+|---|---|---|
+| An uploaded file on its disk | The file opens sometimes, and is missing at other times | In storage that all servers share |
+| The first half of a form | The second screen has forgotten the first | In the app, or in a draft with its own URI |
+| A timer for a nightly job | The job runs once on each server, so customers get two reminders | In one scheduler, or behind a lock in the database |
+| A copy of a value that changes | Two customers see different values at the same moment | On each server, if everyone can accept a short delay |
+
+> [!compare]
+> A customer uploads a receipt and opens it a minute later.
+>
+> - The file is on the disk of the server that received it:
+>
+>   ```text
+>   server 1   POST /receipts      201
+>   server 2   GET  /receipts/81   404
+>   ```
+>
+> - The file is in shared storage:
+>
+>   ```text
+>   server 1   POST /receipts      201
+>   server 2   GET  /receipts/81   200
+>   ```
+
+> [!key idea]
+> Memory isn't forbidden. Twelve-Factor allows it as a [brief cache for one piece of work][12factor]. Ask one question: if this disappeared now, would the next request still get a right answer? If yes, it may stay.
+
+> [!check]
+> Each server keeps its own copy of the exchange rate for 60 seconds. What can happen with two servers?
+>
+> - [ ] Customers are logged out
+> - [x] For up to a minute, two customers see different rates
+> - [ ] The rate is lost when a server restarts
+>
+> The copies are made at different moments. After a restart, the server reads the rate again, so nothing is lost. Whether the delay is acceptable is a business decision.
 
 ## Who is this? Sessions and tokens
 
@@ -129,6 +172,35 @@ Cookie: SID=k7Qz4vX9
 ```
 
 The id means nothing by itself. The server [looks up the rest][6265-session].
+
+Here is one login with a shared store and two servers:
+
+> [!steps]
+> 1. **Log in.** Server 1 checks the password, saves the session in the store and sends the id to the customer.
+>
+>    ```text
+>    server 1   POST /login     204
+>    store      k7Qz4vX9 = customer 7
+>    ```
+>
+> 2. **Ask for the balance.** The request reaches server 2. It has never seen this customer, so it looks up the id.
+>
+>    ```text
+>    server 2   GET /balance    200
+>    ```
+>
+> 3. **Log out.** Any server can delete the session from the store.
+>
+>    ```text
+>    server 1   POST /logout    204
+>    store      k7Qz4vX9 is gone
+>    ```
+>
+> 4. **Try the old id again.** The lookup finds nothing, on every server.
+>
+>    ```text
+>    server 2   GET /balance    401
+>    ```
 
 ### Opaque token
 
@@ -156,6 +228,40 @@ Authorization: Bearer 8xLOxBtZp8
 > ```
 
 It has a signature, so any server with the right key can check it without a lookup.
+
+Take a small one apart to see why a change gets noticed:
+
+> [!steps]
+> 1. **Split it at the dots.** A signed token has [three parts][7515-parts]: a header, the facts and the signature.
+>
+>    ```text
+>    eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+>    eyJzdWIiOiJjdXN0b21lci03IiwiZXhwIjoxNzk4MzAwODAwfQ
+>    lNcl9hogghzSqSDn9wmIX5kiwwcW3xv1mug8QNNPqKQ
+>    ```
+>
+> 2. **Decode the middle part.** You need no key for this. It is only another way of writing the text.
+>
+>    ```json
+>    {"sub":"customer-7","exp":1798300800}
+>    ```
+>
+> 3. **Try to become customer 8.** Change the 7 to an 8 and encode it again. One character is different.
+>
+>    ```text
+>    eyJzdWIiOiJjdXN0b21lci04IiwiZXhwIjoxNzk4MzAwODAwfQ
+>    ```
+>
+> 4. **Check the signature.** The server calculates it again from the first two parts, and it doesn't match. Without the key, you can't make one that does. The answer is `401`.
+>
+>    ```text
+>    sent     lNcl9hogghzS...
+>    needed   6xeTkS_YnfXq...
+>    ```
+
+This token is signed with one **shared secret**, so every server that can check tokens can also make them. With a **key pair**, the login server signs with a private key, and the others check with a [public key that needn't be secret][owasp-keys]. That is safer when many services check the same tokens.
+
+The four kinds of proof side by side:
 
 | Proof | Lookup for each request | End it at once |
 |---|---|---|
@@ -197,6 +303,24 @@ HTTP/1.1 401 Unauthorized
 WWW-Authenticate: Bearer realm="payments", error="invalid_token", error_description="The token expired"
 ```
 
+> [!compare]
+> The same token, sent in two ways.
+>
+> - In the URI, it is copied into logs and histories:
+>
+>   ```http
+>   GET /balance?access_token=8xLOxBtZp8 HTTP/1.1
+>   Host: api.example.com
+>   ```
+>
+> - In the header, it stays out of them:
+>
+>   ```http
+>   GET /balance HTTP/1.1
+>   Host: api.example.com
+>   Authorization: Bearer 8xLOxBtZp8
+>   ```
+
 For JWTs, check all of this on **every** request:
 
 1. The signature, with an algorithm that **you** chose. Don't trust the token's own `alg` value: some libraries [accepted tokens][8725-alg] that an attacker had changed to `none`.
@@ -205,6 +329,8 @@ For JWTs, check all of this on **every** request:
 4. The time. After `exp`, the token [must not be accepted][7519-exp].
 
 The JWT standard makes [all of these fields optional][7519-claims]. You must decide which ones you require.
+
+The clocks of two servers are never exactly equal. So the standard allows a little extra time after `exp`, [usually a few minutes at most][7519-exp].
 
 > [!caution]
 > **A signed token isn't secret.** Anyone who has it [can read it][owasp-jwt-readable]. Don't put private details in it.
@@ -245,6 +371,46 @@ People often say that JWTs can't be revoked. That is too strong. They can, but e
 The bearer token standard recommends a life of [one hour or less][6750-threats]. Real defaults vary: [Okta][okta-life] uses 60 minutes for its own login server, [Microsoft Entra][entra-life] a random 60 to 90 minutes, and [Auth0][auth0-life] 24 hours for a custom API. Choose the number yourself. It is how long a stolen token keeps working.
 
 Refresh tokens are often **rotated**: each one works once and is replaced. If an old one appears again, either the customer or a thief is using a copy. The server [can't tell which][9700-rotation], so it ends the login for both.
+
+### What a short life costs
+
+Say that 10,000 customers use the app at the same time, and each app gets a new token when the old one expires. The numbers are invented, so put in your own:
+
+| Life of a token | New tokens per second | A stolen token works for |
+|---|---|---|
+| 15 minutes | About 11 | Up to 15 minutes |
+| 60 minutes | About 3 | Up to 60 minutes |
+| 24 hours | About 0.1 | Up to 24 hours |
+
+The first row is 10,000 customers divided by 900 seconds. A shorter life means more work for the login server and less time for a thief.
+
+A deny list stays small for the same reason. An ended token can leave the list once it has expired, because it is refused anyway. With a life of 15 minutes and 2,000 logouts an hour, the list holds about 500 ids.
+
+### Sessions need an end too
+
+A shared session can be deleted at once, but somebody has to do it. Many people just close the app. OWASP asks for [two limits][owasp-timeouts], and the server has to enforce both:
+
+| Limit | Ends the session | Helps against |
+|---|---|---|
+| Idle | Some time after the last request | A phone left on a table |
+| Absolute | Some time after logging in, even when it is in use | A thief who keeps the session busy |
+
+> [!compare]
+> A customer logs out. Someone else copied the session id before that.
+>
+> - Only the cookie is deleted. The copy still works:
+>
+>   ```text
+>   customer   POST /logout    204
+>   thief      GET  /balance   200
+>   ```
+>
+> - The session in the store is deleted too:
+>
+>   ```text
+>   customer   POST /logout    204
+>   thief      GET  /balance   401
+>   ```
 
 > [!check]
 > A signed token with a life of 60 minutes is stolen. Nothing else was added. How long can the thief use it?
@@ -289,6 +455,43 @@ Cache-Control: private, no-store
 >
 > The load moved to the store. More servers in front of it do not make it faster.
 
+## From one server to two
+
+Say that your sessions live in the memory of your only server, and you need a second one. The order of the work matters:
+
+> [!steps]
+> 1. **Set up the shared store**, and watch it like the database. Decide what customers see when it is down. An honest `503` is better than "wrong password".
+> 2. **Release the change at a quiet hour.** The release restarts the server, so the logins in its memory are lost one last time. Tell customer support before it happens.
+> 3. **Prove it with one server.** Log in, restart the server, and ask again with the same session.
+>
+>    ```text
+>    POST /login      204
+>    the server restarts
+>    GET  /balance    200
+>    ```
+>
+> 4. **Look for the other things** that hide in memory: files, forms, timers and copies.
+> 5. **Add the second server**, and write in the log which server answered. One session must work on both.
+>
+>    ```text
+>    server 1   POST /login     204
+>    server 2   GET  /balance   200
+>    ```
+>
+> 6. **Count the `401` answers** before and after. If there are suddenly more, something still lives in one place.
+
+> [!key idea]
+> A restart is a cheap test. It finds most of these problems before your customers do. It doesn't find all of them: a nightly timer looks fine until there are two servers.
+
+> [!check]
+> Sessions are in the shared store. You log in, restart your only server, and get `401`. What does that tell you?
+>
+> - [x] Something that the login needs still lives in memory
+> - [ ] The second server is missing
+> - [ ] The session store is too slow
+>
+> It is easy to miss a part. For example, the server may sign its cookies with a key that it makes up at every start.
+
 ## Which one should you choose?
 
 | Situation | Often a good fit |
@@ -320,6 +523,7 @@ For traditional web applications, OWASP [prefers server-side sessions][owasp-pre
 - Deleting the cookie at logout, but not the session. A copy of the id [still works][owasp-logout].
 - Tokens in URIs.
 - Different signing keys on each server. It looks exactly like the bug in this lesson.
+- A signing key that is made up at every start. Each restart logs everyone out.
 
 **How to find this bug:** run one server only. If the problem goes away, look for something that lives in one server's memory.
 
@@ -330,6 +534,7 @@ For traditional web applications, OWASP [prefers server-side sessions][owasp-pre
 - A shared store and a signed token both fix random logouts.
 - Sessions are easy to end. Signed tokens are easy to check. You pay for one with the other.
 - Check a token fully, on every request.
+- Files, forms, timers and copies can hide in memory too. Restart a server to find them.
 
 ## Exercises
 
@@ -338,6 +543,8 @@ For traditional web applications, OWASP [prefers server-side sessions][owasp-pre
 3. A teammate says: "We use JWTs, so logging out is instant. The app deletes the token." What is missing?
 4. Sessions are in a shared store. Is the API stateless?
 5. Your API accepts tokens from a login server that is shared with a game. A player's token works in the payments API. Which check is missing?
+6. A customer starts an export, and the app asks `GET /exports/12` until it is ready. The status is in the memory of the server that does the work. There are three servers. What does the app see?
+7. Tokens have a life of 30 minutes, and 6,000 customers use the app at the same time. About how many new tokens per second is that? How long does a stolen one work?
 
 ### Answers
 
@@ -346,10 +553,12 @@ For traditional web applications, OWASP [prefers server-side sessions][owasp-pre
 3. **Only one copy was deleted.** A stolen copy works until it expires. Use a short life, and a deny list if it must stop at once.
 4. **It depends on the meaning.** The server processes keep nothing, so you can add and restart them freely. In Fielding's strict sense, the session is still client context on the server.
 5. **The audience (`aud`).** The payments API must refuse tokens that weren't made for it.
+6. **The right status about one time in three.** The other two servers don't know this export. Keep the status in the database, and any server can answer.
+7. **About 3 per second**, because 6,000 divided by 1,800 seconds is 3.3. A stolen token works for up to 30 minutes.
 
 ## References
 
-All sources were opened on 26 December 2026.
+All sources were opened on 26 December 2026. The parts about the inside of a token, keys and time limits were checked on 30 December 2026.
 
 **Standards and official guidance**
 
@@ -357,6 +566,7 @@ All sources were opened on 26 December 2026.
 - [RFC 6265: HTTP State Management Mechanism](https://www.rfc-editor.org/rfc/rfc6265.html), Proposed Standard. A replacement is [close to publication][6265bis]
 - [RFC 6750: Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750.html), Proposed Standard
 - [RFC 7009: Token Revocation](https://www.rfc-editor.org/rfc/rfc7009.html) and [RFC 7662: Token Introspection](https://www.rfc-editor.org/rfc/rfc7662.html), Proposed Standards
+- [RFC 7515: JSON Web Signature](https://www.rfc-editor.org/rfc/rfc7515.html), Proposed Standard
 - [RFC 7519: JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519.html), Proposed Standard
 - [RFC 8725: JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html), Best Current Practice. A replacement is [close to publication][8725bis]
 - [RFC 9700: OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700.html), Best Current Practice
@@ -385,6 +595,7 @@ All sources were opened on 26 December 2026.
 [6750-errors]: https://www.rfc-editor.org/rfc/rfc6750.html#section-3.1
 [6750-threats]: https://www.rfc-editor.org/rfc/rfc6750.html#section-5.3
 [7009-notes]: https://www.rfc-editor.org/rfc/rfc7009.html#section-3
+[7515-parts]: https://www.rfc-editor.org/rfc/rfc7515.html#section-3.1
 [7519-claims]: https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1
 [7519-exp]: https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.4
 [7662]: https://www.rfc-editor.org/rfc/rfc7662.html#section-2
@@ -400,6 +611,8 @@ All sources were opened on 26 December 2026.
 [owasp-storage]: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#the-localstorage-api
 [owasp-logout]: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#expire-and-max-age-attributes
 [owasp-prefer]: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html#not-using-jwts
+[owasp-keys]: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html#public-key-signatures-vs-mac
+[owasp-timeouts]: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#automatic-session-expiration
 [owasp-jwt-readable]: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html#signed-jwts-are-not-confidential
 [aws-sticky]: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html#duration-based-stickiness
 [azure-scale]: https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/scale-out#recommendations

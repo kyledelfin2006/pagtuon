@@ -2,7 +2,7 @@ import type { Element, ElementContent, Root, RootContent, Text } from 'hast'
 import { type Highlight, locate, visible } from './lessonNotes'
 
 /** The roles a block can have. In a lesson file: a quote whose first line is [!definition], [!key idea] and so on. */
-export const ROLES = ['definition', 'example', 'caution', 'key idea', 'check'] as const
+export const ROLES = ['definition', 'example', 'caution', 'key idea', 'check', 'compare', 'steps'] as const
 const MARKER = /^\[!([a-z ]+)\]\s*/
 
 type Parent = Root | Element
@@ -40,6 +40,75 @@ function checkOf(content: Element[]): Element {
   ])
 }
 
+const label = (text: string) => element('role-label', { dataSkip: true }, [{ type: 'text', value: text }])
+const isEvidence = (node: ElementContent) => isElement(node) && (node.tagName === 'pre' || node.tagName === 'table')
+const itemsOf = (list: Element) => list.children.filter(isElement)
+
+/** The words of a list item in boxes of their own, apart from code and tables. A list without blank lines has no paragraphs. */
+function wordsApart(item: Element): Element[] {
+  const parts: Element[] = []
+  let words: Element | null = null
+  for (const node of item.children) {
+    if (isEvidence(node)) {
+      parts.push(node as Element)
+      words = null
+    } else if (words) words.children.push(node)
+    else if (isElement(node) || (node.type === 'text' && node.value.trim())) {
+      words = element('div', { className: ['step-text'] }, [node])
+      parts.push(words)
+    }
+  }
+  return parts
+}
+
+/** Written as a list of two: first what to avoid, then what is better. */
+function compareOf(content: Element[]): Element {
+  const sides = content.map((node) => {
+    if (node.tagName !== 'ul') return node
+    const items = itemsOf(node).map((item, index) => {
+      const side = index === 0 ? 'Avoid' : 'Better'
+      return element('li', { className: [`compare-${side.toLowerCase()}`] }, [label(side), ...wordsApart(item)])
+    })
+    return element('ul', { className: ['compare'] }, items)
+  })
+  return element('div', { className: ['role', 'role-compare'] }, sides)
+}
+
+/** Written as a numbered list. Code or a table in a step is the evidence for it, and can stand beside the words. */
+function stepsOf(content: Element[]): Element {
+  const steps = content.map((node) =>
+    node.tagName === 'ol'
+      ? element('ol', node.properties, itemsOf(node).map((item) => element('li', {}, [element('div', { className: ['step'] }, wordsApart(item))])))
+      : node,
+  )
+  return element('div', { className: ['role', 'role-steps'] }, [label('Step by step'), ...steps])
+}
+
+/** Moves each answer of the list below "Answers" into the question with the same number, closed until it is opened. */
+export function hideAnswers() {
+  return (tree: Root) => {
+    const nodes = tree.children.filter(isElement)
+    const title = nodes.findIndex((node) => {
+      const [text] = node.children
+      return node.tagName === 'h3' && text?.type === 'text' && text.value === 'Answers'
+    })
+    const [questions, heading, answers] = [nodes[title - 1], nodes[title], nodes[title + 1]]
+    if (questions?.tagName !== 'ol' || answers?.tagName !== 'ol') return
+    const hidden = itemsOf(answers)
+    // Better a list in sight than an answer below the wrong question.
+    if (hidden.length !== itemsOf(questions).length) return
+    itemsOf(questions).forEach((question, index) => {
+      question.children.push(
+        element('details', { className: ['answer'] }, [
+          element('summary', { dataSkip: true }, [{ type: 'text', value: 'Answer' }]),
+          element('div', {}, hidden[index]!.children),
+        ]),
+      )
+    })
+    tree.children = tree.children.filter((node) => node !== heading && node !== answers)
+  }
+}
+
 /** Turns quotes that start with a role into blocks with a label. Any other quote stays as it is. */
 export function markRoles() {
   return function visit(tree: Parent) {
@@ -53,11 +122,13 @@ export function markRoles() {
       const first = node.children.find(isElement)!
       const text = first.children[0] as Text
       text.value = text.value.replace(MARKER, '')
-      if (role === 'check') return checkOf(node.children.filter(isElement))
-      const label = element('p', { className: ['role-label'], dataSkip: true }, [
-        { type: 'text', value: role[0]!.toUpperCase() + role.slice(1) },
-      ])
-      return element('div', { className: ['role', `role-${role.replace(' ', '-')}`] }, [label, ...node.children])
+      // "[!steps]" can be alone in its paragraph.
+      const content = node.children.filter(isElement).filter((part) => part !== first || text.value || first.children.length > 1)
+      if (role === 'check') return checkOf(content)
+      if (role === 'compare') return compareOf(content)
+      if (role === 'steps') return stepsOf(content)
+      const name = label(role[0]!.toUpperCase() + role.slice(1))
+      return element('div', { className: ['role', `role-${role.replace(' ', '-')}`] }, [name, ...node.children])
     })
   }
 }

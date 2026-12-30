@@ -17,8 +17,13 @@
   background: var(--color-highlight-pink);
 }
 
+/* Code is on a dark panel in both themes, so its own text colour can't be read on a highlight. */
+.markdown pre .highlight {
+  color: var(--color-text);
+}
+
 [data-highlight] {
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 
 /* A line under the text says that there is a note, without relying on the colour. */

@@ -162,3 +162,75 @@ test('blocks show their role, and a check answers at once and can be tried again
   await userEvent.click(check.getByRole('radio', { name: 'Two' }))
   expect(check.getByRole('status')).toHaveTextContent('Right. One for each match.')
 })
+
+const hint = () => screen.queryByRole('button', { name: 'Got it' })
+
+test('a first visit explains highlighting, until the reader says so', async () => {
+  const page = open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Got it' }))
+  expect(hint()).not.toBeInTheDocument()
+  expect(document.querySelector('.lesson')).toHaveFocus()
+
+  page.unmount()
+  open()
+  await screen.findByText(/None yet/)
+  expect(hint()).not.toBeInTheDocument()
+})
+
+test('the first highlight is proof enough, also after it was removed', async () => {
+  const page = open()
+  await screen.findByRole('button', { name: 'Got it' })
+  await userEvent.click(within(await select('Read this first.')).getByRole('button', { name: 'Yellow' }))
+  expect(hint()).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Remove highlight: Read this first.' }))
+
+  page.unmount()
+  open()
+  await screen.findByText(/None yet/)
+  expect(hint()).not.toBeInTheDocument()
+})
+
+test('someone with highlights in another lesson is not told again, but another account is', async () => {
+  localStorage.setItem(`lesson-highlights:${ana.createdAt}:l2`, '[]')
+  const page = open()
+  await screen.findByText(/None yet/)
+  expect(hint()).not.toBeInTheDocument()
+
+  page.unmount()
+  vi.mocked(api.profile).mockResolvedValue({ ...ana, createdAt: '2026-12-02T08:00:00Z' })
+  open()
+  expect(await screen.findByRole('button', { name: 'Got it' })).toBeInTheDocument()
+})
+
+test('the hint can be closed when the browser does not save', async () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Got it' }))
+  expect(hint()).not.toBeInTheDocument()
+})
+
+test('the list of sections counts the highlights', async () => {
+  open()
+  expect(await screen.findByRole('link', { name: 'Your highlights' })).toBeInTheDocument()
+  await userEvent.click(within(await select('Read this first.')).getByRole('button', { name: 'Yellow' }))
+  expect(screen.getByRole('link', { name: 'Your highlights (1)' })).toBeInTheDocument()
+})
+
+test('a highlight in a closed answer opens the answer', async () => {
+  const lesson = await api.lesson('l1')
+  vi.mocked(api.lesson).mockResolvedValue({
+    ...lesson,
+    markdown: `${markdown}\n\n## Exercises\n\n1. Why?\n\n### Answers\n\n1. Because it is.`,
+  })
+  open()
+  const answer = (await screen.findByText('Because it is.')).closest('details')!
+  answer.open = true
+  await userEvent.click(within(await select('Because it is.')).getByRole('button', { name: 'Yellow' }))
+  answer.open = false
+
+  const list = within(screen.getByRole('region', { name: 'Your highlights' }))
+  await userEvent.click(list.getByRole('button', { name: 'Because it is.' }))
+  expect(document.querySelector<HTMLDetailsElement>('.lesson details')!.open).toBe(true)
+})

@@ -42,3 +42,17 @@ test.each(lessons)('$name uses only roles that exist', ({ text }) => {
   expect(container.querySelector('blockquote')).toBeNull()
   expect(container.textContent).not.toMatch(/\[!/)
 })
+
+test.each(lessons)('$name hides an answer below every exercise', ({ text }) => {
+  const { container } = render(<Markdown text={text} part="details" highlights={[]} />)
+  const questions = [...container.querySelectorAll('[data-section="section-exercises"] > ol > li')]
+  expect(questions.length).toBeGreaterThan(0)
+  for (const question of questions) expect(question.querySelectorAll(':scope > details')).toHaveLength(1)
+})
+
+test.each(lessons)('$name compares exactly two things at a time', ({ text }) => {
+  const { container } = render(<Markdown text={text} />)
+  for (const comparison of container.querySelectorAll('.role-compare')) {
+    expect(comparison.querySelectorAll('.compare > li')).toHaveLength(2)
+  }
+})
