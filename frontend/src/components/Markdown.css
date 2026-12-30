@@ -3,6 +3,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-16);
   max-width: var(--reading-width);
+  /* A long name in code breaks rather than leave the page. */
+  overflow-wrap: break-word;
 }
 
 .markdown :is(ul, ol) {
@@ -67,7 +69,11 @@
   background: transparent;
 }
 
-/* Cells wrap instead of scrolling, so that a table fits a phone. */
+/* Cells wrap, so that a table fits a phone. One that still doesn't fit scrolls here, not with the page. */
+.table-box {
+  overflow-x: auto;
+}
+
 .markdown table {
   width: 100%;
   border-collapse: collapse;
@@ -78,7 +84,6 @@
   border-bottom: var(--border) solid var(--color-line);
   text-align: left;
   vertical-align: top;
-  overflow-wrap: break-word;
 }
 
 .markdown th {

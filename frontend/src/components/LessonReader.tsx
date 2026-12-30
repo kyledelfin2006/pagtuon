@@ -121,7 +121,8 @@ function Reader({ lesson, owner, unknownOwner }: { lesson: Lesson; owner: string
     const section = article.current!.querySelector(`[data-section="${stopped!.section}"]`)
     const block = (section?.children[stopped!.block] ?? section) as HTMLElement | null
     if (!block) return
-    block.tabIndex = -1
+    // A wide table can have focus already, and must stay a stop for the Tab key.
+    if (block.tabIndex < 0) block.tabIndex = -1
     block.focus({ preventScroll: true })
     block.scrollIntoView({ block: 'start' })
   }

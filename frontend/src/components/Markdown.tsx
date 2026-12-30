@@ -8,6 +8,7 @@ import { hideAnswers, markHighlights, markRoles } from './lessonMarkup'
 import type { Highlight } from './lessonNotes'
 import './Markdown.css'
 import { RoleLabel } from './RoleLabel'
+import { ScrollTable } from './ScrollTable'
 import { sectionId } from './sections'
 
 /**
@@ -18,8 +19,8 @@ type Part = 'all' | 'introduction' | 'essentials' | 'details'
 
 type Props = { text: string; part?: Part; highlights?: Highlight[] }
 
-// Not HTML elements, so the type doesn't know them. markRoles makes them, and nothing in a text can.
-const components = { 'inline-check': InlineCheck, 'role-label': RoleLabel } as Components
+// The last two are not HTML elements, so the type doesn't know them. markRoles makes them, and nothing in a text can.
+const components = { table: ScrollTable, 'inline-check': InlineCheck, 'role-label': RoleLabel } as Components
 
 /**
  * Raw HTML in the text is ignored, because the plugin that would allow it is not installed. The sanitizer is

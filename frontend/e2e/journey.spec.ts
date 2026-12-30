@@ -324,6 +324,49 @@ test('the account forms fit a small phone and explain what is wrong', async ({ p
   await expectAccessible(page)
 })
 
+test('no lesson makes a small phone scroll sideways, and a wide table scrolls with the keyboard', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 390, height: 800 })
+  // The demo account of the README. This test only reads, and an address may register just five accounts an hour.
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('learner@pagtuon.test')
+  await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.goto('/lessons')
+  const links = page.locator('main a[href^="/lessons/"]')
+  await expect(links.first()).toBeVisible()
+  const lessons = new Set(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href')!)))
+
+  let wideTables = 0
+  for (const lesson of lessons) {
+    await page.goto(lesson)
+    await expect(page.getByRole('heading', { name: 'The rest of the lesson' })).toBeVisible()
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect.soft(overflow, `${lesson} at ${width}`).toBe(0)
+    }
+    const wide = page.getByRole('group', { name: 'Table that scrolls sideways' })
+    // A box becomes a stop for the Tab key a moment after the window changes.
+    const wrongStops = () =>
+      page
+        .locator('.table-box')
+        .evaluateAll((all) => all.filter((box) => box.scrollWidth > box.clientWidth !== box.matches('[tabindex="0"]')).length)
+    await expect.poll(wrongStops).toBe(0)
+    await expectAccessible(page)
+    if ((await wide.count()) === 0) continue
+    wideTables++
+    await wide.first().focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => wide.first().evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
+  }
+  // Without one, the keyboard was not tested.
+  expect(wideTables).toBeGreaterThan(0)
+})
+
 test('the dark theme is readable and remembered', async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   const dark = page.locator('html[data-theme="dark"]')

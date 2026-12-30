@@ -104,6 +104,31 @@ test('Tab leads from the selected text to the colours', async () => {
   expect(screen.getByRole('button', { name: 'Yellow' })).toHaveFocus()
 })
 
+test('going on at a wide table leaves it a stop for the Tab key', async () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: () => void) {}
+      observe() {
+        this.callback()
+      }
+      disconnect() {}
+    },
+  )
+  vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+  vi.mocked(api.lesson).mockResolvedValue({
+    id: 'l1', module: 'databases', title: 'Joins', quickCheck: [], passed: false,
+    markdown: '# Joins\n\n## First\n\nText.\n\n## Later\n\n| Id |\n|---|\n| 1 |',
+  })
+  localStorage.setItem(`lesson-place:${ana.createdAt}:l1`, JSON.stringify({ section: 'section-later', block: 1 }))
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Continue reading' }))
+
+  const table = screen.getByRole('group', { name: 'Table that scrolls sideways' })
+  expect(table).toHaveFocus()
+  expect(table).toHaveAttribute('tabindex', '0')
+})
+
 test('another account in the same browser does not see the highlights', async () => {
   const page = open()
   await userEvent.click(within(await select('Read this first.')).getByRole('button', { name: 'Yellow' }))
