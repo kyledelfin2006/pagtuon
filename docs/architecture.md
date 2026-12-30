@@ -347,7 +347,7 @@ Display names are 1 to 50 characters without control characters. They are stored
 | Extra statuses | 429 for rate limits; 409 also for `EMAIL_TAKEN`, `LESSON_REQUIRED`, `HINT_MISMATCH`, `NO_MORE_HINTS` |
 | Two quick hint requests | Reveal one hint, since both ask for the same `level`. The button is also disabled while a request runs |
 | How long a lesson may be | Each opens with "The essentials", which is enough for the quick check and the scenario. The rest goes deeper and is not graded |
-| Lessons in the REST APIs module | Four are built. [The roadmap](lessons/rest-apis.md) lists the others and records the decisions |
+| Lessons in the REST APIs module | Seven are built. [The roadmap](lessons/rest-apis.md) lists the others and records the decisions |
 
 ---
 

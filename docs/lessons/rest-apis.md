@@ -1,6 +1,6 @@
 # REST APIs module: roadmap and plan
 
-Status: **lessons 1 to 4 and seven scenarios are built** (2026-12-26). The sources are in
+Status: **lessons 1 to 7 and seven scenarios are built** (2026-12-30). The sources are in
 [rest-apis-sources.md](rest-apis-sources.md).
 
 ## 1. Where the module stood before
@@ -26,7 +26,7 @@ request and response examples, sources, and explanations for its questions.
 
 ## 2. Roadmap
 
-Lessons 1 to 4 are this project. The rest are proposals. The topics come from comparing the
+Lessons 1 to 4 were the first project, and 5 to 7 were added later. The rest are proposals. The topics come from comparing the
 [Microsoft](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design),
 [Google](https://google.aip.dev/general) and [Zalando](https://opensource.zalando.com/restful-api-guidelines/) API
 guidelines, the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) and the IETF
@@ -39,18 +39,20 @@ documents in section 6. The order is our own judgment.
 | 2 | HTTP status codes | 1 | **Built** (rewritten) |
 | 3 | Statelessness | 1, 2 | **Built** |
 | 4 | Idempotency | 1, 2 | **Built** |
-| 5 | Caching | 2, 3, 4 | Proposed |
-| 6 | Partial updates and concurrent edits | 2, 4 | Proposed |
-| 7 | Large collections: pagination and bulk work | 1, 4 | Proposed |
-| 8 | Authentication, authorization and API security | 2, 3 | Proposed |
-| 9 | Rate limits, timeouts and retries | 2, 4 | Proposed |
-| 10 | Long-running work and webhooks | 2, 4 | Proposed |
-| 11 | Versioning and retiring APIs | 1, 2 | Proposed |
-| 12 | Describing and testing APIs with OpenAPI | 1, 2 | Proposed |
+| 5 | Lists that don't blow up | 1 | **Built** |
+| 6 | Errors people can act on | 2 | **Built** |
+| 7 | Who's asking, and what can they do? | 2, 3 | **Built** |
+| 8 | Caching | 2, 3, 4 | Proposed |
+| 9 | Partial updates and concurrent edits | 2, 4 | Proposed |
+| 10 | Bulk work on large collections | 4, 5 | Proposed |
+| 11 | Rate limits, timeouts and retries | 2, 4 | Proposed |
+| 12 | Long-running work and webhooks | 2, 4 | Proposed |
+| 13 | Versioning and retiring APIs | 1, 2 | Proposed |
+| 14 | Describing and testing APIs with OpenAPI | 1, 2 | Proposed |
 
 Until lesson 0 exists, lesson 1 says what a reader should know about HTTP before starting.
 
-## 3. The four lessons
+## 3. The lessons
 
 Every lesson follows the same shape: objectives and prerequisites, a realistic problem, concepts from basic to advanced,
 worked HTTP examples, trade-offs, common mistakes and edge cases, summary, exercises with explained answers,
@@ -122,9 +124,22 @@ survives retries; prevent lost updates.
 8. Proving with tests that repeats do no harm
 9. Limits: idempotent is not "exactly once", and side effects such as emails
 
+### Lessons 5 to 7
+
+They were added on 2026-12-30. Each recaps in a sentence what lessons 1 to 3 teach, links to it, and goes further.
+
+| Lesson | Goes beyond |
+|---|---|
+| Lists that don't blow up (`lists-that-dont-blow-up`) | Offset and cursor in lesson 1: default and maximum size, tie-breakers, cursor contents, safe sorting |
+| Errors people can act on (`errors-people-can-act-on`) | Error bodies in lesson 2: problem types, one format, account leaks, reference ids, Spring |
+| Who's asking, and what can they do? (`whos-asking`) | 401 and 403 in lesson 2, tokens in lesson 3: authorization, API keys, OAuth, ownership checks |
+
+The default page size of 20 and the maximum of 100 are the lesson's own choice. The opening messages are invented.
+These three lessons have no scenario.
+
 ### Scenarios
 
-Seven scenarios use these lessons, and each lesson has at least one. Their order, difficulty and sources are in
+Seven scenarios use lessons 1 to 4, and each of those has at least one. Their order, difficulty and sources are in
 [scenarios.md](../scenarios.md).
 
 ## 4. Changes to the code
@@ -228,3 +243,4 @@ All of these passed on 2026-12-26.
 | 2026-12-28 | Claim check of all four lessons: 14 wordings or links corrected. Lesson 2 adds `403` to the choices for a low balance |
 | 2026-12-30 | Lesson 3 deepened as a pilot: two new sections, three walkthroughs, three comparisons and two exercises. The existing sentences stayed, because saved highlights depend on them |
 | 2026-12-30 | Lessons 1, 2 and 4 deepened in the same way: two new sections and two exercises each, with walkthroughs and comparisons |
+| 2026-12-30 | Lessons 5 to 7 added: lists, errors and access. Proposed lessons renumbered |

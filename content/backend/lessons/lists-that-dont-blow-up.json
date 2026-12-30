@@ -1,0 +1,37 @@
+{
+  "id": "lists-that-dont-blow-up",
+  "module": "rest-apis",
+  "title": "Lists that don't blow up",
+  "order": 5,
+  "body": "lists-that-dont-blow-up.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A client sends GET /payments without a limit. What should the server do?",
+      "choices": ["Return every payment", "Return one page of the default size", "Refuse the request"],
+      "answer": 1,
+      "explanation": "A default keeps every answer small, even for clients that never ask for a page."
+    },
+    {
+      "id": "q2",
+      "question": "The maximum page size is 100, and 100 items arrive with a next link. What does the client know?",
+      "choices": ["There are more results", "These are all the results", "The request failed"],
+      "answer": 0,
+      "explanation": "The next link says that the list continues. The number of items does not."
+    },
+    {
+      "id": "q3",
+      "question": "New payments arrive while a customer reads newest first. Which paging keeps their place?",
+      "choices": ["An offset", "A larger offset", "A cursor"],
+      "answer": 2,
+      "explanation": "A cursor continues after the last item seen. An offset counts from the top, which has moved."
+    },
+    {
+      "id": "q4",
+      "question": "A client sends ?sort=colour, and payments can't be sorted by colour. What is the best answer?",
+      "choices": ["400, with a message that names the parameter", "200, in any order", "500"],
+      "answer": 0,
+      "explanation": "Ignoring it would give a list that only looks sorted."
+    }
+  ]
+}

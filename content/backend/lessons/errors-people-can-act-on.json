@@ -1,0 +1,37 @@
+{
+  "id": "errors-people-can-act-on",
+  "module": "rest-apis",
+  "title": "Errors people can act on",
+  "order": 6,
+  "body": "errors-people-can-act-on.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "Which member of a Problem Details body should a program use to decide what to do?",
+      "choices": ["detail", "title", "type"],
+      "answer": 2,
+      "explanation": "type identifies the kind of problem. The other two are text for people and may be reworded."
+    },
+    {
+      "id": "q2",
+      "question": "A form has three invalid fields. What helps the person most?",
+      "choices": ["Report the first one", "Report all three, each with its field", "Answer 500"],
+      "answer": 1,
+      "explanation": "The person can fix everything in one go."
+    },
+    {
+      "id": "q3",
+      "question": "The server fails unexpectedly. What belongs in the response?",
+      "choices": ["A general message and a reference number", "The stack trace", "The failed SQL query"],
+      "answer": 0,
+      "explanation": "Internal details help attackers and not customers. The reference leads support to the log."
+    },
+    {
+      "id": "q4",
+      "question": "Where should the full exception go?",
+      "choices": ["In the response body", "In a protected server log, under the same reference", "Nowhere"],
+      "answer": 1,
+      "explanation": "The team needs the details, and the caller does not."
+    }
+  ]
+}

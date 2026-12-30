@@ -7,6 +7,9 @@ status of each draft with the IETF Datatracker, on the same day.
 On 2026-12-28, every cited claim was compared with its source, and MDN's page on `302` was added.
 On 2026-12-30, RFC 7515 was added to lesson 3, and the pages behind its new parts were opened again. The sources behind the
 new parts of lessons 1, 2 and 4 were opened on the same day.
+The sources of lessons 5 to 7 were also opened on 2026-12-30. A script requested each link and searched the page for the
+words behind the main claims. The list queries of lesson 5 were run on PostgreSQL 18. The Java in lessons 5 to 7 was not
+compiled, and the status of these RFCs was not checked again.
 
 - **Standard:** published by the IETF. A lesson may say "must" or "should" because of it.
 - **Registry:** an official list kept by IANA.
@@ -106,6 +109,52 @@ new parts of lessons 1, 2 and 4 were opened on the same day.
 | [MDN, crypto.randomUUID()](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID) | Convention | A random key in the browser, only over HTTPS |
 | [Leach, Implementing Stripe-like idempotency keys](https://brandur.org/idempotency-keys) | Convention (personal article, 2017) | Working in stages when another company is called |
 
+## Lesson 5: Lists that don't blow up
+
+| Source | Kind | Supports |
+|---|---|---|
+| [RFC 8288, Web Linking](https://www.rfc-editor.org/rfc/rfc8288.html) | Standard | The `Link` header and `next` |
+| [WHATWG URL Standard](https://url.spec.whatwg.org/) | Standard (WHATWG) | `+` is read as a space |
+| [AIP-158, Pagination](https://google.aip.dev/158) | Convention | Lowering a large page size; opaque tokens; authorization on every page |
+| [PostgreSQL, LIMIT and OFFSET](https://www.postgresql.org/docs/18/queries-limit.html) | Convention (product documentation) | Skipped rows are computed; a unique order is needed |
+| [PostgreSQL, Row comparisons](https://www.postgresql.org/docs/18/functions-comparisons.html) | Convention (product documentation) | Comparing a row of values |
+| [Stripe, Pagination](https://docs.stripe.com/api/pagination) | Convention | Default 10, maximum 100 |
+| [GitHub, List repository issues](https://docs.github.com/en/rest/issues/issues) | Convention | Default 30, maximum 100 |
+| [OWASP API4:2023](https://api-security.owasp.org/editions/2023/en/0xa4-unrestricted-resource-consumption) | Convention | Unlimited page sizes as a risk |
+| [OWASP, SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) | Convention | Column names and order chosen in code |
+
+## Lesson 6: Errors people can act on
+
+| Source | Kind | Supports |
+|---|---|---|
+| [RFC 9457, Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) | Standard | Members, `about:blank`, extensions, the validation example |
+| [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | Standard | `400`, `422`, `401` with `WWW-Authenticate`, `404` to hide |
+| [Spring, Error responses](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html) | Convention (product documentation) | `ProblemDetail` and its base handler |
+| [Spring, Validation](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html) | Convention (product documentation) | Two validation exceptions |
+| [Spring Boot 4.2.1, ErrorProperties](https://raw.githubusercontent.com/spring-projects/spring-boot/v4.2.1/core/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/web/ErrorProperties.java) | Convention (source code) | Stack trace and message are off by default |
+| [OWASP, Error Handling](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html) | Convention | No technical details in responses |
+| [OWASP, REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | No secrets in logs or URLs; what API keys do not do |
+| [OWASP, Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) | Convention | The same answer for known and unknown accounts |
+| [Shopware advisory](https://github.com/shopware/shopware/security/advisories/GHSA-gqc5-xv7m-gcjq) | Convention (advisory) | Error codes that revealed accounts |
+
+## Lesson 7: Who's asking, and what can they do?
+
+| Source | Kind | Supports |
+|---|---|---|
+| [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | Standard | `400`, `422`, `401` with `WWW-Authenticate`, `404` to hide |
+| [RFC 6749, OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html) | Standard | The four roles; client credentials |
+| [RFC 6750, Bearer tokens](https://www.rfc-editor.org/rfc/rfc6750.html) | Standard | Bearer tokens and their error names |
+| [RFC 7636, PKCE](https://www.rfc-editor.org/rfc/rfc7636.html) | Standard | PKCE |
+| [RFC 9700, OAuth security](https://www.rfc-editor.org/rfc/rfc9700.html) | Best Current Practice | PKCE, password grant, implicit flow |
+| [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) | Standard (OpenID Foundation) | Login and ID tokens |
+| [Spring Security, Method security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html) | Convention (product documentation) | `@EnableMethodSecurity` |
+| [Spring Security, JWT resource server](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) | Convention (product documentation) | The audience check is not on by default |
+| [OWASP API1:2023](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization) | Convention | Object level authorization |
+| [OWASP, IDOR Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html) | Convention | Scoping lookups to the signed-in user |
+| [OWASP, REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | Convention | No secrets in logs or URLs; what API keys do not do |
+| [KrebsOnSecurity, USPS](https://krebsonsecurity.com/2018/11/usps-site-exposed-data-on-60-million-users/) | Convention (journalism, one source) | The 2018 incident |
+| [KrebsOnSecurity, First American](https://krebsonsecurity.com/2019/05/first-american-financial-corp-leaked-hundreds-of-millions-of-title-insurance-records/) | Convention (journalism) | The 2019 incident |
+
 ## Recheck these first
 
 | What | Why |
@@ -113,4 +162,5 @@ new parts of lessons 1, 2 and 4 were opened on the same day.
 | RFC 6265 and RFC 8725 | Both replacements were in the RFC Editor's queue |
 | The Idempotency-Key draft | It can change, and expires on 2027-05-25 |
 | `QUERY` | Support in frameworks, proxies and browsers was not researched |
-| Company figures, such as token and key lifetimes | They change without notice |
+| Company figures, such as token and key lifetimes and page sizes | They change without notice |
+| The Java in lessons 5 to 7 | It was not compiled |

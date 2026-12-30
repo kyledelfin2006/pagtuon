@@ -198,7 +198,7 @@ test('the scenario fits a phone in one column', async ({ page }) => {
 
   await press(page, 'link', 'Dashboard')
   await press(page, 'link', 'Lessons')
-  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
+  await expect(restApis(page).getByText('0 of 7 passed')).toBeVisible()
   await fits()
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
@@ -344,7 +344,7 @@ test('the dark theme is readable and remembered', async ({ page }, testInfo) => 
   await expect(page.getByRole('log').first()).toBeVisible()
   await check('scenario')
   await page.goto('/lessons')
-  await expect(restApis(page).getByText('0 of 4 passed')).toBeVisible()
+  await expect(restApis(page).getByText('0 of 7 passed')).toBeVisible()
   await check('lessons')
   await press(page, 'link', 'HTTP status codes')
   await expect(page.getByRole('heading', { name: 'The essentials' })).toBeVisible()
