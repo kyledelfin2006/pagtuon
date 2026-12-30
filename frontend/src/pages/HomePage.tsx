@@ -20,6 +20,9 @@ const DIFFICULTY: Record<Difficulty, string> = {
 
 const STATUS: Record<ScenarioStatus, string> = { done: 'Done', open: 'Open', locked: 'Locked' }
 
+/** How long the page waits for how far the learner is. A later answer is left out, so the book never changes under a click. */
+const DETAILS_WAIT_MS = 1_000
+
 function isStarted(details: Scenario) {
   return details.stepNumber > 1 || details.requiredLessonId !== null || details.revealedHints.length > 0
 }
@@ -29,8 +32,11 @@ export function HomePage() {
   const { data, error, reload } = useLoad('home', async () => {
     const [track, progress] = await Promise.all([api.track(), api.progress()])
     const open = track.scenarios.filter((scenario) => scenario.status === 'open')
-    // At most one for each module. Only shows how far the learner is, so the dashboard also works without it.
-    const loaded = await Promise.all(open.map((scenario) => api.scenario(scenario.id).catch(() => null)))
+    // Usually one for each module. Only shows how far the learner is, so the dashboard also works without it.
+    const timeUp = new Promise<null>((resolve) => setTimeout(resolve, DETAILS_WAIT_MS, null))
+    const loaded = await Promise.all(
+      open.map((scenario) => Promise.race([api.scenario(scenario.id).catch(() => null), timeUp])),
+    )
     const details = loaded.filter((scenario) => scenario !== null)
     const started = details.filter(isStarted).map((scenario) => scenario.id)
     const next = open.find((scenario) => started.includes(scenario.id)) ?? open[0]

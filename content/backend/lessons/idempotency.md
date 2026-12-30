@@ -325,7 +325,7 @@ Look at the `500` in the first row. While Stripe v1 keeps the key, retrying give
 
 ### When you are the receiver
 
-Repeats also come from the other side. A payment provider tells you about events, and it may send the same one again when your answer is late. The fix is the same: save the id of the event first.
+Repeats also come from the other side. A payment provider tells you about events, and it may send the same one again when your answer is late. The fix is the same: save the id of the event, and handle it only if the id is new.
 
 > [!compare]
 > The provider sends event `evt_51`, "payment 81 succeeded", twice.
@@ -340,18 +340,29 @@ Repeats also come from the other side. A payment provider tells you about events
 > - Only the first one is handled:
 >
 >   ```text
->   evt_51    INSERT 1 row, sends a receipt
+>   evt_51    INSERT 1 row, saves a receipt to send
 >   evt_51    INSERT 0 rows, nothing to do
 >   ```
 
 ```sql
+BEGIN;
+
 INSERT INTO handled_events (event_id)
 VALUES ('evt_51')
 ON CONFLICT (event_id) DO NOTHING
 RETURNING event_id;
+
+-- Only if that returned a row:
+INSERT INTO receipts_to_send (payment_id) VALUES (81);
+
+COMMIT;
 ```
 
-Answer both messages with a 2xx. If you answer the second with an error, the provider keeps sending it.
+Don't send the receipt here. If the server crashes after it saves the event but before it sends the receipt, the next message finds the event and does nothing, so the customer never gets a receipt. In **one transaction**, a crash undoes both, and the next message starts clean.
+
+A background job then sends the saved receipts. It can crash too, after sending a receipt but before marking it as sent, and then it sends that one again. If the email service accepts a key, pass the same one each time.
+
+After the commit, answer both messages with a 2xx. If you answer the second with an error, the provider keeps sending it.
 
 > [!check]
 > The app gets `409`, because its first request is still running. What should it do?

@@ -113,6 +113,19 @@ test('works without knowing how far the scenario is', async () => {
   expect(screen.getByText('Up to 100 XP')).toBeInTheDocument()
 })
 
+test('a slow answer about how far a scenario is does not hold up the page', async () => {
+  vi.mocked(api.track).mockResolvedValue({
+    scenarios: [...scenarios, scenario('d1', 'Unpaid charges', 'open', 'beginner', 'databases')],
+  })
+  const never = new Promise<Scenario>(() => {})
+  vi.mocked(api.scenario).mockImplementation((id) => (id === 'd1' ? Promise.resolve(details({ id, stepNumber: 2 })) : never))
+  open()
+
+  // What did arrive in time still counts.
+  expect(await screen.findByRole('link', { name: 'Continue: Unpaid charges' }, { timeout: 3000 })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Lost money' })).toHaveAttribute('href', '/scenarios/s2')
+})
+
 test('says so when every scenario is done', async () => {
   vi.mocked(api.track).mockResolvedValue({ scenarios: [scenarios[0]!] })
   open()
