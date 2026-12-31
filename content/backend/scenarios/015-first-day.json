@@ -1,0 +1,109 @@
+{
+  "id": "backend-015",
+  "track": "backend",
+  "title": "The first day",
+  "skill": "Can test a rule exactly at its edge",
+  "difficulty": "beginner",
+  "lessonId": "finding-the-cases-that-break",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Cora", "role": "Store Owner", "text": "I opened my eatery today, and two customers paid with your app! But my sales list says that I sold nothing." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "Her first day, and we show her an empty page? What will she tell her neighbors?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "Both payments are in the ticket. Yesterday's new store has a complete list, so it's not every new store." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "The rule is: the list of a day has every store that was opened on or before that day." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "This code has a test, and it's green. Compare the two stores." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "sales list for 7 December: started\nwarning  sale 510  store 88 is not in the list, skipped\nwarning  sale 514  store 88 is not in the list, skipped\nsales list for 7 December: finished, 212 stores, 2 sales skipped" },
+    { "type": "ticket", "content": "Ticket 231, Customer Support\nStore 88, Cora's Eatery, opened 7 December, 09:12\n  sale 510   7 December, 10:15   450 pesos   completed\n  sale 514   7 December, 14:00   300 pesos   completed\nStore 87, opened 6 December: its list for 7 December is right" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why are Aling Cora's two sales missing from the list of 7 December?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Store 87 works and store 88 doesn't. Which fact about them is different?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "A store is left out of the list on the day it opens", "correct": true, "feedback": "Right. Store 88 opened on the day of the list and is missing. Store 87 opened one day earlier and is there." },
+        { "id": "b", "text": "The payments failed", "correct": false, "feedback": "The ticket shows both as completed. The customers really paid." },
+        { "id": "c", "text": "They were made near midnight and count for another day", "correct": false, "feedback": "They were made at 10:15 and 14:00, in the middle of the day." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This code decides whether a store belongs in the list of a day. Which line breaks the rule?",
+      "lines": [
+        "boolean belongsInList(Store store, LocalDate day) {",
+        "  LocalDate opened = store.openedOn();",
+        "  return opened.isBefore(day);",
+        "}"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. isBefore means earlier, not the same day. The rule says on or before, so it should be !opened.isAfter(day).",
+        "incorrect": "This line only gets the date. Look for the one that compares, and read it next to the rule."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Is 7 December before 7 December?" }
+      ],
+      "next": "green"
+    },
+    "green": {
+      "type": "choice",
+      "question": "The only test asks: a store opened on 1 December, is it in the list of 7 December? It expects yes. Why didn't it find the mistake?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try 1 December in the wrong code, and then in the right code. What do you get?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "It expects the wrong answer", "correct": false, "feedback": "Yes is right for that store. It opened before 7 December, so it belongs in the list." },
+        { "id": "b", "text": "It never ran", "correct": false, "feedback": "Kuya Migs says that it's green, so it ran and passed." },
+        { "id": "c", "text": "1 December is far from the edge, where right and wrong code agree", "correct": true, "feedback": "Right. The two versions differ on a single day, and the test doesn't ask about that day." }
+      ],
+      "next": "dates"
+    },
+    "dates": {
+      "type": "choice",
+      "question": "You add two tests for the list of 7 December. On which days did the stores in them open?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which is the last opening day that still belongs in the list? And the first that doesn't?" },
+        { "from": "Kuya Migs", "text": "You need one date on each side of the edge." }
+      ],
+      "choices": [
+        { "id": "a", "text": "5 and 6 December", "correct": false, "feedback": "Both are on the same side: yes for each, also with the mistake." },
+        { "id": "b", "text": "7 and 8 December", "correct": true, "feedback": "Right. The 7th is the last day that belongs in the list, and the 8th is the first that doesn't. Together they hold the edge in place." },
+        { "id": "c", "text": "2 and 3 December", "correct": false, "feedback": "They behave like 1 December, which you already test. More of the same group finds nothing new." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "The code is corrected. What do you write to Aling Cora?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "An empty list scared her. What does she want to know first?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Your sales list is updated once a day. Please look again tomorrow.", "correct": false, "feedback": "Waiting would not have helped: the list of 7 December left her out. It also hides our mistake." },
+        { "id": "b", "text": "A date comparison left out stores with today's date. We have added tests for the edge.", "correct": false, "feedback": "This is useful for the team. She still doesn't know whether she has her money." },
+        { "id": "c", "text": "Your money is safe. We left out your first day by mistake: 2 sales, 750 pesos. Your list is correct now.", "correct": true, "feedback": "Clear. It starts with her money, admits the mistake, and gives a number that she can check." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The next feature has this rule: the welcome offer can be used up to and including 31 December. The code asks today.isBefore(lastDay), and lastDay is 31 December. Which test shows the mistake?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "For each day, say what the rule wants and what the code answers. Where do they differ?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "On 30 December the offer works", "correct": false, "feedback": "The rule says yes, and the code says yes too. This test is green with the mistake." },
+        { "id": "b", "text": "On 31 December the offer works", "correct": true, "feedback": "Right. The rule includes this day, but the code refuses it. It is the same mistake at the other end of a period." },
+        { "id": "c", "text": "On 1 January the offer is refused", "correct": false, "feedback": "That is a good test to keep, but the code already refuses it, so it stays green." }
+      ],
+      "next": null
+    }
+  }
+}

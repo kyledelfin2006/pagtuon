@@ -1,0 +1,137 @@
+{
+  "id": "backend-013",
+  "track": "backend",
+  "title": "The statement that changed",
+  "skill": "Can keep old records true when a price changes",
+  "difficulty": "intermediate",
+  "lessonId": "designing-your-tables",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Rosa", "role": "Store Owner", "text": "On 1 December, my statement for November said 180 pesos in fees. Today the same statement says 225!" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "Did we take too little in November, or do we ask too much now?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "14 store owners wrote to me. What we really took in November matches the statements they got on 1 December." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "Nobody touched the sales of November. And tonight at 20:00, we email the November statement again to every store that asked." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Same store, same month, two answers. Put the two runs next to each other." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Statement for November, Rizal Bakery\n\n1 Dec 06:00  30 charges  sales 9000  fees 180\n8 Dec 14:10  30 charges  sales 9000  fees 225" },
+    { "type": "ticket", "content": "Ticket 222, fee letters sent to the stores\n\nRizal Bakery\n2% until 30 November\n2.5% from 1 December\n\nMabini Mart\n1.5% until 31 October\n2% until 30 November\n2.5% from 1 December" },
+    { "type": "ticket", "content": "Notes from Operations\nStatements are sent at 06:00 on the first day of the next month. A file of each one is saved.\nA new fee is entered at 09:00 on its first day.\nIn the app, a statement is worked out again each time someone opens it." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why did the fees for November go from 180 to 225 pesos?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What is the same in both lines of the log? Then work out how much 180 and 225 are of 9,000." }
+      ],
+      "choices": [
+        { "id": "a", "text": "The statement used the fee of December", "correct": true, "feedback": "Right. 2% of 9,000 is 180, and 2.5% is 225. The new fee was entered between the two runs." },
+        { "id": "b", "text": "Late sales were added to November", "correct": false, "feedback": "Both runs read 30 charges and 9,000 pesos, so no sale was added." },
+        { "id": "c", "text": "A join counted some charges twice", "correct": false, "feedback": "Then the charges and the sales would be higher too. They are the same in both runs." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This is the query of the statement. Which line uses a value of today to work out the fees of November?",
+      "lines": [
+        "SELECT s.name, COUNT(*) AS charges,",
+        "  SUM(c.amount) AS sales,",
+        "  ROUND(SUM(c.amount * s.fee_rate / 100), 2) AS fees",
+        "FROM stores AS s",
+        "JOIN charges AS c ON c.store_id = s.id",
+        "WHERE c.created_at >= '2026-11-01'",
+        "  AND c.created_at < '2026-12-01'",
+        "GROUP BY s.id, s.name;"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. s.fee_rate holds one value for each store: the one that is valid now. The query uses it for every sale, however old.",
+        "incorrect": "This line doesn't work out a fee. Look for the place where the percentage comes in."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which table does each column come from? The letter c is a sale, and s is the store as it is now." }
+      ],
+      "next": "stop"
+    },
+    "stop": {
+      "type": "choice",
+      "question": "It is 17:00, and the emails go out at 20:00. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which numbers do you already know to be right? Read the notes from Operations." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Set the fee back to 2% until the query is repaired", "correct": false, "feedback": "November would look right, but the sales of December would get the wrong fee." },
+        { "id": "b", "text": "Send them, with a note that the fees may be different", "correct": false, "feedback": "The owners can't use a statement that may be wrong, and a note doesn't tell them the right number." },
+        { "id": "c", "text": "Stop the emails, and send the saved files of 1 December instead", "correct": true, "feedback": "Right. Those files were made before the new fee was entered, and they match the money that was taken. No data has to change tonight." }
+      ],
+      "next": "design"
+    },
+    "design": {
+      "type": "choice",
+      "question": "Now the real repair. Where does the fee of a sale belong?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What does each number describe: the store, or one sale?" },
+        { "from": "Kuya Migs", "text": "Could the two numbers be different, and both be right?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Only in stores, because each fact is stored once", "correct": false, "feedback": "The fee of the store today and the fee of that sale are two facts. They only looked the same until 1 December." },
+        { "id": "b", "text": "On the charge, saved when the sale is made", "correct": true, "feedback": "Right. A later change can't reach it. A table of fees with start dates can work too, but then every query must find the right one." },
+        { "id": "c", "text": "In stores, with the columns old_fee and new_fee", "correct": false, "feedback": "Mabini Mart has had three fees already. Two columns run out, and they don't say which sale had which fee." }
+      ],
+      "next": "source"
+    },
+    "source": {
+      "type": "choice",
+      "question": "The old charges have no saved fee yet. Mabini Mart sold for 2,000 pesos in October and 4,000 in November. What do you fill in?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Read the letters to Mabini Mart. Did October and November have the same fee?" },
+        { "from": "Kuya Migs", "text": "Work out 1.5% of 2,000 and 2% of 4,000." }
+      ],
+      "choices": [
+        { "id": "a", "text": "The fee from the letters that was valid on the day of each sale", "correct": true, "feedback": "Right. That is 30 pesos for October and 80 for November, 110 together. It is what the store agreed to." },
+        { "id": "b", "text": "2% for every old charge, because that was the fee before the change", "correct": false, "feedback": "That gives 120 pesos, 10 too much. In October, the fee of Mabini Mart was 1.5%." },
+        { "id": "c", "text": "The fee that is in stores now, so that no charge is left empty", "correct": false, "feedback": "That gives 150 pesos. An empty field shows that something is missing, but a wrong fee looks like a fact." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Stores keep selling while you work. Put the repair in order.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "You can't save a fee in a column that isn't there." },
+        { "from": "Kuya Migs", "text": "What happens to a sale that is made while you fill in the old ones?" },
+        { "from": "Kuya Migs", "text": "Column, new sales, old sales, compare, switch." }
+      ],
+      "items": [
+        { "id": "compare", "text": "Compare the fees of the old months with the saved files" },
+        { "id": "new", "text": "Save the fee with every new sale" },
+        { "id": "switch", "text": "Let the statement read the fee from charges" },
+        { "id": "column", "text": "Add an empty column fee_rate to charges" },
+        { "id": "old", "text": "Fill in the old charges from the letters" }
+      ],
+      "correctOrder": ["column", "new", "old", "compare", "switch"],
+      "feedback": {
+        "correct": "Exactly. No sale falls into a gap, and you compare the numbers before a store owner sees them.",
+        "incorrect": "Not yet. New sales must save their fee before you fill in the old ones, or some are missed. The owners see the result last."
+      },
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A colleague wants to save the store's phone number on every charge too, just like the fee. Support uses the number to call a store about old sales. What do you answer?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The store gets a new phone. Which number does Support need for a sale from last year?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, an old sale should keep the phone number of its day", "correct": false, "feedback": "Then Support would call a number that may not work any more." },
+        { "id": "b", "text": "No, Support needs the number of today", "correct": true, "feedback": "The phone number is a fact about the store, not about a sale. Keep it once, in stores." },
+        { "id": "c", "text": "Yes, the query gets simpler, and disk space is cheap", "correct": false, "feedback": "Space isn't the problem. When a store gets a new number, every one of its charges would have to change." }
+      ],
+      "next": null
+    }
+  }
+}

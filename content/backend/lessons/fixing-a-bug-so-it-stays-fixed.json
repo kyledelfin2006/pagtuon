@@ -1,0 +1,46 @@
+{
+  "id": "fixing-a-bug-so-it-stays-fixed",
+  "module": "testing",
+  "title": "Fixing a bug so it stays fixed",
+  "goal": "Start a fix with a test that fails.",
+  "order": 5,
+  "body": "fixing-a-bug-so-it-stays-fixed.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "When do you write the test for a bug?",
+      "choices": ["After the release", "Before the fix", "Only if the bug comes back"],
+      "answer": 1,
+      "explanation": "While the bug is still there, you can see the test fail. That shows that it notices this bug."
+    },
+    {
+      "id": "q2",
+      "question": "What is a regression?",
+      "choices": [
+        "Something that worked and is broken again",
+        "A test that runs slowly",
+        "A feature that was never built"
+      ],
+      "answer": 0,
+      "explanation": "The double charge was fixed once and came back. A regression test is there to notice that."
+    },
+    {
+      "id": "q3",
+      "question": "The bug is a double charge. Which failure shows that your test found it?",
+      "choices": ["The bank object is null", "401, not logged in", "Expected 1 charge but was 2"],
+      "answer": 2,
+      "explanation": "The other two are mistakes in the setup of the test. They say nothing about the double charge."
+    },
+    {
+      "id": "q4",
+      "question": "The test is green after the fix. What else belongs to the job?",
+      "choices": [
+        "Delete the test, because the bug is gone",
+        "Look for the same mistake in other places",
+        "Change the expected value"
+      ],
+      "answer": 1,
+      "explanation": "The same mistake is often made more than once. Keep the test too, and run it on every change."
+    }
+  ]
+}

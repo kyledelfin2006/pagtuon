@@ -151,7 +151,8 @@ reported with its file name.
 
 The REST APIs module has a [roadmap and plan](docs/lessons/rest-apis.md) and a
 [source log](docs/lessons/rest-apis-sources.md). The Databases module has a
-[roadmap with its sources](docs/lessons/databases.md).
+[roadmap with its sources](docs/lessons/databases.md). The Testing module has a
+[roadmap with its sources](docs/lessons/testing.md) too.
 
 ## Learn how it works
 

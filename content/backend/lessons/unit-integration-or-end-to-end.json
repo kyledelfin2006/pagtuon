@@ -1,0 +1,46 @@
+{
+  "id": "unit-integration-or-end-to-end",
+  "module": "testing",
+  "title": "Unit, integration or end-to-end?",
+  "goal": "Pick the smallest test that can still find the problem.",
+  "order": 3,
+  "body": "unit-integration-or-end-to-end.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "The shop sends pesos and the payment service reads centavos. Which test finds it?",
+      "choices": [
+        "A unit test of the shop",
+        "A test that runs both parts together",
+        "A unit test of the payment service"
+      ],
+      "answer": 1,
+      "explanation": "Each part is right about its own unit. The difference shows only when one reads what the other sends."
+    },
+    {
+      "id": "q2",
+      "question": "Which test fits best for the edges of a fee calculation?",
+      "choices": ["A unit test", "An end-to-end test", "A test with the real database"],
+      "answer": 0,
+      "explanation": "Only the calculation has to run. The test is fast, and a failure points straight at the rule."
+    },
+    {
+      "id": "q3",
+      "question": "What is an end-to-end test good for?",
+      "choices": [
+        "Every edge case of every rule",
+        "Finding the exact line of a mistake",
+        "Showing that an important path works as a whole"
+      ],
+      "answer": 2,
+      "explanation": "It runs everything, as a customer would. It is slower, and a failure can have many causes."
+    },
+    {
+      "id": "q4",
+      "question": "What limits the problems that a test can find?",
+      "choices": ["The number of its lines", "The parts that it really runs", "The name that the team gives it"],
+      "answer": 1,
+      "explanation": "A part that doesn't run can't fail. Ask what runs, whatever the test is called."
+    }
+  ]
+}

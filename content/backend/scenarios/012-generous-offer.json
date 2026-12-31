@@ -1,0 +1,125 @@
+{
+  "id": "backend-012",
+  "track": "backend",
+  "title": "The generous offer",
+  "skill": "Can notice what a summary leaves out",
+  "difficulty": "intermediate",
+  "lessonId": "counting-and-summarizing",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Ben", "role": "Store Owner", "text": "Your advance looks good, but I must pay back 100 pesos every day. Some days I sell nothing at all." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "He sells for 500 pesos a day. That is a strong store! Why does he worry?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "The daily payment is 20% of the average sales per day. Every day of the week counts, also when a store is closed." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "His charges are in the ticket. Rizal Bakery got an offer too, and Aling Rosa is happy with hers." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "No errors, and the total is right. Do the division yourself." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "06:00:00  advance offers: started, week of 2 to 8 November\n06:00:01  Mabini Mart    4 rows  total 2000  average 500  payment 100\n06:00:01  Rizal Bakery   7 rows  total 2100  average 300  payment  60\n06:00:01  advance offers: finished, 0 errors" },
+    { "type": "ticket", "content": "Ticket 221, Mabini Mart\nCharges from 2 to 8 November:\nid 51   2 Nov   300 pesos\nid 52   2 Nov   200 pesos\nid 53   3 Nov   400 pesos\nid 54   5 Nov   600 pesos\nid 55   8 Nov   500 pesos" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Mabini Mart sold for 2,000 pesos in seven days. Why does the report say 500 a day?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "2,000 divided by what makes 500? Then look for that number in the ticket." }
+      ],
+      "choices": [
+        { "id": "a", "text": "A charge was counted twice", "correct": false, "feedback": "The five charges make exactly 2,000, so the total is right." },
+        { "id": "b", "text": "The two charges of 2 November were counted as two days", "correct": false, "feedback": "Then the report would divide by 5 and say 400." },
+        { "id": "c", "text": "The total was divided by four days", "correct": true, "feedback": "Right. 2,000 / 4 = 500. Only the days with a sale were used." }
+      ],
+      "next": "where"
+    },
+    "where": {
+      "type": "choice",
+      "question": "The query reads the charges of that week, adds them up for each day with GROUP BY, and takes the average of those sums. Where did the other three days go?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Is there a row for 4 November in the ticket?" },
+        { "from": "Kuya Migs", "text": "GROUP BY sorts rows into boxes. Who makes a box when there is no row?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "They never became a group", "correct": true, "feedback": "Right. Groups are made only from rows that exist, and those days have no charge." },
+        { "id": "b", "text": "AVG skipped them, because their total was 0", "correct": false, "feedback": "AVG skips NULL, not 0. And there was no total to skip." },
+        { "id": "c", "text": "WHERE removed them, because it checks the dates", "correct": false, "feedback": "All seven dates are inside the week. On these three there was no charge to remove." }
+      ],
+      "next": "meaning"
+    },
+    "meaning": {
+      "type": "choice",
+      "question": "Three averages can be worked out from the ticket. Which one belongs in this offer?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "SQL can't answer this one. Read again what Ma'am Reyes wrote." }
+      ],
+      "choices": [
+        { "id": "a", "text": "500, the average of the days on which he sold something", "correct": false, "feedback": "That is a true number, but it answers another question. He pays every day, so 100 a day is 700 a week, or 35% of his sales." },
+        { "id": "b", "text": "285.71, the average of all seven days", "correct": true, "feedback": "Right. Every day of the week counts, also when the store is closed. 20% of that is 57.14 pesos a day." },
+        { "id": "c", "text": "400, the average of his five charges", "correct": false, "feedback": "That is the size of a charge, not the sales of a day." }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "A table called days holds the seven dates of the week. You still take the average of the sums for each day. Which change gives 285.71?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Say what each idea shows for 4 November: no row, NULL or 0." },
+        { "from": "Kuya Migs", "text": "AVG skips NULL. Does it skip 0?" },
+        { "from": "Kuya Migs", "text": "You need two things: a row for each day, and a 0 in the empty ones." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Keep reading only charges, and use COALESCE(SUM(amount), 0) for each day", "correct": false, "feedback": "Still 500. COALESCE replaces a NULL, but a day without a row has nothing to replace." },
+        { "id": "b", "text": "Start from days, LEFT JOIN the charges, and use SUM(amount) for each day", "correct": false, "feedback": "Still 500. The empty days are there now, but their sum is NULL, and AVG skips it." },
+        { "id": "c", "text": "Start from days, LEFT JOIN the charges, and turn an empty sum into 0", "correct": true, "feedback": "Right. Now there are seven sums, and three of them are 0. 2,000 / 7 = 285.71." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "The new report lists each day of Mabini Mart. It shows 1 charge on 4 November, a day without sales. Which line is wrong?",
+      "lines": [
+        "SELECT d.day,",
+        "  COALESCE(SUM(c.amount), 0) AS total,",
+        "  COUNT(*) AS charges",
+        "FROM days AS d",
+        "LEFT JOIN charges AS c",
+        "  ON c.store_id = 1 AND c.created_at::date = d.day",
+        "GROUP BY d.day",
+        "ORDER BY d.day;"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. COUNT(*) counts rows, also the empty one of 4 November. COUNT(c.id) counts only real charges, so it gives 0.",
+        "incorrect": "This line doesn't count anything. The total of 4 November is right, but the number of charges isn't."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "After the LEFT JOIN, 4 November has one row, filled with NULL. What counts that row?" }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "Mang Ben wants to accept the offer today. What do you write to him?",
+      "choices": [
+        { "id": "a", "text": "Our GROUP BY left out three days, so the average was computed over four groups. We are changing the query to use an outer join.", "correct": false, "feedback": "True, but he still doesn't know what he would pay, or whether to accept." },
+        { "id": "b", "text": "Please don't accept yet. We forgot the days without sales. You would pay back 57.14 pesos a day, not 100. A new offer is coming.", "correct": true, "feedback": "Clear. He knows what to do now, what was wrong and what the right number is." },
+        { "id": "c", "text": "Your sales are too low for this advance, so we are taking the offer back.", "correct": false, "feedback": "His sales didn't change. Our average was wrong, and nobody decided to take the offer back." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Sir Ramon wants a list of the stores that have never sold anything. A colleague runs SELECT store_id, COUNT(*) FROM charges GROUP BY store_id. What does it show for those stores?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which table does the query read? Are those stores in it?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "They are listed with 0", "correct": false, "feedback": "The query knows only the rows that it reads, and it never opens the table of stores." },
+        { "id": "b", "text": "They are listed with NULL", "correct": false, "feedback": "Even a NULL needs a row to stand in. These stores have no row in charges." },
+        { "id": "c", "text": "They are not listed", "correct": true, "feedback": "It is the same mistake: the stores he asks about are the ones that are missing. Start from stores, not from charges." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "what-a-test-should-prove",
+  "module": "testing",
+  "title": "What a test should prove",
+  "goal": "Write a check that fails when the feature is broken.",
+  "order": 1,
+  "body": "what-a-test-should-prove.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A test calls feeFor and has no assertion. The fee is wrong. What does the test do?",
+      "choices": ["It fails", "It passes", "It prints the right fee"],
+      "answer": 1,
+      "explanation": "Nothing looks at the result, so a wrong fee goes unnoticed. The test would only notice a crash."
+    },
+    {
+      "id": "q2",
+      "question": "Where should the expected fee in a test come from?",
+      "choices": ["The written rule", "The output of the program", "The same formula, copied into the test"],
+      "answer": 0,
+      "explanation": "The other two compare the code with itself. A mistake in the code would be in the test too."
+    },
+    {
+      "id": "q3",
+      "question": "Why should you see a new test fail once?",
+      "choices": [
+        "To make the coverage higher",
+        "To measure how fast it is",
+        "To know that it can notice the problem"
+      ],
+      "answer": 2,
+      "explanation": "A test that has never failed may not be able to. A failure for the reason that you expected shows that it can."
+    },
+    {
+      "id": "q4",
+      "question": "A package has 100% coverage. What does that show?",
+      "choices": ["Every line ran during the tests", "Every result was checked", "There are no bugs"],
+      "answer": 0,
+      "explanation": "Coverage counts the lines that ran. A test can run a line and never check what it did."
+    }
+  ]
+}

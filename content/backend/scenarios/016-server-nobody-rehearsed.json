@@ -1,0 +1,143 @@
+{
+  "id": "backend-016",
+  "track": "backend",
+  "title": "The server nobody rehearsed",
+  "skill": "Can tell which parts a test really ran",
+  "difficulty": "intermediate",
+  "lessonId": "unit-integration-or-end-to-end",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Nena", "role": "Store owner", "text": "One customer scans my QR code and it works. The next one gets an error. The line is out the door!" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "We rehearsed for three weeks, and every test was green. How can this happen on the first day?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "At 09:00 we moved all payments to the new system. It runs on two servers, pay-1 and pay-2." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "Many say that it works when they try again. Some had to try four times." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Don't change any code yet. Read what the servers say, and then what our rehearsal really ran." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "09:00:01  pay-1  version 2.0  POST /payments  201\n09:00:01  pay-2  version 2.0  POST /payments  503  no answer from bank-old:8443\n09:00:02  pay-1  version 2.0  POST /payments  201\n09:00:02  pay-2  version 2.0  POST /payments  503  no answer from bank-old:8443\n09:00:03  pay-1  version 2.0  POST /payments  201" },
+    { "type": "ticket", "content": "Report of the rehearsal\n412 unit tests         green  calculations only\n38 integration tests   green  payment code, database, fake bank\n6 end-to-end tests     green  app, pay-1, database, bank's test system\n\nNotes\n- pay-2 already serves the store's website. We left it out, so that the tests couldn't slow the website down.\n- pay-1 alone can carry all payments of a busy day." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why do some payments fail?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Read only the lines with 503. What do they have in common?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "pay-2 asks for the bank at an old address", "correct": true, "feedback": "Right. Every 503 comes from pay-2, and it is looking for bank-old. A customer who tries again may land on pay-1." },
+        { "id": "b", "text": "The bank is down this morning", "correct": false, "feedback": "In the same second, pay-1 reaches the bank without any trouble." },
+        { "id": "c", "text": "Too many customers are paying at once", "correct": false, "feedback": "pay-2 already fails on its first payment, and pay-1 never does. The number of customers makes no difference." }
+      ],
+      "next": "green"
+    },
+    "green": {
+      "type": "choice",
+      "question": "456 tests were green. Why did none of them show this?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "For each row of the report, ask which parts really ran." },
+        { "from": "Kuya Migs", "text": "In which row can you find pay-2?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "456 tests are too few for a payment system", "correct": false, "feedback": "Ten times as many tests of the same parts would be just as green." },
+        { "id": "b", "text": "The end-to-end tests ran against the bank's test system", "correct": false, "feedback": "That is a real difference, but not this one. pay-1 was tested the same way, and it works today." },
+        { "id": "c", "text": "pay-2 didn't run in any of them", "correct": true, "feedback": "Right. A part that doesn't run can't fail. The note says that it was left out, and why." }
+      ],
+      "next": "now"
+    },
+    "now": {
+      "type": "choice",
+      "question": "The line in the store is getting longer. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look at the last note of the report." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Switch off all payments until the mistake is corrected", "correct": false, "feedback": "pay-1 works. This would stop the payments that succeed too." },
+        { "id": "b", "text": "Send all payments to pay-1", "correct": true, "feedback": "Right. pay-1 works, and the report says that it can carry a busy day alone. Now you can repair pay-2 without hurry." },
+        { "id": "c", "text": "Ask customers to try again until it works", "correct": false, "feedback": "They already do, up to four times. pay-2 would go on failing for the next person in line." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Ana writes a check to run after every release. /checks/bank says whether a server reaches the bank. pay-2 still has the old address, but her check is green. Which line is the reason?",
+      "lines": [
+        "void everyServerReachesTheBank() {",
+        "  List<String> servers = List.of(\"pay-1\", \"pay-2\");",
+        "  for (String server : servers) {",
+        "    Response answer = live.get(\"pay-1\", \"/checks/bank\");",
+        "    assertEquals(200, answer.status(), server);",
+        "  }",
+        "}"
+      ],
+      "correctLine": 4,
+      "feedback": {
+        "correct": "Yes. It asks pay-1 twice. With server in place of \"pay-1\", it says: pay-2 ==> expected: <200> but was: <503>.",
+        "incorrect": "This line does its part. The check should ask each server once. Which one does it really ask?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Go through the loop a second time, now with pay-2. What changes?" }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Ana's check now asks both servers. Put the way back for pay-2 in order. No customer should be the first to try it.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "A check that you have never seen red proves little. Run it before you correct anything." },
+        { "from": "Kuya Migs", "text": "Customers come last, and only a few at first." }
+      ],
+      "items": [
+        { "id": "few", "text": "Send a small part of the payments to pay-2, and watch them" },
+        { "id": "correct", "text": "Correct the address of the bank on pay-2" },
+        { "id": "half", "text": "Share all payments between both servers again" },
+        { "id": "red", "text": "Run the check, and see it fail for pay-2" },
+        { "id": "green", "text": "Run the check again, and see it pass for both" }
+      ],
+      "correctOrder": ["red", "correct", "green", "few", "half"],
+      "feedback": {
+        "correct": "Exactly. The check found the mistake, then the correction, and only a few customers met pay-2 first.",
+        "incorrect": "Not yet. See the check fail, correct the address, see it pass, and only then let customers in, a few at first."
+      },
+      "next": "all"
+    },
+    "all": {
+      "type": "choice",
+      "question": "Sir Ramon says: \"From now on, run all 456 tests on both servers!\" What do you suggest?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Both servers run version 2.0. What can still differ between them?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes. A test that ran on only one server is worth nothing", "correct": false, "feedback": "The 412 unit tests are about calculations. The same code calculates the same fee on both servers." },
+        { "id": "b", "text": "No. The mistake is corrected, so the tests we have are enough", "correct": false, "feedback": "They were green this morning as well. The next wrong setting would get through again." },
+        { "id": "c", "text": "Run the short check on every server after each release, and leave the unit tests as they are", "correct": true, "feedback": "Right. The code is the same, but the settings can differ. So check on each server what depends on its settings." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "What do you write to Aling Nena?",
+      "choices": [
+        { "id": "a", "text": "Payments work again. One of our two servers couldn't reach the bank. Payments that showed an error never reached the bank, so nobody was charged for them.", "correct": true, "feedback": "Clear. She can go on selling, and she can answer the customers who worry about paying twice." },
+        { "id": "b", "text": "pay-2 had an old value for the bank's address, and our end-to-end tests covered only pay-1.", "correct": false, "feedback": "That is for the team. She wants to know whether she can sell, and whether anyone paid twice." },
+        { "id": "c", "text": "All our tests were green, so please check the internet connection in your store.", "correct": false, "feedback": "Her connection was fine. The tests were green because they left out the server that failed." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The app sends a payment for 5 January as 05/01/2027. The API reads the month first and plans it for 1 May. The app's tests and the API's tests are green. What is the smallest test that can show this?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which two parts disagree? Both must run. Does anything else have to?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "One more unit test of how the API reads dates", "correct": false, "feedback": "It would show that the API reads the month first, just as its team intended. The app isn't there to disagree." },
+        { "id": "b", "text": "One that gives the API a date written by the app's own code", "correct": true, "feedback": "Right. Both parts that disagree run, and nothing else has to. It expects 5 January and gets 1 May." },
+        { "id": "c", "text": "One with a real phone, both servers and the bank", "correct": false, "feedback": "It could show the mistake, but it is much larger than needed. The servers and the bank have no part in it." }
+      ],
+      "next": null
+    }
+  }
+}

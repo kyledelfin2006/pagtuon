@@ -1,0 +1,139 @@
+{
+  "id": "backend-018",
+  "track": "backend",
+  "title": "The three who were missed",
+  "skill": "Can start a fix with a test that fails for the right reason",
+  "difficulty": "intermediate",
+  "lessonId": "fixing-a-bug-so-it-stays-fixed",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Tomas", "role": "Customer", "text": "You wrote that everyone who paid twice on Monday has the money back. I don't. I paid 299 pesos twice!" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "I told the newspapers yesterday that this is solved. Is it back?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "On Monday the monthly fee was collected twice by mistake. That job is corrected. On Tuesday a second job looked for the double charges and sent the refunds." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "Three customers have written so far. I put Mang Tomas next to Aling Nena, who did get her refund." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Don't change anything yet. What do the three have that the other 41 don't?" }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Tue 08:00:00  refund job: started, reads Monday's charges\nTue 08:00:04  refund job: 41 customers paid twice\nTue 08:00:09  refund job: 41 refunds sent\nTue 08:00:09  refund job: finished, 0 errors" },
+    { "type": "ticket", "content": "Ticket 244, Customer Support, Wednesday\nMang Tomas\n  Mon 09:00  299 pesos  try 1  declined\n  Mon 12:00  299 pesos  try 2  paid\n  Mon 12:00  299 pesos  try 2  paid\n  refunds: none\nAling Nena\n  Mon 09:00  299 pesos  try 1  paid\n  Mon 09:00  299 pesos  try 1  paid\n  refunds: Tue, 299 pesos\nThe other two look like Mang Tomas.\nNobody was charged twice after Monday." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why does Mang Tomas have no refund?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Compare the two customers line by line. Look at the column in the middle." }
+      ],
+      "choices": [
+        { "id": "a", "text": "His refund was sent, but his bank is slow", "correct": false, "feedback": "The ticket shows no refund for him. A bank can't be slow with money that was never sent." },
+        { "id": "b", "text": "The refund job didn't find charges that were paid at the second try", "correct": true, "feedback": "Right. His card was declined first and tried again later. Aling Nena paid at the first try, and she was found." },
+        { "id": "c", "text": "The monthly fee is still collected twice", "correct": false, "feedback": "Nobody was charged twice after Monday. Those charges are old. Only the refund is missing." }
+      ],
+      "next": "smaller"
+    },
+    "smaller": {
+      "type": "choice",
+      "question": "Before you touch the job, you write a test for it. Which data do you give it?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try each idea with the job as it is today. Which one does it get wrong?" },
+        { "from": "Kuya Migs", "text": "Then take away everything that the mistake doesn't need." }
+      ],
+      "choices": [
+        { "id": "a", "text": "All of Monday's charges, copied from the live database", "correct": false, "feedback": "It would show the mistake, but among thousands of rows nobody sees why. It also puts real customers into a test." },
+        { "id": "b", "text": "One customer with two paid charges, both at the first try", "correct": false, "feedback": "That is Aling Nena. The job finds her, so this test is green today and shows nothing." },
+        { "id": "c", "text": "One customer with two paid charges, both at the second try", "correct": true, "feedback": "Right. It is the smallest case that the job gets wrong. The declined tries, the date and the other customers can go." }
+      ],
+      "next": "red"
+    },
+    "red": {
+      "type": "choice",
+      "question": "The test expects the job to list the customer \"tomas\". You run it before the fix. Which result tells you that it shows this mistake?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Say it in one sentence: we expected him in the list, and the list was..." }
+      ],
+      "choices": [
+        { "id": "a", "text": "expected: <[tomas]> but was: <[]>", "correct": true, "feedback": "Right. He should be in the list, and the list is empty. That is his complaint in one line." },
+        { "id": "b", "text": "NullPointerException: \"this.charges\" is null", "correct": false, "feedback": "It is red, but the job never looked at a charge. Repair the test first." },
+        { "id": "c", "text": "The test passes", "correct": false, "feedback": "Then the test doesn't show the mistake. The job still misses three customers." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This part of the job finds the customers who paid twice. Which line leaves out Mang Tomas?",
+      "lines": [
+        "List<String> paidTwice(List<Charge> charges) {",
+        "  Map<String, Integer> paid = new TreeMap<>();",
+        "  for (Charge charge : charges) {",
+        "    if (charge.paid() && charge.attempt() == 1) {",
+        "      paid.merge(charge.customer(), 1, Integer::sum);",
+        "    }",
+        "  }",
+        "  paid.values().removeIf(times -> times < 2);",
+        "  return List.copyOf(paid.keySet());",
+        "}"
+      ],
+      "correctLine": 4,
+      "feedback": {
+        "correct": "Yes. It counts only first tries. A charge that was paid is a charge, whatever try it was.",
+        "incorrect": "This line is right. The job counts the paid charges of each customer and keeps those with two or more. Which charges does it never count?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Mang Tomas paid at try 2. Follow his charges through the loop." }
+      ],
+      "next": "preview"
+    },
+    "preview": {
+      "type": "choice",
+      "question": "The job is corrected, and all tests are green. You first let it only show its list for Monday, without sending money. It lists 44 customers. What now?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "44 paid twice. How many of them are still waiting for money?" },
+        { "from": "Kuya Migs", "text": "What happened on Tuesday at 08:00:09?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Send the refunds, because all 44 really paid twice", "correct": false, "feedback": "41 of them got their money on Tuesday. They would get it a second time, and you can't simply take it back." },
+        { "id": "b", "text": "Go back to the old job, because 44 is too many", "correct": false, "feedback": "The old job lists the same 41 again, and never the three." },
+        { "id": "c", "text": "Leave out everyone who already has a refund, and look at the list again", "correct": true, "feedback": "Right. Now it should show three names, and you can compare them with the tickets before any money moves." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "The three refunds are sent. What do you write to Mang Tomas?",
+      "choices": [
+        { "id": "a", "text": "Our job skipped charges with attempt 2. There is a regression test for this now.", "correct": false, "feedback": "Good news for the team. He still doesn't know whether he gets his 299 pesos." },
+        { "id": "b", "text": "You are right, we missed you on Tuesday. We sent your 299 pesos back today. You don't have to do anything.", "correct": true, "feedback": "Clear. He was right, his money is on its way, and he can stop worrying." },
+        { "id": "c", "text": "Your card was declined on Monday, so your refund took longer. Please make sure that your card works.", "correct": false, "feedback": "It didn't take longer. We forgot him, and this sounds as if it were his fault." }
+      ],
+      "next": "review"
+    },
+    "review": {
+      "type": "choice",
+      "question": "The team asks what let this mistake through. Which result do you write down?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "In two weeks I want to check whether it was done. Which sentence lets me do that?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "\"Ana adds the case 'paid at a later try' to the tests of every job that reads charges, by Friday.\"", "correct": true, "feedback": "Right. It has a name and a date, and it looks for the same mistake in the other jobs too." },
+        { "id": "b", "text": "\"Whoever wrote the refund job must work more carefully.\"", "correct": false, "feedback": "Nobody can check that, and next time people may hide a mistake. The next job can still skip second tries." },
+        { "id": "c", "text": "\"From now on, everyone tests refunds better.\"", "correct": false, "feedback": "Who does what, and until when? A wish for everyone is a task for nobody." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A month later, five savings accounts show too little interest. A colleague corrects the five numbers by hand in the database and closes the ticket. What is missing?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What will the interest job do at the end of next month?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Nothing, because the five customers have the right balance now", "correct": false, "feedback": "They do today. The code that worked out the wrong numbers will run again." },
+        { "id": "b", "text": "A sixth look at the five numbers, to be sure", "correct": false, "feedback": "The numbers may be right. What made them wrong is still there." },
+        { "id": "c", "text": "A test that fails with such an account, and a fix of the code that works out the interest", "correct": true, "feedback": "Right. The customers were helped, but the mistake is still in the code. It also may have hit more than five accounts." }
+      ],
+      "next": null
+    }
+  }
+}

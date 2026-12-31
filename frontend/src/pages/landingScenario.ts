@@ -76,6 +76,31 @@ export const landingModules = [
       { title: 'The same limit for everyone', skill: 'Can recover from a wrong change to live data', difficulty: 'Intermediate' },
       { title: 'Too good to be true', skill: 'Can get the right total from joined tables', difficulty: 'Intermediate' },
       { title: 'The page that grew slow', skill: 'Can find and fix a slow query', difficulty: 'Intermediate' },
+      { title: 'The generous offer', skill: 'Can notice what a summary leaves out', difficulty: 'Intermediate' },
+      { title: 'The statement that changed', skill: 'Can keep old records true when a price changes', difficulty: 'Intermediate' },
+    ],
+  },
+  {
+    module: 'testing',
+    scenarios: [
+      {
+        title: 'The rule that blocked nobody',
+        skill: 'Can write a check that fails when the feature is broken',
+        difficulty: 'Beginner',
+      },
+      { title: 'The first day', skill: 'Can test a rule exactly at its edge', difficulty: 'Beginner' },
+      {
+        title: 'The server nobody rehearsed',
+        skill: 'Can tell which parts a test really ran',
+        difficulty: 'Intermediate',
+      },
+      { title: '"Arrived", says the app', skill: 'Can notice what a fake never says', difficulty: 'Intermediate' },
+      {
+        title: 'The three who were missed',
+        skill: 'Can start a fix with a test that fails for the right reason',
+        difficulty: 'Intermediate',
+      },
+      { title: 'Only before breakfast', skill: 'Can find the pattern behind an unreliable test', difficulty: 'Intermediate' },
     ],
   },
 ]
