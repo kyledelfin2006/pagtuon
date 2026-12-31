@@ -88,6 +88,11 @@ export const landingModules = [
         difficulty: 'Beginner',
       },
       { title: 'The first day', skill: 'Can test a rule exactly at its edge', difficulty: 'Beginner' },
+      {
+        title: 'The server nobody rehearsed',
+        skill: 'Can tell which parts a test really ran',
+        difficulty: 'Intermediate',
+      },
       { title: '"Arrived", says the app', skill: 'Can notice what a fake never says', difficulty: 'Intermediate' },
       {
         title: 'The three who were missed',
