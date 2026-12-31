@@ -1,0 +1,125 @@
+{
+  "id": "backend-021",
+  "track": "backend",
+  "title": "Closed on Sunday",
+  "skill": "Can put a sale on the right day",
+  "difficulty": "intermediate",
+  "lessonId": "reading-the-right-rows",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Ben", "role": "Store Owner", "text": "Your report says that I sold for 100 pesos on Sunday 4 October. My store was closed!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I copied his notebook into the ticket. Monday and Tuesday are different too." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "But the three days together are right: 1,500 pesos in the report and in his notebook." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "If the total is right, is this really a problem?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Nothing is lost, so something moved. Find out which sales, and what they have in common." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Sales per day, Mabini Mart\n\n4 Oct   1 sale    100\n5 Oct   3 sales   900\n6 Oct   1 sale    500" },
+    { "type": "ticket", "content": "Ticket 247, the notebook of Mang Ben\n\nSunday 4 October\nclosed\n\nMonday 5 October\n07:30  100 pesos\n12:00  200 pesos\n20:00  300 pesos\n\nTuesday 6 October\n06:45  400 pesos\n13:00  500 pesos" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Two sales are on the wrong day. What do they have in common?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The report has 100 on Sunday and only 500 on Tuesday. Which two sales moved?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "They are the two largest", "correct": false, "feedback": "The two that moved are 100 and 400. The sale of 500 is on the right day." },
+        { "id": "b", "text": "They were paid late in the evening", "correct": false, "feedback": "The sale at 20:00 is on the right day." },
+        { "id": "c", "text": "They were paid before 08:00", "correct": true, "feedback": "Right. The sales of 07:30 and 06:45 moved to the day before. All the others stayed." }
+      ],
+      "next": "cause"
+    },
+    "cause": {
+      "type": "choice",
+      "question": "On your laptop in Manila, the same query gives 600 for Monday and 900 for Tuesday, as in the notebook. The server works in UTC, 8 hours behind Manila. What does that mean?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What time is it in Manila when a new day starts in UTC?" },
+        { "from": "Kuya Migs", "text": "The rows are the same on both computers. What is different?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The sales are saved correctly, but the server starts a new day at 08:00 Manila time", "correct": true, "feedback": "Right. Midnight in UTC is 08:00 in Manila, so an early sale still belongs to the day before." },
+        { "id": "b", "text": "The clock of the server is 8 hours slow and has to be set", "correct": false, "feedback": "The clock is right. UTC is a time zone: the same moment, shown with another hour." },
+        { "id": "c", "text": "The store sent its first sales of the day too late", "correct": false, "feedback": "Then your laptop would show them on the wrong day too." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Which line decides on which day a sale is counted?",
+      "lines": [
+        "SELECT created_at::date AS day,",
+        "  COUNT(*) AS sales, SUM(amount) AS total",
+        "FROM charges",
+        "WHERE store_id = 1",
+        "GROUP BY 1",
+        "ORDER BY 1;"
+      ],
+      "correctLine": 1,
+      "feedback": {
+        "correct": "Yes. ::date cuts the moment down to a day, in the time zone of whoever asks. Here that is the server, in UTC.",
+        "incorrect": "This line doesn't make the day. GROUP BY 1 and ORDER BY 1 only use the first column. Where does that column come from?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "created_at is a moment, with a time. Where does it turn into a day?" }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "How do you repair that line?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The report must be right on every computer, not only on this server." },
+        { "from": "Kuya Migs", "text": "Which idea names the place that the business means?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "(created_at + interval '8 hours')::date", "correct": false, "feedback": "Right on the server, but wrong on your laptop: 300 and 1,200 instead of 600 and 900." },
+        { "id": "b", "text": "(created_at AT TIME ZONE 'Asia/Manila')::date", "correct": true, "feedback": "Right. It gives 600 and 900 on both computers. The query itself now says whose day the business means." },
+        { "id": "c", "text": "created_at::date + 1", "correct": false, "feedback": "Only two sales moved. The other three would now be a day late." }
+      ],
+      "next": "data"
+    },
+    "data": {
+      "type": "choice",
+      "question": "Do the saved sales have to be repaired too?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Your laptop read the same rows, and its report was right." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, add 8 hours to every sale in the table", "correct": false, "feedback": "Then every moment would be wrong, and the repaired query too." },
+        { "id": "b", "text": "Yes, but only the two sales that moved", "correct": false, "feedback": "They are saved at the right moment. Only the report put them on the wrong day." },
+        { "id": "c", "text": "No, only the reports have to run again", "correct": true, "feedback": "Right. A wrong report and wrong data are two different problems. Here, the data was right all the time." }
+      ],
+      "next": "test"
+    },
+    "test": {
+      "type": "choice",
+      "question": "Which test would have found this?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try each test on the wrong report. Which one fails?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Check that Monday has 3 sales", "correct": false, "feedback": "It has 3 in both reports. One sale left Monday, and another one came in." },
+        { "id": "b", "text": "On a server in UTC, save a sale at 07:30 Manila time and check its day", "correct": true, "feedback": "Right. It has both things that the mistake needs: a server in another time zone, and an early sale." },
+        { "id": "c", "text": "Compare the total of the whole week with the notebook of the store", "correct": false, "feedback": "The total was right all the time. That is why nobody noticed." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A report for September uses created_at BETWEEN '2026-09-01' AND '2026-09-30'. All times are Manila times. Which sale of September is missing?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "A date without a time means midnight. At which moment does this report end?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "30 September, 09:15", "correct": true, "feedback": "Right. The report ends at midnight, when 30 September begins. Use >= '2026-09-01' and < '2026-10-01'." },
+        { "id": "b", "text": "1 September, 00:00", "correct": false, "feedback": "BETWEEN includes both ends, so this one is in the report." },
+        { "id": "c", "text": "30 September, 00:00", "correct": false, "feedback": "This is the last moment that the report includes." }
+      ],
+      "next": null
+    }
+  }
+}

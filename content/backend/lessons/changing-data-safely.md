@@ -202,6 +202,9 @@ Reading never had to wait here. Only the second change to the **same row** did. 
 - **It doesn't stop two requests from reading the same balance.** Check and subtract in one `UPDATE ... WHERE balance >= 500`, then look at the number of changed rows.
 - **It can't take back what happened outside the database**, such as an email or a payment at a bank.
 
+> [!caution]
+> All or nothing also depends on who sends the `COMMIT`. In Java, Spring's `@Transactional` sends it for you. When your code throws an exception, Spring [by default undoes the transaction][spring-rollback] only for a `RuntimeException` or an `Error`. After any other exception, it commits what was done so far. `@Transactional(rollbackFor = Exception.class)` changes that.
+
 > [!check]
 > The second of two updates in a transaction fails. What happens to the first when you send `COMMIT`?
 >
@@ -579,7 +582,7 @@ All of them use the table `accounts` as it was before the mistake.
 
 ## References
 
-All sources were opened on 27 December 2026. The sources behind the newest parts were opened on 30 December 2026.
+All sources were opened on 27 December 2026. The sources behind the newest parts were opened on 30 and 31 December 2026.
 
 **Product documentation**
 
@@ -587,6 +590,7 @@ All sources were opened on 27 December 2026. The sources behind the newest parts
 - PostgreSQL: [Transactions][pg-transactions] and [Transaction isolation][pg-iso]
 - PostgreSQL: [Constraints][pg-constraints], with [Check constraints][pg-check], [Unique constraints][pg-unique] and [Foreign keys][pg-fk]
 - PostgreSQL: [ON CONFLICT][pg-on-conflict] and [ALTER TABLE][pg-not-valid]
+- Spring: [Rolling back a declarative transaction][spring-rollback]
 
 **Practice**
 
@@ -613,3 +617,4 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [owasp-sqli]: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
 [pg-on-conflict]: https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT
 [pg-not-valid]: https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-NOTES
+[spring-rollback]: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html

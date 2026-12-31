@@ -1,6 +1,6 @@
 # Scenarios: order, difficulty and sources
 
-Nineteen scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+Twenty-two scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
 a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
@@ -24,8 +24,12 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `017-arrived-says-the-app` | `backend-017` | The bank answers "pending", the app shows "Arrived", and the fake bank never says "pending" | Fakes and mocks | Intermediate |
 | `018-three-who-were-missed` | `backend-018` | A job refunds double charges, but misses customers whose card was tried again | Fixing a bug so it stays fixed | Intermediate |
 | `019-only-before-breakfast` | `backend-019` | A test that is red only before 08:00 is called flaky, but the page is wrong too | Tests that fail at random | Intermediate |
+| `020-empty-wallet` | `backend-020` | A capital letter in an email opens a second account with a balance of 0 | Keeping bad data out | Intermediate |
+| `021-closed-on-sunday` | `backend-021` | A report puts early sales on the day before, because the server works in UTC | Reading the right rows | Intermediate |
+| `022-half-a-transfer` | `backend-022` | A transfer fails halfway, and the half that took the money is saved | Changing data safely | Intermediate |
 
-Scenarios 001 to 007 belong to REST APIs, 008 to 013 to Databases, and 014 to 019 to Testing.
+Scenarios 001 to 007 belong to REST APIs, 008 to 013 and 020 to 022 to Databases, and 014 to 019
+to Testing.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -70,6 +74,9 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 017 "Arrived", says the app | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 | 018 The three who were missed | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
 | 019 Only before breakfast | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
+| 020 The empty wallet | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
+| 021 Closed on Sunday | 1 | 1 | 1 | 1 | 0 | 1 | 5 |
+| 022 Half a transfer | 2 | 1 | 1 | 1 | 1 | 1 | 7 |
 
 **How far to trust this:** research on problem difficulty supports looking at things like
 [breadth of knowledge, complexity and structure](https://doi.org/10.7771/1541-5015.1080). The scale, equal weights,
@@ -80,7 +87,7 @@ there is usage data, compare the labels with how often learners answer correctly
 
 Every company, person, log and line of code is fictional. Some stories follow a real incident. The pages below were
 opened and checked on 2026-12-26. For 008 and 009, one web search each was made on 2026-12-27.
-The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 019 on 2026-12-31.
+The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 022 on 2026-12-31.
 
 | Scenario | Real case | What it shares with the story |
 |---|---|---|
@@ -104,6 +111,9 @@ The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 019
 | 017 | None found | No company's own report of a stand-in that hid a real answer was found. [PayMongo's test documentation](https://docs.paymongo.com/docs/transfer-test-cases) shows that a transfer can stay `pending` |
 | 018 | [GitHub, 2009](https://github.blog/news-insights/the-library/revenge-of-the-double-billing/) | A billing job ran twice. The job that cancelled the duplicates missed customers whose card had been declined before and was tried again. They were refunded by hand. The post shows no code and mentions no tests |
 | 019 | [Lucid, 2015](https://lucid.co/techblog/2016/12/28/flaky-the-testers-f-word) | Tests that failed about once in 100 runs were not followed up, and then users saw the bug. The cause was a race, not the time of day, and it isn't a payments company. The page was read only through a tool's summary, so check it before quoting |
+| 020 | [Grafana, 2024](https://github.com/grafana/grafana/commit/0168a0129a407dcbb6a9b7abd0bd7f0cc29a59cf) and [Doctolib, 2022](https://dev.to/doctolib/could-not-create-unique-index-how-to-solve-duplication-errors-44j9) | Grafana changed all emails to small letters, but left an account alone when another one already had that email. Doctolib's article counts the duplicates, stops new ones and cleans up before it adds the unique index. Its duplicates were shopping carts, made by two requests at once. Neither describes a lost balance |
+| 021 | [Ubercart, 2010](https://classic.drupal.org/node/740296) and [Rollbar](https://rollbar.com/blog/daily-summary-email-bugfix/) | Sales reports of a shop module started each day at midnight GMT, so a shop's reports were eight hours off. Rollbar's daily emails counted too few errors, because a UTC time was treated as local time |
+| 022 | None found | No public report of money lost this way was found. [Spring's documentation](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html) describes the default that causes it |
 
 Most of the wrong answers are invented too. Don't present them as what real teams believed.
 

@@ -1,0 +1,145 @@
+{
+  "id": "backend-020",
+  "track": "backend",
+  "title": "The empty wallet",
+  "skill": "Can add a rule to data that already breaks it",
+  "difficulty": "intermediate",
+  "lessonId": "keeping-bad-data-out",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Cora", "role": "Customer", "text": "I opened the app on my new phone, and my balance is 0. I had 1,450 pesos!" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "Are we losing people's money? Tell me that we are not." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "When I search for her email, I see 1,450 pesos. On her phone it says 0. We are both looking at it right now." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "Since October there is one button: Continue with email. If we don't know the email, it opens a new account." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Two people, two numbers. Check that they are looking at the same account." }
+  ],
+  "evidence": [
+    { "type": "code", "content": "Table accounts, five of its rows\n\nid   email            opened pesos\n5120 cora@example.com 10 Nov  1450\n5388 dan@example.com  14 Nov   300\n6204 eli@example.com  20 Nov   820\n9377 Cora@example.com  9 Dec     0\n9410 Dan@example.com  10 Dec   250" },
+    { "type": "ticket", "content": "Ticket 246, notes on the table accounts\nTwo accounts can't have the same email: the column is NOT NULL UNIQUE.\nNo payments left account 5120 this week." }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why does Aling Cora see 0 pesos?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look for her in the table. Then look for her again." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Someone spent her money", "correct": false, "feedback": "Account 5120 still has 1,450 pesos, and no payment left it this week." },
+        { "id": "b", "text": "Her new phone opened a different account", "correct": true, "feedback": "Right. Account 9377 was opened on 9 December, with a capital C in the email. Her money is still in 5120." },
+        { "id": "c", "text": "The app still shows a balance from an older day", "correct": false, "feedback": "0 is the real balance of an account: 9377. The app shows it correctly." }
+      ],
+      "next": "unique"
+    },
+    "unique": {
+      "type": "choice",
+      "question": "The email column is UNIQUE. How could account 9377 be saved?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Compare the two emails letter by letter." },
+        { "from": "Kuya Migs", "text": "Is C the same character as c?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Both sign-ups arrived at the same moment", "correct": false, "feedback": "They are a month apart. And UNIQUE stops two at the same moment as well." },
+        { "id": "b", "text": "The rule is broken, so it has to be dropped and created again", "correct": false, "feedback": "It works. A second cora@example.com, with a small c, is refused." },
+        { "id": "c", "text": "For the database, the two emails are different texts", "correct": true, "feedback": "Right. It compares every character. You mean one person, and it sees two texts." }
+      ],
+      "next": "stop"
+    },
+    "stop": {
+      "type": "choice",
+      "question": "More people get new phones every day. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which idea stops new pairs, and doesn't touch anyone's money?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Let Continue with email ignore capital letters when it looks for an account", "correct": true, "feedback": "Right. No new pairs appear while you repair the old ones. Until then, Support helps the customers who already have two accounts." },
+        { "id": "b", "text": "Delete every account with a balance of 0", "correct": false, "feedback": "New customers start with 0 too. And Dan's second account holds 250 pesos." },
+        { "id": "c", "text": "Ask customers to write their email in small letters from now on", "correct": false, "feedback": "Many phones write the capital letter by themselves, and few people read such a message." }
+      ],
+      "next": "refused"
+    },
+    "refused": {
+      "type": "choice",
+      "question": "You add a unique index on lower(email). The database refuses: \"could not create unique index. Key (lower(email))=(cora@example.com) is duplicated.\" What now?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Count the pairs in the table yourself." },
+        { "from": "Kuya Migs", "text": "The message names one key. Does it say that it is the only one?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Repair Aling Cora's two accounts, then create the index again", "correct": false, "feedback": "The message names only the first pair that it met. The next try would fail for Dan." },
+        { "id": "b", "text": "Leave the index out, because it doesn't work with this data", "correct": false, "feedback": "The rule is right. It has just found what is wrong in the data." },
+        { "id": "c", "text": "List every email that appears more than once", "correct": true, "feedback": "Right. These rows have two pairs, Aling Cora's and Dan's. Now you know how much work it is." }
+      ],
+      "next": "repair"
+    },
+    "repair": {
+      "type": "choice",
+      "question": "Dan has 300 pesos in account 5388 and 250 in 9410. What do you do?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Count his pesos before and after. Then ask whether someone could explain it next year." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Delete 9410, because it is the newer one", "correct": false, "feedback": "His 250 pesos would be gone." },
+        { "id": "b", "text": "Ask Dan which account stays, move the money with a record, and close the other", "correct": true, "feedback": "Right. 550 pesos before, 550 after, and he knows what happened. The closed account also has to give up the email." },
+        { "id": "c", "text": "Set 5388 to 550 pesos and delete 9410 tonight, so that he doesn't notice anything", "correct": false, "feedback": "The total is right, but the history of 9410 is lost, and nobody asked Dan." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Put the whole repair in order.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "New pairs can appear while you work. What stops them?" },
+        { "from": "Kuya Migs", "text": "The index is refused while a single pair is left." },
+        { "from": "Kuya Migs", "text": "Button, list, owners, empty list, index." }
+      ],
+      "items": [
+        { "id": "index", "text": "Create the unique index on lower(email)" },
+        { "id": "owners", "text": "Move the money with each owner, and close the extra account" },
+        { "id": "button", "text": "Let Continue with email ignore capital letters" },
+        { "id": "empty", "text": "Make the list again, and see that it is empty" },
+        { "id": "list", "text": "List every email that appears more than once" }
+      ],
+      "correctOrder": ["button", "list", "owners", "empty", "index"],
+      "feedback": {
+        "correct": "Exactly. No new pairs, all old pairs found and repaired, and from now on the database guards the rule.",
+        "incorrect": "Not yet. New pairs must stop before you count the old ones, and the index is refused while one pair is left."
+      },
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "The index accounts_email_lower is in place. A sign-up with CORA@example.com should do nothing, but it stops with: violates unique constraint \"accounts_email_lower\". Which line names the wrong rule?",
+      "lines": [
+        "INSERT INTO accounts (email, balance)",
+        "VALUES ('CORA@example.com', 0)",
+        "ON CONFLICT (email) DO NOTHING",
+        "RETURNING id;"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. It watches the rule on email, but the new rule is on lower(email). ON CONFLICT (lower(email)) DO NOTHING works.",
+        "incorrect": "This line is fine. Which line says what to do when the account exists already?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "The table has two unique rules now. Which one does the error name, and which one does the statement name?" }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The column phone of stores is text and UNIQUE. It holds \"0917 555 0123\" and \"09175550123\". What do you do?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What does \"the same phone\" mean to you, and what does it mean to the database?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Change the type to a number, so that spaces are impossible", "correct": false, "feedback": "The 0 at the start would be lost. A phone number is a text made of digits." },
+        { "id": "b", "text": "Nothing, because UNIQUE already makes sure that they are two stores", "correct": false, "feedback": "It only makes sure that the two texts differ." },
+        { "id": "c", "text": "Save every number in one format, and let the rule compare that", "correct": true, "feedback": "Right. As with the emails, first decide what \"the same\" means. Then the database can check it." }
+      ],
+      "next": null
+    }
+  }
+}
