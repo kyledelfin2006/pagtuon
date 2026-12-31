@@ -1,0 +1,142 @@
+{
+  "id": "backend-022",
+  "track": "backend",
+  "title": "Half a transfer",
+  "skill": "Can keep both halves of a transfer together",
+  "difficulty": "intermediate",
+  "lessonId": "changing-data-safely",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Cora", "role": "Customer", "text": "I sent 1,000 pesos to my sister. The app showed an error, but my balance fell from 1,450 to 450. She got nothing!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "Can I tell her to press Send again?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "Since 09:00 today, we refuse transfers to closed accounts. Her sister closed hers last month." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "You told me that a transfer is all or nothing. Is that not true?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Everyone says that it must have been undone. Read the last line of the log." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "14:20:05  transfer 8801  BEGIN\n14:20:05  transfer 8801  OUT  account 5120  1000\n14:20:05  transfer 8801  RefusedException: account 4410 is closed\n14:20:05  transfer 8801  COMMIT" },
+    { "type": "code", "content": "Table ledger, since the release at 09:00\n\ntransfer | direction | amount\n8799     | OUT       |    300\n8799     | IN        |    300\n8800     | OUT       |    500\n8800     | IN        |    500\n8801     | OUT       |   1000\n8802     | OUT       |    250\n8802     | IN        |    250\n8803     | OUT       |    700" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What happened to the 1,000 pesos?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look for transfer 8801 in the ledger. A good transfer has two lines." }
+      ],
+      "choices": [
+        { "id": "a", "text": "They were taken but never added, and that half was saved", "correct": true, "feedback": "Right. There is an OUT and no IN, and the log ends with COMMIT." },
+        { "id": "b", "text": "They are on their way", "correct": false, "feedback": "The transfer has ended. Nothing is left that could still arrive." },
+        { "id": "c", "text": "They were given back to her account when the error came", "correct": false, "feedback": "Then the log would end with ROLLBACK, and her balance would be 1,450." }
+      ],
+      "next": "stop"
+    },
+    "stop": {
+      "type": "choice",
+      "question": "What do you answer Ate Liza?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The sister's account is still closed. What would happen the second time?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, this time it will work", "correct": false, "feedback": "The account is still closed. If she tried again with the 450 pesos she has left, she would lose those too." },
+        { "id": "b", "text": "Yes, but only after a restart of the server", "correct": false, "feedback": "The program does what its code says. After a restart, it would do the same again." },
+        { "id": "c", "text": "No. We pause transfers now, and nobody should send again", "correct": true, "feedback": "Right. First stop the loss, then look for the reason." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "By default, Spring undoes a transaction only for a RuntimeException or an Error. RefusedException extends Exception, so it is neither. Which line ends the method after the money is taken, without undoing it?",
+      "lines": [
+        "@Transactional",
+        "public void transfer(long from, long to, BigDecimal amount)",
+        "    throws RefusedException {",
+        "  accounts.subtract(from, amount);",
+        "  if (accounts.isClosed(to)) {",
+        "    throw new RefusedException(to);",
+        "  }",
+        "  accounts.add(to, amount);",
+        "}"
+      ],
+      "correctLine": 6,
+      "feedback": {
+        "correct": "Yes. The money is already taken here, and Spring commits after this exception.",
+        "incorrect": "The method doesn't end early at this line. Follow it for a closed account: where does it stop?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Follow the method for a closed account. What has already happened when it stops?" },
+        { "from": "Kuya Migs", "text": "Which line creates the exception that Spring doesn't undo?" }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "Which change keeps both halves together?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "After each idea: does the log end with COMMIT or with ROLLBACK?" },
+        { "from": "Kuya Migs", "text": "If you catch the exception, what does Spring see?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Catch the exception inside the method and write it to the log", "correct": false, "feedback": "The method then ends normally. The half is saved, and now the customer doesn't even see an error." },
+        { "id": "b", "text": "Write @Transactional(rollbackFor = Exception.class)", "correct": true, "feedback": "Right. Now the OUT is undone too. It also helps to check the receiver before you take the money." },
+        { "id": "c", "text": "In a catch, add the money back with a second UPDATE", "correct": false, "feedback": "That second change can fail as well. The transaction can already undo the first one." }
+      ],
+      "next": "find"
+    },
+    "find": {
+      "type": "choice",
+      "question": "How do you find everyone who lost money?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Every good transfer has two lines in the ledger." },
+        { "from": "Kuya Migs", "text": "Add up OUT and IN. The difference is 1,700." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Take the customers who called Support today", "correct": false, "feedback": "Only Aling Cora wrote to us. Nobody has complained about 8803 yet." },
+        { "id": "b", "text": "Look for balances that are lower than yesterday", "correct": false, "feedback": "Everyone who paid for something today has one." },
+        { "id": "c", "text": "List every OUT since 09:00 that has no IN", "correct": true, "feedback": "Right. Those are 8801 and 8803, 1,700 pesos together." }
+      ],
+      "next": "repair"
+    },
+    "repair": {
+      "type": "choice",
+      "question": "How do you give Aling Cora her money back?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "She may have used the app since 14:20. And someone may read the ledger next year." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Set her balance to 1,450 again", "correct": false, "feedback": "She may have paid or received money since. That would be lost." },
+        { "id": "b", "text": "Add an entry of 1,000 pesos that names transfer 8801", "correct": true, "feedback": "Right. Her balance goes up by 1,000, whatever it is now, and the ledger explains why." },
+        { "id": "c", "text": "Delete the OUT of 8801 from the ledger, as if it had never happened", "correct": false, "feedback": "It did happen. Without that line, nobody can explain her balance at 14:20." }
+      ],
+      "next": "prevent"
+    },
+    "prevent": {
+      "type": "choice",
+      "question": "Which test would have found this?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Try each test on the code of this morning. Which one fails?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "A transfer between two open accounts moves the money", "correct": false, "feedback": "That works today as well." },
+        { "id": "b", "text": "A transfer to a closed account shows an error to the person who sends it", "correct": false, "feedback": "Aling Cora saw one. This test passes, and the money is gone." },
+        { "id": "c", "text": "A transfer to a closed account leaves both balances as they were", "correct": true, "feedback": "Right. Make the second half fail, and then look at the data, not only at the message." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A shop marks a voucher as used, and then saves the discount in a second statement. There is no transaction. The server stops between the two. What is saved?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Without a transaction, when is each statement final?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Nothing, because the work was not finished", "correct": false, "feedback": "The database doesn't know that the two belong together. Without a transaction, each statement is saved at once." },
+        { "id": "b", "text": "The voucher is used, and there is no discount", "correct": true, "feedback": "Right. Again only one half. Put both statements in one transaction." },
+        { "id": "c", "text": "Both, as soon as the server starts again", "correct": false, "feedback": "The database never received the second statement, so it can't finish it." }
+      ],
+      "next": null
+    }
+  }
+}

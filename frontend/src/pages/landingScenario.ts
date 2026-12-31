@@ -78,6 +78,9 @@ export const landingModules = [
       { title: 'The page that grew slow', skill: 'Can find and fix a slow query', difficulty: 'Intermediate' },
       { title: 'The generous offer', skill: 'Can notice what a summary leaves out', difficulty: 'Intermediate' },
       { title: 'The statement that changed', skill: 'Can keep old records true when a price changes', difficulty: 'Intermediate' },
+      { title: 'The empty wallet', skill: 'Can add a rule to data that already breaks it', difficulty: 'Intermediate' },
+      { title: 'Closed on Sunday', skill: 'Can put a sale on the right day', difficulty: 'Intermediate' },
+      { title: 'Half a transfer', skill: 'Can keep both halves of a transfer together', difficulty: 'Intermediate' },
     ],
   },
   {

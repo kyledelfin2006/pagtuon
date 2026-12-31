@@ -1,6 +1,6 @@
 # Databases module: roadmap and sources
 
-Status: **lessons 1 to 7 and six scenarios are built** (2026-12-31).
+Status: **lessons 1 to 7 and nine scenarios are built** (2026-12-31).
 
 ## Why this module
 
@@ -18,12 +18,12 @@ is our own judgment. Design comes after querying, so that learners have joined g
 
 | # | Lesson | Incident | Scenario | Status |
 |---|---|---|---|---|
-| 1 | Reading the right rows | Unpaid charges are missing from a report | 008 | **Built** |
+| 1 | Reading the right rows | Unpaid charges are missing from a report | 008, 021 | **Built** |
 | 2 | Joining tables | A join makes a store's sales total too big | 010 | **Built** |
 | 3 | Counting and summarizing | An average leaves out the days without sales | 012 | **Built** |
 | 4 | Designing your tables | A new fee changes the statements of past months | 013 | **Built** |
-| 5 | Changing data safely | An `UPDATE` without `WHERE` changes every account | 009 | **Built** |
-| 6 | Keeping bad data out | A product with no stock number, and one email with two accounts | None yet | **Built** |
+| 5 | Changing data safely | An `UPDATE` without `WHERE` changes every account | 009, 022 | **Built** |
+| 6 | Keeping bad data out | A product with no stock number, and one email with two accounts | 020 | **Built** |
 | 7 | Why is it slow? | The payment history times out as its table grows | 011 | **Built** |
 | 8 | SQL injection | Text from a user runs as SQL | None yet | Proposed |
 
@@ -37,6 +37,8 @@ Lesson 5 has a short warning about SQL injection until lesson 8 exists.
 | Each module unlocks its scenarios by itself | A beginner scenario can't follow the advanced 007. Inserting one earlier would lock scenarios that learners have open |
 | Scenarios 010 and 011 come after 009, although lesson 2 comes before lesson 5 | An earlier place would lock 009 again for learners who have it open |
 | Scenarios 012 and 013 come after 011, although they belong to lessons 3 and 4 | An earlier place would lock scenarios that learners have open |
+| Scenarios 020 to 022 come after 013, for lessons 6, 1 and 5 | The same reason. Their numbers follow the Testing scenarios, because a file number is used once |
+| Lesson 5 names Spring's rule for undoing a transaction | Scenario 022 needs it, and the rule surprises people who rely on `@Transactional` |
 | Lesson 5 only recaps the conditional `UPDATE` | [Idempotency](../../content/backend/lessons/idempotency.md) and scenario 007 already teach it |
 | Lessons 3, 4 and 6 recap lessons 1, 2 and 5 briefly and link back | Those lessons already introduce keys, `NULL`, `GROUP BY` and the basic constraints |
 | All examples are for PostgreSQL | Pagtuon uses it, so every query could be run. The lessons say where other databases differ |
@@ -48,6 +50,19 @@ Some wrong answers come from [a study of 249 university students](https://reposi
 for example using `==` to compare, or leaving out an alias. Those students are not our learners, so the study is a source of
 ideas and not a prediction. The other wrong answers are our own. No comparable study was found for indexes.
 
+## Ideas for more scenarios
+
+None of these is planned in detail. Follow [the rules for scenarios](../scenarios.md#writing-a-new-scenario).
+
+| Idea | Lesson | Note |
+|---|---|---|
+| Deleting one store also deletes its sales (`ON DELETE CASCADE`) | 6 | Close to 009, because the repair is similar |
+| A check is slow only after a big load, because the statistics are old | 7 | The cure is `ANALYZE`, and not an index |
+| A page sends 201 fast queries | 7 | The list of slow queries is empty |
+| A payee is on two pages, because the order has ties | 1 | |
+| A key of type `integer` reaches its limit | 4 | The lesson already tells the case of Let's Encrypt |
+| A small `ALTER TABLE` waits, and every reader waits behind it | 5 | Advanced. The lesson needs a section on locks first |
+
 ## Verification
 
 - Every query and every stated result was run on **PostgreSQL 18.7**, the major version that Pagtuon uses, on 2026-12-27.
@@ -56,6 +71,8 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
 - The totals in scenario 010 and the query plan in 011 come from PostgreSQL 18.7 on 2026-12-28. The plan uses three million
   made-up rows and one worker. The paydays and the notes from Operations in 011 are invented.
 - The numbers in scenarios 012 and 013, for the right and the wrong answers, were run on PostgreSQL 18.7 on 2026-12-31.
+- The queries, numbers and error messages in scenarios 020 to 022 were run on PostgreSQL 18 on 2026-12-31. The method in 022 was
+  run with Spring Boot 4.2.1, as shown, with the exception caught, and with `rollbackFor`. The logs are invented.
 - Every cited claim in the four lessons was compared with its source on 2026-12-28.
 - Every cited page was opened on 2026-12-27, and a script checked that each `#section` exists on it.
 - The new queries, results, plans and times of 2026-12-30 were also run on PostgreSQL 18.7. So was the example with two people
@@ -111,3 +128,4 @@ sources**: no claim in a lesson may rest on one. The closest match to the lesson
 | 2026-12-30 | Lessons 3, 4 and 6 written. Changing data safely moved from 3 to 5 and Why is it slow? from 4 to 7. Rows above use the old numbers |
 | 2026-12-31 | Three videos added to the references of each lesson |
 | 2026-12-31 | Scenarios 012 and 013 added |
+| 2026-12-31 | Scenarios 020 to 022 added, and a note on Spring's rule in lesson 5 |

@@ -118,7 +118,7 @@ test('the scenarios are listed by module, with the skill and how hard each one i
   const databases = within(screen.getByRole('region', { name: 'Databases' })).getAllByRole('listitem')
   const testing = within(screen.getByRole('region', { name: 'Testing' })).getAllByRole('listitem')
   expect(rest).toHaveLength(7)
-  expect(databases).toHaveLength(6)
+  expect(databases).toHaveLength(9)
   expect(testing).toHaveLength(6)
   expect(rest[0]).toHaveTextContent(/Something went wrong.*Can return useful API errors.*Beginner/)
   expect(databases[3]).toHaveTextContent(/The page that grew slow.*Can find and fix a slow query.*Intermediate/)
