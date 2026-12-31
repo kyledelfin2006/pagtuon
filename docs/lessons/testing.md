@@ -1,6 +1,6 @@
 # Testing module: roadmap and sources
 
-Status: **lessons 1 to 6 are built. No scenario is built yet** (2026-12-31).
+Status: **lessons 1 to 6 and five scenarios are built** (2026-12-31).
 
 ## Why this module
 
@@ -13,14 +13,14 @@ not been researched.
 
 ## Roadmap
 
-| # | Lesson | Goal | Incident | Needs | Status |
-|---|---|---|---|---|---|
-| 1 | What a test should prove | Write a check that fails when the feature is broken | All tests pass, but the feature is broken | None | **Built** |
-| 2 | Finding the cases that break | Choose a few inputs that find the most mistakes | A payment of exactly the daily limit is refused | 1 | **Built** |
-| 3 | Unit, integration or end-to-end? | Pick the smallest test that can still find the problem | Each part works alone, but they fail together | 1 | **Built** |
-| 4 | Fakes and mocks | Replace a part in a test without hiding a real failure | The fake bank always says yes, but the real one doesn't | 1, 3 | **Built** |
-| 5 | Fixing a bug so it stays fixed | Start a fix with a test that fails | The double charge comes back three months later | 1, 3 | **Built** |
-| 6 | Tests that fail at random | Find out why a test is unreliable, and keep the team's trust in the rest | The team ignores a red test, and it was right | 3, 4 | **Built** |
+| # | Lesson | Goal | Incident | Needs | Scenario | Status |
+|---|---|---|---|---|---|---|
+| 1 | What a test should prove | Write a check that fails when the feature is broken | All tests pass, but the feature is broken | None | 014 | **Built** |
+| 2 | Finding the cases that break | Choose a few inputs that find the most mistakes | A payment of exactly the daily limit is refused | 1 | 015 | **Built** |
+| 3 | Unit, integration or end-to-end? | Pick the smallest test that can still find the problem | Each part works alone, but they fail together | 1 | None yet | **Built** |
+| 4 | Fakes and mocks | Replace a part in a test without hiding a real failure | The fake bank always says yes, but the real one doesn't | 1, 3 | 016 | **Built** |
+| 5 | Fixing a bug so it stays fixed | Start a fix with a test that fails | The double charge comes back three months later | 1, 3 | 017 | **Built** |
+| 6 | Tests that fail at random | Find out why a test is unreliable, and keep the team's trust in the rest | The team ignores a red test, and it was right | 3, 4 | 018 | **Built** |
 
 The incidents are invented. No payments company's own report was found for any of them. Each lesson also tells one real case
 from another field.
@@ -29,12 +29,12 @@ from another field.
 
 | # | Teaches | Leaves out |
 |---|---|---|
-| 1 | Setup, action and check; testing what a caller can see; working out the expected value from the rule; seeing a test fail; what coverage can't tell you | Test-driven development as a method |
-| 2 | Groups of inputs that behave alike; values at the edges; missing, empty and too long; refusals; one test with many inputs | Generated inputs (property-based testing) |
-| 3 | What each size of test can and can't find; speed against realism; why a real database matters; a sensible mix | Load and performance tests |
-| 4 | Stubs, fakes and mocks; checking results or calls; testing timeouts and refusals; checking a fake against the real service | The syntax of one mocking library |
-| 5 | Reproducing a bug; a test that fails for the right reason; choosing its size; running tests on every change | Setting up a CI service |
-| 6 | Time, order, shared data, waiting and other services as causes; what a retry hides; quarantine with an owner and a deadline | Finding race conditions with special tools |
+| 1 | Setup, action and check; testing what a caller can see; working out the expected value from the rule; seeing a test fail; what coverage can't tell you; refusals that must change nothing; old code without a rule | Test-driven development as a method |
+| 2 | Groups of inputs that behave alike; values at the edges; missing, empty and too long; refusals; one test with many inputs; splitting and rounding money; steps that come at the wrong moment | Generated inputs (property-based testing) |
+| 3 | What each size of test can and can't find; speed against realism; why a real database matters; a sensible mix; refusals through the API; smoke tests and canary releases | Load and performance tests |
+| 4 | Stubs, fakes and mocks; checking results or calls; testing timeouts and refusals; checking a fake against the real service; passing neighbours in; messages that come twice or out of order | The syntax of one mocking library |
+| 5 | Reproducing a bug; a test that fails for the right reason; choosing its size; running tests on every change; a release that can be undone; asking what let the bug through | Setting up a CI service |
+| 6 | Time, order, shared data, waiting and other services as causes; what a retry hides; quarantine with an owner and a deadline; shuffling with a seed; making two requests meet | Finding race conditions with special tools |
 
 ## Links to what exists
 
@@ -61,17 +61,23 @@ Learners may take modules in any order, so each lesson must explain the incident
 | Lesson 6 shows three studies side by side | Their shares of the causes differ, because each one looked in another way |
 | Lesson 3 comes before fakes and bug fixes | Both need the learner to know what each size of test can find |
 | Security, load and browser testing tools get no lesson of their own | Six lessons cover the basics first. These can be proposed later |
+| Lesson 1 allows copying the output for old code without a rule | It shows what changed, not what is right. The lesson says how the two differ |
+| Scenario 018 has no real case from payments | None was found, and 016 has none at all. `docs/scenarios.md` says so |
 
 ## Next
 
-- **Scenarios.** None are planned in detail. The first one of a module is always open, so it should be a beginner scenario
-  for lesson 1 or 2. Follow [the rules for scenarios](../scenarios.md#writing-a-new-scenario).
+- **A scenario for lesson 3.** There is no idea with a real case yet. Follow
+  [the rules for scenarios](../scenarios.md#writing-a-new-scenario).
+- **A second person** should score the five scenarios, because one author did it.
 
 ## Verification
 
 - The Java examples were run on 2026-12-31 with Java 25, JUnit 6.1.3, Mockito and Awaitility, in the versions that Spring Boot
   4.2.1 manages. The error messages come from those runs. Fragments were run as part of a complete test. The clean-up and
   set-up fragments in lesson 6, and the list of calls in lesson 4, were not run.
+- The examples in the twelve sections added later, and the code in scenarios 014 to 018, were run the same day. The API and
+  release checks in lesson 3 ran against Java's own small server, not Spring. The two requests in lesson 6 ran in one
+  program, without a database. How often they met by chance (31 of 500) is from one computer.
 - The Maven output in lesson 6 comes from Surefire 3.6.1, with a test made to fail on its first run. It is shortened.
 - The `git bisect` answer in lesson 5 comes from a made-up repository with 100 changes.
 - The `UNIQUE` error in lesson 3 was run on PostgreSQL 18.
@@ -113,3 +119,4 @@ by title and description.
 |---|---|
 | 2026-12-31 | Roadmap proposed |
 | 2026-12-31 | Lessons 1 to 6 written |
+| 2026-12-31 | Two sections added to each lesson, and scenarios 014 to 018 |

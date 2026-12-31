@@ -7,6 +7,8 @@
 - explain why a stand-in database may hide a problem
 - choose the smallest test that can still find a problem
 - judge advice about the "right" mix of tests
+- test a refusal through the API, with the login check in place
+- look for a wrong setting right after a release
 
 **Before you start:** read [What a test should prove](/lessons/what-a-test-should-prove).
 
@@ -112,7 +114,7 @@ For the disagreement about centavos it is the other way round. No unit test of e
 | The app is started with a wrong setting | End-to-end, or a check after the release |
 | The Pay button is hidden on a phone | End-to-end, in a browser |
 
-Settings are easy to forget. Google calls changes to configuration [the number one reason for its major outages][swe-config], and a unit test doesn't see them.
+Settings are easy to forget, and a unit test doesn't see them. One of Google's books calls changes to configuration [the number one reason for its major outages][swe-config]. In another count from Google, for 2010 to 2017, they [set off 31% of the outages][sre-triggers], second to new versions of programs with 37%.
 
 > [!example]
 > Do integration tests find different kinds of bugs? One study of open-source projects [found no evidence that one type finds certain kinds better][trautsch-2020]. It used mistakes that were planted on purpose, and [only libraries and frameworks][trautsch-2019]. So it can't tell us about a wrong database rule or a changed bank. It does warn us not to claim too much. What stays true is simple logic: a part that doesn't run can't fail.
@@ -168,6 +170,47 @@ Starting the real one is no longer hard. [Testcontainers][spring-tc] starts it i
 >
 > The rule lives in the database, and the database didn't run.
 
+## Refusals go through the door
+
+Only customers who are logged in may ask for a refund. The refund code has a unit test, and a separate check in front of the API asks for the login. One day, someone forgets to connect that check to the new address.
+
+| The test | Login check connected | Login check forgotten |
+|---|---|---|
+| Calls `refund("41")` directly | Green | **Green** |
+| Sends a request without a login | Green | **Red** |
+
+The first test went around the door, so it can't know whether the door is locked. The second one comes in the way a stranger would:
+
+```java
+@Test
+void refusesARefundWithoutALogin() {
+    Response answer = nobody.post("/payments/41/refunds");
+
+    assertEquals(401, answer.status());
+    assertEquals(0, refunds.countFor("41"));
+}
+```
+
+```text
+expected: <401> but was: <201>
+```
+
+The last line matters as well. A service can answer `401` after it has already saved the refund.
+
+This is an integration test. It needs the API and its login check, but no browser. Spring Boot can [start a real server][spring-server] for it.
+
+> [!caution]
+> A login is not enough. The next question is whether this customer may touch **this** payment. OWASP puts that mistake [first on its list of API risks][owasp-bola]. [Prove it with a second user](/lessons/whos-asking) shows the test.
+
+> [!check]
+> A unit test calls `refund()` directly and passes. What does it say about callers without a login?
+>
+> - [x] Nothing, because the login check didn't run
+> - [ ] They are refused
+> - [ ] They can make refunds
+>
+> The test went around the check. Only a request through the API shows whether it is there.
+
 ## Choosing the size
 
 > [!steps]
@@ -192,6 +235,47 @@ Don't test every edge at every size. If five unit tests cover the edges of the f
 > - [ ] All six at every size
 >
 > The edges are about the calculation. The large test only has to show that the calculation is connected.
+
+## Right after the release
+
+The address of the bank is misspelled in one production setting. All tests are green, because they use their own settings. Without another check, the first customer finds it.
+
+So ask the released service one harmless question. This is a **smoke test**: [very simple, but about something critical][sre-smoke].
+
+```java
+@Test
+void theReleasedServiceCanReachTheBank() {
+    Response answer = live.get("/checks/bank");
+
+    assertEquals(200, answer.status());
+}
+```
+
+```text
+expected: <200> but was: <503>
+```
+
+`/checks/bank` is an address that you build for this. It uses the real settings, asks the bank for something harmless, and moves no money. A check that only opens the home page would be green here.
+
+A **canary release** limits the harm of what is still missed. The new version first goes to [a small part of the traffic, for a limited time][sre-canary]. If something looks wrong, everyone goes back to the old one.
+
+| | Smoke test | Canary release |
+|---|---|---|
+| Who sends the requests | You | Some real customers |
+| It finds | Wrong settings, broken basics | Problems that only real use shows |
+| It costs | Seconds | A few customers may be hurt |
+
+> [!caution]
+> A canary isn't really a test, as [Google's engineers say themselves][sre-canary-test]. With few customers, a rare problem may not show up in time. A small team may do well with the smoke test and a quick way back.
+
+> [!check]
+> All tests are green. In production, the bank's address is misspelled. What finds it before the customers do?
+>
+> - [ ] More unit tests of the payment code
+> - [ ] The same tests, run a second time
+> - [x] A harmless request to the bank from the released service
+>
+> The tests use their own settings. Only the released service uses the wrong one.
 
 ## The pyramid and its critics
 
@@ -260,12 +344,16 @@ It is the same mistake as pesos and centavos.
 - Repeating every edge case in the browser.
 - Treating 80, 15 and 5 as a law.
 - Having no test that starts the whole system.
+- Testing a refusal without the part that refuses.
+- Trusting green tests about a setting that they never read.
 
 ## Summary
 
 - A test finds problems only in the parts that it runs.
 - Unit tests are for rules. Integration tests are for connections. End-to-end tests are for the most important paths.
 - Test queries and constraints with the real database.
+- Test refusals through the API, and check that nothing was saved.
+- After a release, ask the real service one harmless question.
 - Pick the smallest test that includes the parts that could disagree.
 - The shapes and percentages are advice, not measurements.
 
@@ -280,6 +368,7 @@ For problems 1 to 5, name the smallest test that can find it, and the parts that
 5. Two withdrawals at the same moment spend one balance.
 6. A team has 300 unit tests, all with replaced neighbours, and nothing else. What could go wrong on the first day?
 7. A team has 200 end-to-end tests that take three hours. What would you move, and where?
+8. After a release, a check opens the home page and is green. Payments don't work. What was wrong with the check?
 
 ### Answers
 
@@ -290,6 +379,7 @@ For problems 1 to 5, name the smallest test that can find it, and the parts that
 5. **Integration**, with the real database and two requests at once. The problem lies in the timing between them.
 6. **The parts may not fit together.** Formats, SQL, constraints and settings have never run.
 7. **Move the edge cases of rules to unit tests, and the queries to integration tests.** Keep a few large tests for the most important paths.
+8. **It didn't touch the part that broke.** Ask for something that needs the bank, without moving money.
 
 ## References
 
@@ -302,13 +392,15 @@ All sources were opened on 31 December 2026.
 
 **Product documentation**
 
-- Spring Boot: [Testcontainers][spring-tc] and [Data JPA tests][spring-jpa]
+- Spring Boot: [Testcontainers][spring-tc], [Data JPA tests][spring-jpa] and [Testing with a running server][spring-server]
 - H2: [Compatibility modes][h2-modes]
 - Testcontainers: [Replace H2 with a real database][tc-h2]
 
 **Practice**
 
 - Software Engineering at Google: [Test size][swe-size], [Test scope][swe-scope] and [Configuration][swe-config]
+- Google's books on site reliability: [Smoke tests][sre-smoke], [Canary test][sre-canary-test], [Canarying releases][sre-canary] and [What set off the outages][sre-triggers]
+- OWASP: [Broken object level authorization][owasp-bola], 2023
 - Martin Fowler: [Unit Test][fowler-unit], [Integration Test][fowler-integration] and [Test Pyramid][fowler-pyramid]
 - Spotify: [Testing of Microservices][spotify]
 - Kent C. Dodds: [The Testing Trophy][trophy]
@@ -331,6 +423,12 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [swe-size]: https://abseil.io/resources/swe-book/html/ch11.html#test_size
 [swe-scope]: https://abseil.io/resources/swe-book/html/ch11.html#test_scope
 [swe-config]: https://abseil.io/resources/swe-book/html/ch14.html#configuration_issues
+[sre-triggers]: https://sre.google/workbook/postmortem-analysis/
+[sre-smoke]: https://sre.google/sre-book/testing-reliability/#smoke-tests
+[sre-canary-test]: https://sre.google/sre-book/testing-reliability/#canary-test
+[sre-canary]: https://sre.google/workbook/canarying-releases/#what-is-canarying
+[owasp-bola]: https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/
+[spring-server]: https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.with-running-server
 [trautsch-2020]: https://dl.gi.de/items/f596d0ff-7985-4dff-82fb-00b5ac8551bd
 [trautsch-2019]: https://www.swe.informatik.uni-goettingen.de/sites/default/files/publications/ediss_ftrautsch_0.pdf
 [h2-modes]: https://h2database.com/html/features.html#compatibility_modes

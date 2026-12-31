@@ -1,0 +1,143 @@
+{
+  "id": "backend-016",
+  "track": "backend",
+  "title": "\"Arrived\", says the app",
+  "skill": "Can notice what a fake never says",
+  "difficulty": "intermediate",
+  "lessonId": "fakes-and-mocks",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Ben", "role": "Store Owner", "text": "I sent 5,000 pesos of my sales to my bank. The app says \"Arrived\". The bank says that there is nothing!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I think the bank lost it. Should I tell him to send it again?" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "All our tests are green. So it must be the bank, right?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "\"Arrived\" may only appear when the money is in the customer's bank account." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Wait, don't send anything twice. Our tests talk to FakeBank, not to the bank. Compare the two." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "16:40:02  transfer tr_61  5000 pesos  bank answered: pending\n16:40:02  payout po_61  shown to customer: ARRIVED" },
+    { "type": "ticket", "content": "Ticket 236, answer from the bank\ntr_61: account found, name matches.\nIt was sent after 16:30, so it is paid on the next banking day.\nIt is not lost. See our guide from March: the answers are\nsucceeded, failed and pending." },
+    { "type": "log", "content": "PayoutServiceTest, uses FakeBank\n  arrivesWhenTheBankAccepts   PASSED\n  failsWhenTheBankRefuses     PASSED\n\nThe same questions to both, last night\nQuestion                       FakeBank    bank's test system\nTransfer to an open account    succeeded   succeeded\nTransfer to a closed account   failed      failed\nTransfer after 16:30           succeeded   pending" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What happened to Mang Ben's transfer?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Read the two lines of the log together. What did the bank say, and what did we say?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The bank lost the money", "correct": false, "feedback": "The bank found the transfer, and will pay it on the next banking day." },
+        { "id": "b", "text": "He gave the wrong account number", "correct": false, "feedback": "The bank found the account, and the name matches." },
+        { "id": "c", "text": "It is still on its way, but our app says that it arrived", "correct": true, "feedback": "Right. The bank answered pending, and in the same second we showed ARRIVED." }
+      ],
+      "next": "now"
+    },
+    "now": {
+      "type": "choice",
+      "question": "Before you touch the code: what do you do with this transfer?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What happens tomorrow with the transfer that the bank already has?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Leave it, show it as on its way, and check it on the next banking day", "correct": true, "feedback": "Right. The bank has it and will pay it. Only our message is wrong." },
+        { "id": "b", "text": "Send the 5,000 pesos again, so that he doesn't have to wait", "correct": false, "feedback": "The first transfer is not lost. Tomorrow he would get 10,000 pesos." },
+        { "id": "c", "text": "Mark it as failed, and put the 5,000 pesos back into his balance", "correct": false, "feedback": "It didn't fail. He could spend the money here, and get it from the bank as well." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This code turns the bank's answer into our status. Which line is wrong for pending?",
+      "lines": [
+        "Status statusOf(String answer) {",
+        "  if (answer.equals(\"failed\")) {",
+        "    return Status.FAILED;",
+        "  }",
+        "  return Status.ARRIVED;",
+        "}"
+      ],
+      "correctLine": 5,
+      "feedback": {
+        "correct": "Yes. Everything that is not failed counts as arrived, even an answer that nobody thought of.",
+        "incorrect": "This part is right for failed. Follow the answer pending through the code. Where does it end?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Is pending equal to failed? Then which line comes next?" }
+      ],
+      "next": "green"
+    },
+    "green": {
+      "type": "choice",
+      "question": "Why could no test with FakeBank find this?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look at the last row of the comparison." },
+        { "from": "Kuya Migs", "text": "Which answers has our code ever heard in a test?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The bank changed its answers last night, after the tests were written", "correct": false, "feedback": "The bank's guide from March already lists pending. Last night we only compared." },
+        { "id": "b", "text": "FakeBank never answers pending, so the tests never ask what we do with it", "correct": true, "feedback": "Right. We built FakeBank with the two answers that we knew. It can't surprise us with a third." },
+        { "id": "c", "text": "FakeBank isn't a real bank, and tests must always use the real one", "correct": false, "feedback": "A fake is fine for fast tests. It must only be able to say what the real one says." }
+      ],
+      "next": "double"
+    },
+    "double": {
+      "type": "choice",
+      "question": "You want one small, fast test that fails today because of this mistake. Which one?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The call to the bank was right. What we made of the answer was wrong." },
+        { "from": "Kuya Migs", "text": "You need a double that gives one fixed answer. Then look at the status." }
+      ],
+      "choices": [
+        { "id": "a", "text": "A stub that answers pending, and a check that the status is ON_ITS_WAY", "correct": true, "feedback": "Right. Today it fails with expected: <ON_ITS_WAY> but was: <ARRIVED>." },
+        { "id": "b", "text": "A mock, and a check that transfer was called exactly once", "correct": false, "feedback": "It was called once, so this passes today. The mistake is in the status, not in the call." },
+        { "id": "c", "text": "A real transfer in the bank's test system, made after 16:30", "correct": false, "feedback": "This can find the mistake, but it is slow, and it works only in the evening. Keep it for the nightly comparison." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Put the rest of the work in order. Start with the mistake that customers see, and end by making sure that FakeBank is honest again.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "See the test fail before you correct anything." },
+        { "from": "Kuya Migs", "text": "First statusOf, then FakeBank. The comparison comes last, because it checks FakeBank." }
+      ],
+      "items": [
+        { "id": "fake", "text": "Let FakeBank answer pending after 16:30" },
+        { "id": "red", "text": "Run the new test with the stub, and see it fail" },
+        { "id": "compare", "text": "Ask FakeBank and the bank's test system the same questions again" },
+        { "id": "code", "text": "Make statusOf turn pending into ON_ITS_WAY, and see the test pass" }
+      ],
+      "correctOrder": ["red", "code", "fake", "compare"],
+      "feedback": {
+        "correct": "Exactly. The mistake is gone, and FakeBank can no longer hide the next one like it.",
+        "incorrect": "Not yet. First show the mistake, then correct it, then repair FakeBank, and compare at the end."
+      },
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "Mang Ben is waiting. What do you write to him?",
+      "choices": [
+        { "id": "a", "text": "Your transfer has the status pending, because it was sent after the cutoff time.", "correct": false, "feedback": "He must guess what pending means, when he gets his money, and why the app said \"Arrived\"." },
+        { "id": "b", "text": "Your 5,000 pesos are safe and arrive on the next banking day. \"Arrived\" was our mistake. Please don't send them again.", "correct": true, "feedback": "Clear. He knows where his money is, when it comes, and what not to do." },
+        { "id": "c", "text": "Your bank is slow today. Please ask them when the money arrives.", "correct": false, "feedback": "The bank did what its guide says. The wrong word was ours." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Next month the nightly comparison shows an answer that nobody knows: on_hold. What should the app do with an answer that it doesn't know?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What can we honestly say when we don't know?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Show \"Arrived\", because the bank didn't say failed", "correct": false, "feedback": "That is the same mistake with a new word." },
+        { "id": "b", "text": "Show \"Failed\", to be on the safe side", "correct": false, "feedback": "That isn't safe. The customer may send the money again, and pay twice." },
+        { "id": "c", "text": "Show \"We are checking this\", and tell the team", "correct": true, "feedback": "Right. It promises nothing that we don't know, and someone finds out what on_hold means." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -7,6 +7,8 @@
 - spot a test that can never fail
 - explain what a coverage number does not tell you
 - check a test by breaking the code on purpose
+- test that something is refused, and that nothing changed
+- start with old code that has no tests
 
 **Before you start:** you should be able to read simple Java. The examples use JUnit, but the ideas work in any language.
 
@@ -186,6 +188,95 @@ What counts as public is [a judgment][swe-public]. For a class it is the methods
 >
 > A test of the result stays green when the result stays the same. Look before you decide, because one of the nine may be right.
 
+## When the answer is no
+
+Many rules say what must **not** happen. A customer with 500 pesos can't pay 800:
+
+```java
+void pay(int pesos) {
+    balance -= pesos;
+    if (balance < 0) {
+        throw new BalanceTooLow("You have too little money");
+    }
+}
+```
+
+The payment is refused, and the money is gone anyway. The code takes it before it checks. JUnit's [`assertThrows`][junit-throws] expects an error, and this test is green:
+
+```java
+@Test
+void refusesAPaymentAboveTheBalance() {
+    Wallet wallet = new Wallet(500);
+
+    assertThrows(BalanceTooLow.class, () -> wallet.pay(800));
+}
+```
+
+A refusal has two halves: the right error, and **nothing has changed**. Add the second half at the end of the test:
+
+```java
+assertEquals(500, wallet.balance());
+```
+
+```text
+expected: <500> but was: <-300>
+```
+
+Depending on the feature, also check that no payment was saved, nothing was sent to the bank, and no email went out.
+
+> [!caution]
+> Name the error that the rule promises. `assertThrows(RuntimeException.class, ...)` also accepts a `NullPointerException`, because [subclasses count too][junit-throws]. Then the test is green because of a different mistake.
+
+Refusals are easy to forget. In a study from 2021, [24 of 54 students][students-2021] tested only the case where all goes well. They worked on small, unfamiliar programs, so other groups may differ.
+
+> [!check]
+> A test shows that a payment above the balance throws the right error. What don't you know yet?
+>
+> - [ ] Whether the payment was refused
+> - [x] Whether the balance stayed the same
+> - [ ] Whether anything was thrown at all
+>
+> The error is what the caller hears. The money may have moved before it.
+
+## Old code without a rule
+
+You have to tidy up a method that hides phone numbers on receipts. It has no tests, and nobody remembers the rule. So you can't work out the expected value.
+
+Then copying the output is right, for once. You don't ask "is this correct?". You ask "did I change anything?". Michael Feathers calls this a [characterization test][feathers].
+
+> [!steps]
+> 1. **Write a test with a value that can't be right.**
+>
+>    ```java
+>    assertEquals("?", receipts.mask("09171234567"));
+>    ```
+>
+> 2. **Run it**, and read what the code does today.
+>
+>    ```text
+>    expected: <?> but was: <*******4567>
+>    ```
+>
+> 3. **Put that value in**, and say in the name what it is: `currentlyShowsTheLastFourDigits`.
+> 4. **Tidy up the code.** If the test turns red, you changed something that customers can see.
+
+| | Test of a rule | Test of today's behaviour |
+|---|---|---|
+| The expected value comes from | The rule | One run of the old code |
+| Red means | The rule is broken | Something changed. Was that intended? |
+| Green means | This case follows the rule | Nothing changed in this case |
+
+If the output looks strange, don't correct it on the way. Someone may rely on it. Ask, and once you know the rule, write a test of the rule.
+
+> [!check]
+> You must tidy up old code. It has no tests, and nobody knows the rule. What comes first?
+>
+> - [x] Tests that record what it does now
+> - [ ] Tests with the values that you think are right
+> - [ ] The tidy-up, because there are no tests to break
+>
+> You want to notice a change that you didn't intend. Whether today's result is right is another question.
+
 ## What coverage can't tell you
 
 **Coverage** is the share of the code that ran during the tests. The test in the essentials that checks nothing gives `feeFor` 100%.
@@ -277,6 +368,8 @@ The tests ran, and they passed. Their data could not show the fault. The company
 - Checking private steps instead of the result.
 - Treating a coverage number as a grade.
 - Checking only that a result is not `null`.
+- Checking that an error came, and not whether anything changed.
+- Naming a copied value as if it were a rule.
 - Forgetting the last part in AssertJ. `assertThat(fee.equals(expected));` [checks nothing][assertj-forgotten]. Write `assertThat(fee).isEqualTo(expected);`.
 
 ## Summary
@@ -285,6 +378,8 @@ The tests ran, and they passed. Their data could not show the fault. The company
 - The expected value comes from the rule.
 - A test that has never failed has proved nothing yet.
 - Check what a caller can see.
+- After a refusal, check that nothing has changed.
+- Without a rule, first record what the code does today.
 - Low coverage shows a gap. High coverage doesn't show quality.
 - Break the code on purpose to find the checks that are missing.
 
@@ -316,6 +411,7 @@ The rule is the same: 1.5% of the amount, at least 10 pesos. The code still has 
 4. Give test e a better name.
 5. What is the coverage of `feeFor` with test a alone?
 6. The company raises the rate to 2%. You change the code, and no test turns red. What do you do?
+7. A new rule refuses amounts of 0 or less. A test shows that the right error is thrown. What else would you check, if the service also saves each payment?
 
 ### Answers
 
@@ -325,6 +421,7 @@ The rule is the same: 1.5% of the amount, at least 10 pesos. The code still has 
 4. **`chargesAtLeastTenPesos`**, or any name that states the rule.
 5. **100%.** The method is one line, and it ran.
 6. **Add a test whose value depends on the rate**, such as 20.00 for 1,000 pesos. See it fail with the old rate first.
+7. **That no payment was saved.** The error alone doesn't show it.
 
 ## References
 
@@ -337,6 +434,7 @@ All sources were opened on 31 December 2026.
 - Chen and others: [Revisiting the Relationship Between Fault Detection, Test Adequacy Criteria, and Test Set Size][coverage-2020], 2020
 - Zhang and Mesbah: [Assertions Are Strongly Correlated with Test Suite Effectiveness][assertions-2015], 2015
 - Just and others: [Are Mutants a Valid Substitute for Real Faults in Software Testing?][mutants-2014], 2014
+- Bai, Smith and Stolee: [How Students Unit Test: Perceptions, Practices, and Pitfalls][students-2021], 2021
 
 **Practice**
 
@@ -346,6 +444,8 @@ All sources were opened on 31 December 2026.
 - ISTQB: [Foundation Level syllabus 4.0.1][istqb]
 - AssertJ: [Forgetting to call an assertion][assertj-forgotten]
 - [PIT, mutation testing for Java][pitest]
+- JUnit: [Expected exceptions][junit-throws]
+- Michael Feathers: [Characterization Testing][feathers]
 
 **Incident report**
 
@@ -373,6 +473,9 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [assertions-2015]: https://people.ece.ubc.ca/amesbah/resources/papers/fse15.pdf
 [mutants-2014]: https://homes.cs.washington.edu/%7Emernst/pubs/mutation-effectiveness-fse2014.pdf
 [pitest]: https://pitest.org/
+[junit-throws]: https://docs.junit.org/current/writing-tests/exception-handling.html#expected-assertThrows
+[students-2021]: https://par.nsf.gov/servlets/purl/10228346
+[feathers]: https://michaelfeathers.silvrback.com/characterization-testing
 [istqb]: https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf
 [assertj-forgotten]: https://docs.assertj.dev/assertj-core/3.27/assertions-guide/incorrect-usage/#forgetting-to-call-an-assertion
 [crowdstrike]: https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf

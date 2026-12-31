@@ -7,6 +7,8 @@
 - test a refusal and a timeout that the real service won't produce on demand
 - say what a stand-in can't prove
 - keep a stand-in close to the real thing
+- write code that lets you put a stand-in in
+- test messages that come twice or in the wrong order
 
 **Before you start:** read [What a test should prove](/lessons/what-a-test-should-prove) and [Unit, integration or end-to-end?](/lessons/unit-integration-or-end-to-end).
 
@@ -116,6 +118,51 @@ Two other names appear in books. A **dummy** is passed along and never used. A *
 >
 > It really works, only more simply than the database. A stub would only repeat a prepared answer.
 
+## Pass the neighbour in
+
+All these tests write `new PaymentService(bank)`. That works only because the class lets you choose the bank.
+
+> [!compare]
+> The same class, written in two ways:
+>
+> - **It makes its own bank.** A test can't change that, so every test talks to the real one:
+>
+>   ```java
+>   class PaymentService {
+>       private final BankClient bank = new RealBankClient();
+>   }
+>   ```
+>
+> - **It is given a bank.** The caller decides which one:
+>
+>   ```java
+>   class PaymentService {
+>       private final BankClient bank;
+>
+>       PaymentService(BankClient bank) {
+>           this.bank = bank;
+>       }
+>   }
+>   ```
+
+This is called **dependency injection**. The name is bigger than the idea: [what a class needs is passed in][swe-seams]. In production, Spring passes in the real client. In a test you use `new` and pass in a double, [without Spring][spring-di]. The code of `pay` is the same in both.
+
+Michael Feathers calls such a place a [seam][feathers-seam]: you can change what the program does there without editing the code there.
+
+Time is a neighbour too. A class that asks for the date can be [given a clock](/lessons/tests-that-fail-at-random).
+
+> [!caution]
+> Don't add `if (testMode)` to the payment code. Then your tests check a path that no customer ever uses.
+
+> [!check]
+> `PaymentService` makes its own `RealBankClient` inside. You want to test a refusal. What do you change?
+>
+> - [ ] Add a `testMode` switch that skips the bank
+> - [x] Let the constructor take a `BankClient`
+> - [ ] Ask the bank to refuse a real card
+>
+> The test can then hand over a stub that refuses, and the code that customers use stays the same.
+
 ## Check the result or check the calls
 
 > [!compare]
@@ -148,6 +195,8 @@ new PaymentService(bank).pay("k1", 500);
 
 verify(bank, times(1)).charge("k1", 500);
 ```
+
+Then check **what** was sent, and not only that something was. `verify(mail).send(any())` stays green when the receipt goes to the wrong customer. Name the values that matter, as with `"k1"` and `500` above, [and only those][swe-overspec].
 
 > [!example]
 > Checks of calls do find things. A study from 2025 planted mistakes in Java code and looked at 240 tests that use Mockito. In 138 of them, the checks of calls [noticed at least one mistake that the other checks missed][mock-assertions]. So don't ban them. Use them where the call matters to someone outside.
@@ -197,6 +246,46 @@ Why not `REFUSED`? After a network error you [may not know whether the request w
 > - [x] That the real client gives up after a while
 >
 > The mock gives up at once because you told it to. Only a slow server shows whether the client has a limit.
+
+## Messages that come twice or out of order
+
+The bank doesn't only answer. Later it also calls you: "payment 81 is pending", "payment 81 is paid". Such a message is often called a **webhook**.
+
+The payment company Stripe is open about what can happen to them. The same message [can arrive more than once][stripe-duplicates], and messages [can arrive in the wrong order][stripe-order]. A friendly fake sends each one once, in order. So send them badly on purpose:
+
+```java
+@Test
+void staysPaidWhenPendingComesLate() {
+    Event pending = new Event("evt_1", "pending", "81");
+    Event paid = new Event("evt_2", "paid", "81");
+
+    payments.handle(paid);
+    payments.handle(pending);
+
+    assertEquals("paid", payments.status("81"));
+}
+```
+
+Code that simply believes the last message fails:
+
+| The test sends | It checks | Result |
+|---|---|---|
+| paid, then pending | The status | `expected: <paid> but was: <pending>` |
+| pending, paid, paid | The number of receipts | `expected: <1> but was: <2>` |
+
+What the code should do is a rule again. Here: a paid payment never goes back to pending, and there is one receipt for each payment. [Idempotency](/lessons/idempotency) shows how to remember what you have handled.
+
+> [!caution]
+> Remembering the id of the message is not always enough. Stripe says that it sometimes sends [two messages with different ids][stripe-duplicates] for the same thing. So remember the payment and the type of the message too.
+
+> [!check]
+> Your fake bank sends "pending", then "paid", once each. All tests are green. What is not tested?
+>
+> - [ ] That a paid order gets a receipt
+> - [x] What happens when "paid" arrives first
+> - [ ] That the code can read a message
+>
+> The fake is always tidy. The real one doesn't promise an order.
 
 ## What not to replace
 
@@ -293,6 +382,9 @@ Google's order is [the real part first][swe-real], if it is fast and reliable. A
 - Treating a timeout as a refusal.
 - Checking every call.
 - Mocking the part that the test is about.
+- Making the neighbour inside the class, where no test can replace it.
+- A fake that sends every message once and in order.
+- Checking that something was sent, and not what.
 - Testing SQL with a mocked database.
 - Never comparing the double with the real service.
 - Forgetting that an unprepared Mockito mock answers `null`, 0 or an empty list without a warning.
@@ -302,6 +394,8 @@ Google's order is [the real part first][swe-real], if it is fast and reliable. A
 - A stub answers, a fake works, and a mock checks calls.
 - Prefer to check results. Check a call when the call is what matters.
 - Test yes, no and silence. Silence means "unknown".
+- Pass neighbours in, so that a test can choose them.
+- Send messages twice and in the wrong order on purpose.
 - Don't replace the connection that you want to prove.
 - A double holds a belief. A contract test checks it.
 
@@ -319,6 +413,7 @@ A team tests its order service. All tests are green. They use:
 4. The bank doesn't answer. Which status should the order get?
 5. Which **one** of the three doubles would you replace with the real thing first, and why?
 6. The bank changes its answer from `APPROVED` to `ACCEPTED`. Which tests turn red?
+7. The bank reports a payment as paid, twice, with two different message ids. The code remembers only the ids. What happens?
 
 ### Answers
 
@@ -328,6 +423,7 @@ A team tests its order service. All tests are green. They use:
 4. **Unknown**, or another name for "we have to find out". Then ask again with the same key.
 5. **The list.** The database is yours, it can run on your computer, and its rules protect the orders.
 6. **None of these.** The stub still gives the old answer. A contract test against the bank's test system would notice.
+7. **It is handled twice**, so the customer may get two receipts. Remember the payment and the type of the message as well.
 
 ## References
 
@@ -343,12 +439,14 @@ All sources were opened on 31 December 2026.
 - Mockito: [Spies][mockito-spy] and [How to write good tests][mockito-own]
 - Java: [Request timeout][java-timeout] and [`HttpServer`][java-server]
 - WireMock: [Simulating faults][wiremock]
-- Stripe: [Network errors][stripe-network] and [Testing refunds][stripe-refunds]
+- Stripe: [Network errors][stripe-network], [Testing refunds][stripe-refunds], [Duplicate events][stripe-duplicates] and [Order of events][stripe-order]
+- Spring Boot: [Testing Spring applications][spring-di]
 
 **Practice**
 
 - Martin Fowler: [Test Double][fowler-double] and [Contract Test][fowler-contract]
-- Software Engineering at Google: [Checking state][swe-state] and [Real implementations][swe-real]
+- Software Engineering at Google: [Seams][swe-seams], [Checking state][swe-state], [Overspecification][swe-overspec] and [Real implementations][swe-real]
+- Michael Feathers: [Working Effectively with Legacy Code][feathers-seam], an excerpt at InformIT
 
 **Incident report**
 
@@ -366,6 +464,12 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [fowler-contract]: https://martinfowler.com/bliki/ContractTest.html
 [swe-state]: https://abseil.io/resources/swe-book/html/ch13.html#prefer_state_testing_over_interaction_t
 [swe-real]: https://abseil.io/resources/swe-book/html/ch13.html#real_implementations
+[swe-seams]: https://abseil.io/resources/swe-book/html/ch13.html#seams
+[swe-overspec]: https://abseil.io/resources/swe-book/html/ch13.html#avoid_overspecification
+[feathers-seam]: https://www.informit.com/articles/article.aspx?p=359417&seqNum=2
+[spring-di]: https://docs.spring.io/spring-boot/reference/testing/spring-applications.html
+[stripe-duplicates]: https://docs.stripe.com/webhooks#handle-duplicate-events
+[stripe-order]: https://docs.stripe.com/webhooks#event-ordering
 [mock-assertions]: https://arxiv.org/html/2503.19284v1
 [spadini-2019]: https://link.springer.com/article/10.1007/s10664-018-9663-0
 [mockito-spy]: https://javadoc.io/static/org.mockito/mockito-core/5.25.0/org.mockito/org/mockito/Mockito.html#13

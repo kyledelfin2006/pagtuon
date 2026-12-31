@@ -1,0 +1,121 @@
+{
+  "id": "backend-018",
+  "track": "backend",
+  "title": "Only before breakfast",
+  "skill": "Can find the pattern behind an unreliable test",
+  "difficulty": "intermediate",
+  "lessonId": "tests-that-fail-at-random",
+  "lessonAfterStep": "pattern",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Rosa", "role": "Store Owner", "text": "My bakery opens at five. But every morning your page says that I sold nothing today. Later the sales are suddenly there!" },
+    { "from": "Sir Ramon", "role": "CEO", "text": "Our test for that page is red again. The team says to run it once more after coffee, and then it's green. So all is well?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "Our stores are in the Philippines. For them, a new day starts at midnight in Manila." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I wrote down the times for one morning. The sale itself was fine." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Nobody changed the code between these runs. Look at the clock, not at the color." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "showsTheSalesOfToday, last eight runs, Manila time\nThe test makes its own store with one sale of 320 pesos.\nMon 06:30  FAILED  expected: <320> but was: <0>\nMon 09:10  PASSED\nTue 14:10  PASSED\nWed 07:45  FAILED  expected: <320> but was: <0>\nWed 08:20  PASSED\nThu 23:30  PASSED\nFri 00:20  FAILED  expected: <320> but was: <0>\nFri 11:00  PASSED" },
+    { "type": "ticket", "content": "Ticket 240, Rizal Bakery, Tuesday, Manila time\n06:30   sale of 320 pesos, completed\n07:50   page opened: sales today 0\n08:01   page opened: sales today 320" }
+  ],
+  "start": "pattern",
+  "steps": {
+    "pattern": {
+      "type": "choice",
+      "question": "What do the red runs have in common?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Sort the runs by time of day, and forget the weekday." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Each one was the first run of its day", "correct": false, "feedback": "Tuesday's first run was at 14:10, and it passed." },
+        { "id": "b", "text": "They ran after another test had left data behind", "correct": false, "feedback": "The test makes its own store. Old data would also give too much, and here it is always 0." },
+        { "id": "c", "text": "They ran between midnight and 08:00", "correct": true, "feedback": "Right. 00:20, 06:30 and 07:45 are red. From 08:20 on, everything is green. That is a pattern, not chance." }
+      ],
+      "next": "ticket"
+    },
+    "ticket": {
+      "type": "choice",
+      "question": "The team calls it a flaky test and runs it again. What does Aling Rosa's ticket add?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Compare the times in the ticket with the times of the red runs." }
+      ],
+      "choices": [
+        { "id": "a", "text": "The page has the same problem, so the test was right", "correct": true, "feedback": "Right. The page showed 0 at 07:50 and 320 at 08:01. Every rerun after coffee hid a real mistake." },
+        { "id": "b", "text": "The page looks too early, before the sale is saved", "correct": false, "feedback": "The sale was completed at 06:30. At 07:50, more than an hour later, it was still missing." },
+        { "id": "c", "text": "Nothing, because a test and a customer can't have the same problem", "correct": false, "feedback": "Both run the same code. If it is wrong at 07:50, both of them see it." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "The server's clock is set to UTC, and Manila is 8 hours ahead. Each sale is saved under its day in Manila. Which line makes the morning sales disappear?",
+      "lines": [
+        "int salesToday(Store store) {",
+        "  Map<LocalDate, Integer> totals = store.totalsByDay();",
+        "  LocalDate day = LocalDate.now();",
+        "  return totals.getOrDefault(day, 0);",
+        "}"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. It asks for the server's day. Until 08:00 in Manila, that is still yesterday.",
+        "incorrect": "This line does its job once it has the right day. Look for where the day comes from."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "It is 06:30 on Tuesday in Manila. What day is it for the server?" },
+        { "from": "Kuya Migs", "text": "06:30 minus 8 hours is 22:30 on Monday. Which line asks for the day?" }
+      ],
+      "next": "fix"
+    },
+    "fix": {
+      "type": "choice",
+      "question": "Which change helps Aling Rosa, and gives you a test that you can trust at any hour?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Ask of each idea: what does Aling Rosa see at 06:30 tomorrow?" },
+        { "from": "Kuya Migs", "text": "The test should choose the time, not wait for it." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Run the test up to three times, and accept one green run", "correct": false, "feedback": "At 06:30 all three runs would be red. And later in the day it hides the mistake again." },
+        { "id": "b", "text": "Ask for the day in Manila with a clock that is passed in, and set that clock to 06:30 in the test", "correct": true, "feedback": "Right. The page uses the right day, and the test meets the difficult hour on every run." },
+        { "id": "c", "text": "Run the tests only after 08:00", "correct": false, "feedback": "The test would always be green, and the page would still be wrong every morning." }
+      ],
+      "next": "note"
+    },
+    "note": {
+      "type": "choice",
+      "question": "The correction arrives on Thursday. Until then the red test blocks everyone's work, so it is put aside. Which note belongs on it?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Someone finds this note in three months. What must it say, so that the test comes back?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "\"Flaky, passes when you run it again\"", "correct": false, "feedback": "This is the belief that hid the mistake. Nobody will look at the test again." },
+        { "id": "b", "text": "\"Disabled for now\"", "correct": false, "feedback": "Until when, and by whom? A test without an owner and a date stays off." },
+        { "id": "c", "text": "\"Ticket 240, Ana, until Thursday: sales before 08:00 are not checked\"", "correct": true, "feedback": "Right. It has a reason, a name and a date, and it says what nobody is watching until then." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "What do you write to Aling Rosa today?",
+      "choices": [
+        { "id": "a", "text": "No sale is lost. Until 08:00 the page shows the wrong day by mistake. We will correct this by Thursday.", "correct": true, "feedback": "Clear. She knows that her money is safe, when to trust the page, and until when she must wait." },
+        { "id": "b", "text": "Our server runs in UTC, so LocalDate.now() returns the previous date before 08:00.", "correct": false, "feedback": "Correct for a colleague. She still doesn't know whether her sales were counted." },
+        { "id": "c", "text": "The page works. Please open it again after 08:00.", "correct": false, "feedback": "The hour helps her, but the page doesn't work. She has told us so every morning." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Another test was red on 31 August and on 31 October, and green on every other day. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "You know when it fails. How can you make that day come now?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Skip the test on the last day of a month", "correct": false, "feedback": "Then nobody watches the one day on which something goes wrong." },
+        { "id": "b", "text": "Set the test's clock to 31 October, and look at what fails", "correct": true, "feedback": "Right. A pattern in the dates is a clue. With that clock you can see the failure today, as often as you need." },
+        { "id": "c", "text": "Run it again on the first of the month", "correct": false, "feedback": "It will be green, and you will know as much as before." }
+      ],
+      "next": null
+    }
+  }
+}

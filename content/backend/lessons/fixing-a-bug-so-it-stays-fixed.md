@@ -7,6 +7,8 @@
 - write a test that fails because of the bug, and for no other reason
 - find the change that caused it
 - look for the same mistake in other places
+- release a fix in a way that you can undo
+- find out what let the bug through, without blaming anyone
 
 **Before you start:** read [What a test should prove](/lessons/what-a-test-should-prove) and [Unit, integration or end-to-end?](/lessons/unit-integration-or-end-to-end). [Idempotency](/lessons/idempotency) explains the bug in this story.
 
@@ -233,6 +235,71 @@ Without it, the double charge would be found again by a customer, weeks later.
 >
 > After a month there are hundreds of changes to search. After one change there is one.
 
+## Release it so that you can undo it
+
+A tested fix can still be wrong. So plan the way back before you release it.
+
+> [!steps]
+> 1. **Know how to go back.** Which version, who does it, and has anyone tried?
+> 2. **Give the fix to a few customers first**, for example 5%. [Right after the release](/lessons/unit-integration-or-end-to-end) shows how.
+> 3. **Watch the thing that you fixed.** Here: is there any key with two charges?
+> 4. **Decide.** If something is wrong, go back first and [look for the cause second][google-rollback]. If all is well, give it to everyone.
+
+One way to do this is a **feature flag**, a switch that turns the new code [on or off while the system runs][toggles-ops]. Either position may be live, so [test both][toggles-both]:
+
+```java
+@ParameterizedTest
+@ValueSource(booleans = {true, false})
+void takesAnOrdinaryPayment(boolean newCheckOn) {
+    Bank bank = new Bank();
+    Payments payments = new Payments(bank, newCheckOn);
+
+    payments.pay("k1", 500);
+
+    assertEquals(1, bank.charges.size());
+}
+```
+
+The test for the repeated payment passes only with the switch on. With it off, the old bug is back, and the team has to know that. Remove the switch when the fix has proved itself.
+
+> [!caution]
+> Going back changes the code, not the past. Customers who were charged twice still need their money. And if the new version changed the tables, the old code [has never been tested with them][google-rollback].
+
+> [!check]
+> Your fix has been live for ten minutes, and ordinary payments start to fail. What do you do first?
+>
+> - [ ] Write a second fix quickly
+> - [x] Go back to the version before it, and then look for the cause
+> - [ ] Wait for more reports
+>
+> Customers can pay again, and you can think without hurry. A fix written under pressure may be the next bug.
+
+## Ask what let the bug through
+
+The bug is gone. Now ask why nobody noticed it before the customers did. Google calls this a [blameless postmortem][sre-blameless]. It assumes that everyone meant well and acted on what they knew. Where people are punished for mistakes, they stop reporting them.
+
+| Question | Answer | Change | Who, until when |
+|---|---|---|---|
+| Why did it reach customers? | No test paid twice with one key | That test, for every way to pay | Ana, 12 January |
+| Why was the fix removed? | Nothing said what it was for | A test whose name says it | Ben, 12 January |
+| Why did customers tell us first? | Nobody counts the charges for each key | A daily check | Ana, 19 January |
+
+"Be more careful" is not in the table. It [changes nothing that you can check][sre-actions]. A good result changes the system, and it has a name and a date.
+
+**Start with the review of the fix.** Before a colleague accepts it, one question counts most: [would the test fail if the code were broken][google-review]? Take the fix out for a moment and look.
+
+> [!example]
+> Reports of failures often lead back to a missing test. In a [study of 198 failures][yuan-2014] in five large systems for data, 77% could be shown again by a unit test. Payment apps are different systems, and some of those tests would be called integration tests here.
+
+> [!check]
+> Which result of a review helps most?
+>
+> - [ ] "Ben must be more careful."
+> - [ ] "From now on, we all test more."
+> - [x] "Every way to pay gets the test for a repeated payment. Ana, by 12 January."
+>
+> It changes the system, someone does it, and anyone can check that it was done.
+
 ## A real case
 
 In 2013 a security bug in WebKit, the engine of the Safari browser, was fixed. The fix was correct, and it came with a regression test. In 2016 the code was reorganized, and the bug came back. In 2022 attackers were found using it. [Google's security team told the story][webkit].
@@ -254,7 +321,7 @@ The author says that there is no easy answer to what the developers should have 
 
 - **A first fix can be wrong.** In a study of four operating systems, [about 15% to 24% of the sampled fixes][fixes-2011] for released bugs were. Other software will differ, but a test is a cheap check.
 - **Some bugs are hard to repeat**, such as two requests at the same moment. Test the protection, for example the `UNIQUE` rule, with the real database.
-- **In an emergency**, stop the damage first. Switch the feature off or go back to the last version. Write the test before the lasting fix.
+- **In an emergency**, stop the damage first. Switch the feature off, or go back to a version that doesn't have the bug. Write the test before the lasting fix.
 - **Not every slip needs a test.** A wrong colour can be fixed and forgotten. A wrong charge can't.
 
 > [!check]
@@ -275,6 +342,8 @@ The author says that there is no easy answer to what the developers should have 
 - Fixing one place and forgetting its twins.
 - Trying it by hand once and calling it done.
 - Deleting an old test because nobody knows why it is there. Put the reason in its name.
+- Planning the way back only after something has gone wrong.
+- Ending a review with "be more careful".
 
 ## Summary
 
@@ -284,6 +353,8 @@ The author says that there is no easy answer to what the developers should have 
 - `git bisect` finds the change by halves.
 - Look for the same mistake in other places.
 - Run every test on every change.
+- Release to a few customers first, and know the way back.
+- Ask what let the bug through, and change that.
 
 ## Exercises
 
@@ -295,6 +366,7 @@ A customer writes: "I moved 300 pesos to my savings. The app showed an error, bu
 4. Your test fails with `expected: <300> but was: <0>` for the savings. Is that enough to start with the fix?
 5. After the fix, the test is green. How do you know that the test is not green by chance?
 6. Where would you look for the same mistake?
+7. The review ends with: "We will test transfers better." Write a better sentence.
 
 ### Answers
 
@@ -304,6 +376,7 @@ A customer writes: "I moved 300 pesos to my savings. The app showed an error, bu
 4. **Not yet.** After an error, 0 in the savings is right if the 300 pesos are still in the first account. Check both.
 5. **You saw it fail before the fix**, with the message that you expected. You can also take the fix out for a moment and see it turn red.
 6. **Wherever two writes belong together**, such as payouts, refunds and fees. [Changing data safely](/lessons/changing-data-safely) shows how a transaction keeps them together.
+7. **For example:** "Ben adds a test that breaks a transfer between the two writes, by 20 January." It says what, who and until when.
 
 ## References
 
@@ -314,6 +387,7 @@ All sources were opened on 31 December 2026. Of the study by Yin and others, onl
 - Bettenburg and others: [What Makes a Good Bug Report?][bug-reports-2008], 2008
 - Zeller and Hildebrandt: [Simplifying and Isolating Failure-Inducing Input][delta-2002], 2002
 - Yin and others: [How Do Fixes Become Bugs?][fixes-2011], 2011
+- Yuan and others: [Simple Testing Can Prevent Most Critical Failures][yuan-2014], 2014
 
 **Product documentation**
 
@@ -324,6 +398,10 @@ All sources were opened on 31 December 2026. Of the study by Yin and others, onl
 - James Shore: [Test-Driven Development][shore-tdd]
 - Ham Vocke: [The Practical Test Pyramid][vocke-duplication]
 - Martin Fowler: [Continuous Integration][fowler-ci]
+- Google Cloud: [Reliable releases and rollbacks][google-rollback]
+- Pete Hodgson: [Feature Toggles][toggles-ops]
+- Google's books on site reliability: [Postmortem culture][sre-blameless] and [Actions that change something][sre-actions]
+- Google: [What to look for in a code review][google-review]
 
 **Incident report**
 
@@ -345,4 +423,11 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [shore-tdd]: https://www.jamesshore.com/v2/books/aoad2/test-driven_development
 [vocke-duplication]: https://martinfowler.com/articles/practical-test-pyramid.html#AvoidTestDuplication
 [fowler-ci]: https://martinfowler.com/articles/continuousIntegration.html#EveryPushToMainlineShouldTriggerABuild
+[yuan-2014]: https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf
+[google-rollback]: https://cloud.google.com/blog/products/gcp/reliable-releases-and-rollbacks-cre-life-lessons
+[toggles-ops]: https://martinfowler.com/articles/feature-toggles.html#OpsToggles
+[toggles-both]: https://martinfowler.com/articles/feature-toggles.html#FeatureTogglesIntroduceValidationComplexity
+[sre-blameless]: https://sre.google/sre-book/postmortem-culture/#googles-postmortem-philosophy
+[sre-actions]: https://sre.google/workbook/postmortem-culture/#key-action-item-characteristics-missing
+[google-review]: https://google.github.io/eng-practices/review/reviewer/looking-for.html#tests
 [webkit]: https://projectzero.google/2022/06/an-autopsy-on-zombie-in-wild-0-day.html

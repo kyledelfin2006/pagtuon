@@ -1,0 +1,132 @@
+{
+  "id": "backend-014",
+  "track": "backend",
+  "title": "The rule that blocked nobody",
+  "skill": "Can write a check that fails when the feature is broken",
+  "difficulty": "beginner",
+  "lessonId": "what-a-test-should-prove",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Nena", "role": "Customer", "text": "My card was stolen on Friday. Last night someone paid 3,000 pesos with it!" },
+    { "from": "Mang Tomas", "role": "Customer", "text": "And I can't buy bread. My own card is refused, and I still have it here in my hand." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "A whole batch of cards was stolen. All of them start with 4999. The new rule must refuse those cards and no others." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "The rule has a test, and the test is green. So the rule works, right?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Look at which cards got through, and which one didn't." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "01:45:00  rule stolen-batch: switched on\n02:10:14  pay_301  card 4999 .. 1205  3000 pesos  ALLOWED\n02:31:40  pay_304  card 4999 .. 8816  2500 pesos  ALLOWED\n09:05:22  pay_322  card 5210 .. 4999   180 pesos  BLOCKED" },
+    { "type": "log", "content": "StolenBatchRuleTest\n  checksACardOfTheBatch   PASSED\nTests run: 1, failures: 0\nCoverage of StolenBatchRule: 100%" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What does the new rule do wrong?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The log shows the first and the last four digits of each card. Where is 4999 on the card that was blocked?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "It wasn't switched on yet when the stolen cards paid", "correct": false, "feedback": "It was switched on at 01:45. The first stolen card paid at 02:10." },
+        { "id": "b", "text": "It looks for 4999 at the end of the card number", "correct": true, "feedback": "Right. It lets the stolen cards pass, and blocks a customer whose card happens to end in 4999." },
+        { "id": "c", "text": "It works, but the thieves now use cards from another batch", "correct": false, "feedback": "Both cards that got through start with 4999, so they are from this batch." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "The test ran, and it stayed green. Which line let the mistake through?",
+      "lines": [
+        "@Test",
+        "void checksACardOfTheBatch() {",
+        "  Card card = new Card(\"4999\", \"1205\");",
+        "  Decision decision = rule.check(card);",
+        "  assertNotNull(decision);",
+        "}"
+      ],
+      "correctLine": 5,
+      "feedback": {
+        "correct": "Yes. It only asks whether there is an answer. ALLOWED is an answer too, so the test can't notice the mistake.",
+        "incorrect": "This line is fine. The card is from the stolen batch, and the rule is really called. Look for what the test asks about the answer."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "The rule answered ALLOWED. Which line should have complained about that?" }
+      ],
+      "next": "check"
+    },
+    "check": {
+      "type": "choice",
+      "question": "Which check belongs there instead?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Don't ask the code what is right. Who told us what must happen to these cards?" },
+        { "from": "Kuya Migs", "text": "Try each check against the broken rule. Which one turns red?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "assertEquals(Decision.ALLOWED, decision)", "correct": false, "feedback": "This is what the broken rule answers today. The test would now protect the mistake." },
+        { "id": "b", "text": "assertEquals(rule.check(card), decision)", "correct": false, "feedback": "This compares the rule with itself. Both sides are wrong together, so it is always green." },
+        { "id": "c", "text": "assertEquals(Decision.BLOCKED, decision)", "correct": true, "feedback": "Right. The expected answer comes from Ma'am Reyes's rule, not from the code." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Put the work in order, so that you know that the new check can find this mistake.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "When can you still see the check fail: before you correct the rule, or after?" },
+        { "from": "Kuya Migs", "text": "New check, red, correct, everything green, customers." }
+      ],
+      "items": [
+        { "id": "fix", "text": "Make the rule compare the first four digits" },
+        { "id": "release", "text": "Give the corrected rule to customers" },
+        { "id": "red", "text": "Run the test and read: expected: <BLOCKED> but was: <ALLOWED>" },
+        { "id": "all", "text": "Run all tests and see them pass" },
+        { "id": "write", "text": "Write the new check into the test" }
+      ],
+      "correctOrder": ["write", "red", "fix", "all", "release"],
+      "feedback": {
+        "correct": "Exactly. You saw the test fail because of this mistake, and pass because of the correction.",
+        "incorrect": "Not yet. If you correct the rule first, you never see whether the check can fail."
+      },
+      "next": "second"
+    },
+    "second": {
+      "type": "choice",
+      "question": "Someone suggests a rule that simply blocks every card. The new test would be green. Which second test stops that?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Read Ma'am Reyes's rule to the end. It has two parts." }
+      ],
+      "choices": [
+        { "id": "a", "text": "A card that only ends in 4999 is ALLOWED", "correct": true, "feedback": "Right. It checks the other half of the rule: no other cards. It is also exactly what happened to Mang Tomas." },
+        { "id": "b", "text": "Another card that starts with 4999 is BLOCKED", "correct": false, "feedback": "A rule that blocks everyone passes this one too." },
+        { "id": "c", "text": "The same test again, with coverage switched on", "correct": false, "feedback": "Coverage was 100% all the time. It shows which lines ran, not whether the answer was right." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "The corrected rule is live. What do you write to Mang Tomas?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "He wants to know three things: is my card safe, did I pay, and can I use it now?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "We compared lastFour() with 4999 and not firstFour(). This is corrected, and there is a test for it.", "correct": false, "feedback": "True, but he can't tell from this whether he can buy his bread." },
+        { "id": "b", "text": "Your card is fine. We refused it by mistake at 09:05, and you were not charged. It works again now.", "correct": true, "feedback": "Clear. He knows what happened, that his money is safe, and that he can pay." },
+        { "id": "c", "text": "Your card was blocked for security reasons. Please ask for a new one.", "correct": false, "feedback": "Nothing is wrong with his card. A new one costs him days, because of our mistake." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Another test calls sendReceipt(payment) and has no check at all. It is green. What does that prove?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What would have to happen for this test to turn red?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Only that sending the receipt did not crash", "correct": true, "feedback": "Right. The receipt may be empty, or show the wrong amount. Nobody asked." },
+        { "id": "b", "text": "That the customer gets a receipt", "correct": false, "feedback": "The test never looks at a receipt, so it can't know." },
+        { "id": "c", "text": "Nothing, because the test didn't run", "correct": false, "feedback": "It did run. It would turn red if the code threw an error, but that is all it can notice." }
+      ],
+      "next": null
+    }
+  }
+}

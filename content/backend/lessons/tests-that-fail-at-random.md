@@ -7,6 +7,8 @@
 - explain what a rerun hides
 - find a likely cause from the way a test fails
 - put a flaky test aside without forgetting it
+- make two requests meet on purpose
+- repeat a random failure with its seed
 
 **Before you start:** read [Unit, integration or end-to-end?](/lessons/unit-integration-or-end-to-end) and [Fakes and mocks](/lessons/fakes-and-mocks).
 
@@ -176,6 +178,54 @@ With a database, use a new customer for each test, for example with a random ema
 >
 > The only difference is the company it keeps. Look for shared tables, files and `static` fields.
 
+> [!caution]
+> Tests that run [at the same time][junit-parallel] share even more. JUnit runs them one after another unless you switch that on. Give each test its own data first.
+
+## Shuffle, and write down the seed
+
+You can look for hidden dependencies instead of waiting for them. JUnit can [shuffle the tests of a class][junit-order]:
+
+```java
+@TestMethodOrder(MethodOrderer.Random.class)
+class PaymentListTest {
+```
+
+The order comes from a number, the **seed**. The same seed gives the same order again. We ran the two tests above:
+
+| Seed | Runs first | Result |
+|---|---|---|
+| 1 | `startsEmpty` | Green |
+| -5 | `savesAPayment` | `expected: <0> but was: <1>` |
+
+Seeds 2 and 3 were green as well. One shuffled run proves little, so shuffle on every run. When it is red, [set that seed][junit-seed] and look at the failure as often as you like.
+
+The same works for random **values**. The rule here is a fee of 3%, but at least 1 peso, and the code forgets the minimum:
+
+```java
+long seed = System.nanoTime();
+int pesos = new Random(seed).nextInt(1, 100);
+
+assertTrue(fee(pesos) >= 1, "seed " + seed + ", pesos " + pesos);
+```
+
+```text
+seed 1, pesos 16 ==> expected: <true> but was: <false>
+```
+
+(We set the seed to 1 for this message.) It holds all that you need. Fix the code, then keep 16 pesos as an ordinary test, or better the edge.
+
+> [!caution]
+> Without the seed in the message, nobody can repeat the failure. Then a real mistake gets the name "flaky". JUnit writes its own seed only [to a detailed level of the log][junit-seed], so make sure that you can see it.
+
+> [!check]
+> A test with random amounts was red last night. The message shows the seed. What do you do?
+>
+> - [ ] Run it again and hope that it fails
+> - [x] Run it with the same seed
+> - [ ] Take the random values out
+>
+> The same seed gives the same amounts, so you see the same failure.
+
 ## Waiting
 
 Some work goes on in the background. A payment is accepted, and the receipt is written a moment later. When should the test look?
@@ -212,6 +262,71 @@ Some work goes on in the background. A payment is accepted, and the receipt is w
 > - [x] Wait for the condition, with a limit
 >
 > A longer sleep makes every run slower, and it can still be too short one day.
+
+## Two requests at once, on purpose
+
+Back to the double charge. The code looks first and saves later:
+
+```java
+void pay(String key, int pesos) {
+    if (!done.contains(key)) {
+        bank.charge(pesos);
+        done.add(key);
+    }
+}
+```
+
+If a second request arrives between the first line and the last, both charge. A test that starts two requests and hopes will rarely hit that gap. In our trial it did so in 31 of 500 runs. The other 469 were green, with the bug in the code.
+
+So don't hope. Pass in a bank that makes the two requests [wait for each other][java-barrier]:
+
+```java
+class MeetingBank extends Bank {
+    private final CyclicBarrier both = new CyclicBarrier(2);
+
+    @Override
+    void charge(int pesos) {
+        try {
+            both.await(1, SECONDS);
+        } catch (Exception e) {
+            // Nobody else came. After the fix, that is right.
+        }
+        super.charge(pesos);
+    }
+}
+```
+
+The test sends both, waits for both, and counts:
+
+```java
+try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+    Future<?> first = pool.submit(() -> payments.pay("k1", 500));
+    Future<?> second = pool.submit(() -> payments.pay("k1", 500));
+    first.get(5, SECONDS);
+    second.get(5, SECONDS);
+}
+assertEquals(1, bank.charges());
+```
+
+```text
+expected: <1> but was: <2>
+```
+
+Now it failed in 30 of 30 runs. The flaky test has become a reliable one. Two requests are usually enough: in [a study of 105 such bugs][races-2008] in four large programs, 96% needed no more than two threads.
+
+> [!caution]
+> Call `get()` for each request. An error inside a thread [reaches you only there][java-future]. Without it, even `assertEquals(1, 2)` in a thread leaves the test green. And count with something that is safe for two threads, such as an `AtomicInteger`.
+
+**What it can't prove.** This forces one meeting, at one place. Other gaps may exist. It also runs in one program, and production may have two servers. A list in memory can't protect those. Let the database enforce the rule, and [test it there](/lessons/unit-integration-or-end-to-end).
+
+> [!check]
+> A test sends two requests at once. It is green 100 times. What do you know?
+>
+> - [ ] The code is safe
+> - [x] They didn't meet in a dangerous gap, or there is none
+> - [ ] The test is useless
+>
+> A red run proves a bug. Green runs only make it less likely, so make the requests meet.
 
 ## What a rerun hides
 
@@ -297,7 +412,7 @@ There is a difference to our story. The two tests were not flaky. They showed th
 ## Trade-offs and limits
 
 - **Some flakiness will always be there** in large tests. Fewer large tests mean less of it.
-- **Automatic reruns keep a team moving.** If you use them, count the reruns and look at the list every week.
+- **Automatic reruns keep a team moving.** If you use them, count the reruns and look at the list every week. "3 of 200 runs, last week 1 of 200" says more than "flaky".
 - **Quarantine protects trust, not the product.** The test guards nothing while it is out.
 - **Deleting a test is honest** if nobody will fix it. A disabled test looks like protection.
 
@@ -319,12 +434,16 @@ There is a difference to our story. The two tests were not flaky. They showed th
 - Using today's date in a test.
 - Disabling a test without an owner and a date.
 - Taking 20 green runs as proof.
+- Using random values without showing them in the message.
+- Checking inside a thread, and never asking for the result.
 
 ## Summary
 
 - A flaky test passes and fails with the same code.
 - Look for what changes: time, order, waiting, other services, or the product itself.
 - Pass in the clock, use your own data, and wait for a condition.
+- Shuffle the tests, and keep the seed.
+- Make two requests meet instead of hoping that they do.
 - A rerun hides the failure. Used as a question, it helps to find the cause.
 - Quarantine needs an owner and a deadline.
 - The red test may be right.
@@ -346,6 +465,7 @@ Four tests are red now and then. Each was run again in three ways:
 4. A colleague cures a test by changing `sleep(200)` to `sleep(2000)`. What is wrong with that?
 5. A test fails once in 10 runs. The build tool runs it up to three times in all. How often does the build turn red because of it?
 6. Write a note for test C, which you can't fix this week.
+7. Would shuffling the tests help you to find the cause of B?
 
 ### Answers
 
@@ -355,6 +475,7 @@ Four tests are red now and then. Each was run again in three ways:
 4. **Every run is now slower**, and 2 seconds can be too few as well. Wait for the condition.
 5. **1 in 1,000**, if the runs don't influence each other: 0.1 × 0.1 × 0.1.
 6. **For example:** "Ticket 430, Ben, until 12 January: finds rows of another test. The report total is checked by hand before a release." It has a ticket, an owner, a date, what was seen and what replaces it.
+7. **Not by itself.** A seed repeats the order and the values, but not how two requests meet. For that, make them wait for each other.
 
 ## References
 
@@ -366,11 +487,12 @@ All sources were opened on 31 December 2026.
 - Eck and others: [Understanding Flaky Tests: The Developer's Perspective][flaky-2019], 2019
 - Lam and others: [iDFlakies][idflakies], 2019
 - Haben and others: [a study of flaky tests in Chromium][chromium-2023], 2023. It was not yet reviewed by other researchers
+- Lu and others: [Learning from Mistakes: A Comprehensive Study on Real World Concurrency Bug Characteristics][races-2008], 2008
 
 **Product documentation**
 
-- Java: [`Clock`][java-clock]
-- JUnit: [Test execution order][junit-order] and [Repeated tests][junit-repeated]
+- Java: [`Clock`][java-clock], [`CyclicBarrier`][java-barrier] and [`Future`][java-future]
+- JUnit: [Test execution order][junit-order], [Setting the seed][junit-seed], [Parallel execution][junit-parallel] and [Repeated tests][junit-repeated]
 - Awaitility: [Basics][awaitility] and [A value that is maintained][awaitility-hold]
 - Maven: [Rerun failing tests][maven-rerun]
 
@@ -400,6 +522,11 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [java-clock]: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html
 [junit-order]: https://docs.junit.org/current/writing-tests/test-execution-order.html#methods
 [junit-repeated]: https://docs.junit.org/current/writing-tests/repeated-tests.html
+[junit-seed]: https://docs.junit.org/6.1.3/api/org.junit.jupiter.api/org/junit/jupiter/api/MethodOrderer.Random.html#custom-seed-heading
+[junit-parallel]: https://docs.junit.org/current/writing-tests/parallel-execution.html
+[java-barrier]: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CyclicBarrier.html
+[java-future]: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Future.html
+[races-2008]: https://people.cs.uchicago.edu/~shanlu/preprint/asplos122-lu.pdf
 [awaitility]: https://www.awaitility.org/docs/usage/basics/#simple
 [awaitility-hold]: https://www.awaitility.org/docs/usage/timeouts/#assert-that-a-value-is-maintained
 [maven-rerun]: https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html

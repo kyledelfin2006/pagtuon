@@ -79,4 +79,22 @@ export const landingModules = [
       { title: 'The generous offer', skill: 'Can notice what a summary leaves out', difficulty: 'Intermediate' },
     ],
   },
+  {
+    module: 'testing',
+    scenarios: [
+      {
+        title: 'The rule that blocked nobody',
+        skill: 'Can write a check that fails when the feature is broken',
+        difficulty: 'Beginner',
+      },
+      { title: 'The first day', skill: 'Can test a rule exactly at its edge', difficulty: 'Beginner' },
+      { title: '"Arrived", says the app', skill: 'Can notice what a fake never says', difficulty: 'Intermediate' },
+      {
+        title: 'The three who were missed',
+        skill: 'Can start a fix with a test that fails for the right reason',
+        difficulty: 'Intermediate',
+      },
+      { title: 'Only before breakfast', skill: 'Can find the pattern behind an unreliable test', difficulty: 'Intermediate' },
+    ],
+  },
 ]
