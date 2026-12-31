@@ -1,6 +1,6 @@
 # Scenarios: order, difficulty and sources
 
-Eighteen scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+Nineteen scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
 a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
@@ -17,6 +17,7 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `010-too-good-to-be-true` | `backend-010` | A join with refunds counts a charge twice, so a sales total is too big | Joining tables | Intermediate |
 | `011-page-that-grew-slow` | `backend-011` | The payment history times out because its table has grown | Why is it slow? | Intermediate |
 | `012-generous-offer` | `backend-012` | An average leaves out the days without sales, so a store's offer is too high | Counting and summarizing | Intermediate |
+| `013-statement-that-changed` | `backend-013` | A new fee changes the statements of past months | Designing your tables | Intermediate |
 | `014-rule-that-blocked-nobody` | `backend-014` | A rule against stolen cards compares the wrong digits, and its test is green | What a test should prove | Beginner |
 | `015-first-day` | `backend-015` | A store is missing from the sales list on the day it opens | Finding the cases that break | Beginner |
 | `016-server-nobody-rehearsed` | `backend-016` | Half of the payments fail, because the rehearsal left out one of two servers | Unit, integration or end-to-end? | Intermediate |
@@ -24,7 +25,7 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `018-three-who-were-missed` | `backend-018` | A job refunds double charges, but misses customers whose card was tried again | Fixing a bug so it stays fixed | Intermediate |
 | `019-only-before-breakfast` | `backend-019` | A test that is red only before 08:00 is called flaky, but the page is wrong too | Tests that fail at random | Intermediate |
 
-Scenarios 001 to 007 belong to REST APIs, 008 to 012 to Databases, and 014 to 019 to Testing.
+Scenarios 001 to 007 belong to REST APIs, 008 to 013 to Databases, and 014 to 019 to Testing.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -62,6 +63,7 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 010 Too good to be true | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
 | 011 The page that grew slow | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 | 012 The generous offer | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
+| 013 The statement that changed | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 | 014 The rule that blocked nobody | 1 | 0 | 1 | 0 | 0 | 1 | 3 |
 | 015 The first day | 1 | 0 | 1 | 0 | 0 | 1 | 3 |
 | 016 The server nobody rehearsed | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
@@ -78,7 +80,7 @@ there is usage data, compare the labels with how often learners answer correctly
 
 Every company, person, log and line of code is fictional. Some stories follow a real incident. The pages below were
 opened and checked on 2026-12-26. For 008 and 009, one web search each was made on 2026-12-27.
-The pages for 010 and 011 were opened on 2026-12-28, and the ones for 014 to 019 on 2026-12-31.
+The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 019 on 2026-12-31.
 
 | Scenario | Real case | What it shares with the story |
 |---|---|---|
@@ -95,6 +97,7 @@ The pages for 010 and 011 were opened on 2026-12-28, and the ones for 014 to 019
 | 010 | [Fivetran's Stripe package, 2026](https://github.com/fivetran/dbt_stripe/issues/161), fixed in [v1.12.0](https://github.com/fivetran/dbt_stripe/blob/main/CHANGELOG.md) | A join repeated invoice lines when a charge had several refunds. The fix adds up the refunds of each charge first. It was a bug report with test data. No company's own report of a wrong sales total from this was found |
 | 011 | [Vapi, 2024](https://status.vapi.ai/incident/438296) | The same kind of query on their largest table, helped by the same two-column index. Switching to a backup didn't help. Their outage began when an index build failed unnoticed, not because the table grew |
 | 012 | None found | No public report of an average that left out the days without data was found |
+| 013 | [Airtable community, 2022](https://community.airtable.com/base-design-9/changing-line-item-price-affects-historical-order-values-29308) | Changing the price of a product also changed the value of earlier orders. This is one user's question in a forum, not a company's own report |
 | 014 | [Tesco Bank, 2016](https://www.fca.org.uk/publication/final-notices/tesco-personal-finance-plc-2018.pdf), from the UK's financial regulator | During a fraud attack, a new blocking rule compared the wrong code and blocked nothing, and nobody watched whether it worked. The report mentions no automated test |
 | 015 | [Metro Bank, 2016 to 2019](https://www.fca.org.uk/publication/final-notices/metro-bank-plc-2024.pdf), from the UK's financial regulator | Accounts that were opened and used on the same day were left out of a daily feed. The cause was two time stamps that didn't fit together, and it hid payments from money-laundering checks |
 | 016 | [TSB, 2018](https://www.fca.org.uk/publication/final-notices/tsb-bank-plc-2022.pdf), from the UK's financial regulator (4.177 to 4.192) | A bank moved to a new system with two data centres. The speed tests of its app and website used only one, to protect services that were already live. After the move, customers logged in at one data centre and were sent to the other. The regulator says that the planned test would probably have found it. Our wrong address is invented |

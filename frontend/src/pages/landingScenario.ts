@@ -77,6 +77,7 @@ export const landingModules = [
       { title: 'Too good to be true', skill: 'Can get the right total from joined tables', difficulty: 'Intermediate' },
       { title: 'The page that grew slow', skill: 'Can find and fix a slow query', difficulty: 'Intermediate' },
       { title: 'The generous offer', skill: 'Can notice what a summary leaves out', difficulty: 'Intermediate' },
+      { title: 'The statement that changed', skill: 'Can keep old records true when a price changes', difficulty: 'Intermediate' },
     ],
   },
   {
