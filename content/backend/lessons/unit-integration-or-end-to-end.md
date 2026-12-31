@@ -259,7 +259,7 @@ expected: <200> but was: <503>
 
 A **canary release** limits the harm of what is still missed. The new version first goes to [a small part of the traffic, for a limited time][sre-canary]. If something looks wrong, everyone goes back to the old one.
 
-| | Smoke test | Canary release |
+| What differs | Smoke test | Canary release |
 |---|---|---|
 | Who sends the requests | You | Some real customers |
 | It finds | Wrong settings, broken basics | Problems that only real use shows |

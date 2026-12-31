@@ -260,7 +260,7 @@ Then copying the output is right, for once. You don't ask "is this correct?". Yo
 > 3. **Put that value in**, and say in the name what it is: `currentlyShowsTheLastFourDigits`.
 > 4. **Tidy up the code.** If the test turns red, you changed something that customers can see.
 
-| | Test of a rule | Test of today's behaviour |
+| What differs | Test of a rule | Test of today's behaviour |
 |---|---|---|
 | The expected value comes from | The rule | One run of the old code |
 | Red means | The rule is broken | Something changed. Was that intended? |
