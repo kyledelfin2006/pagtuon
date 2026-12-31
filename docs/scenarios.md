@@ -1,6 +1,6 @@
 # Scenarios: order, difficulty and sources
 
-Eleven scenarios are built (2026-12-28), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+Twelve scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
 a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
@@ -16,8 +16,9 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `009-limit-for-everyone` | `backend-009` | An `UPDATE` without `WHERE` changes the limit of every account | Changing data safely | Intermediate |
 | `010-too-good-to-be-true` | `backend-010` | A join with refunds counts a charge twice, so a sales total is too big | Joining tables | Intermediate |
 | `011-page-that-grew-slow` | `backend-011` | The payment history times out because its table has grown | Why is it slow? | Intermediate |
+| `012-generous-offer` | `backend-012` | An average leaves out the days without sales, so a store's offer is too high | Counting and summarizing | Intermediate |
 
-Scenarios 001 to 007 belong to REST APIs, and 008 to 011 to Databases.
+Scenarios 001 to 007 belong to REST APIs, and 008 to 012 to Databases.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -54,6 +55,7 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 009 The same limit for everyone | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 | 010 Too good to be true | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
 | 011 The page that grew slow | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
+| 012 The generous offer | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
 
 **How far to trust this:** research on problem difficulty supports looking at things like
 [breadth of knowledge, complexity and structure](https://doi.org/10.7771/1541-5015.1080). The scale, equal weights,
@@ -80,6 +82,7 @@ The pages for 010 and 011 were opened on 2026-12-28.
 | 009 | None found | Only personal accounts of an `UPDATE` without `WHERE` were found, no company's own report |
 | 010 | [Fivetran's Stripe package, 2026](https://github.com/fivetran/dbt_stripe/issues/161), fixed in [v1.12.0](https://github.com/fivetran/dbt_stripe/blob/main/CHANGELOG.md) | A join repeated invoice lines when a charge had several refunds. The fix adds up the refunds of each charge first. It was a bug report with test data. No company's own report of a wrong sales total from this was found |
 | 011 | [Vapi, 2024](https://status.vapi.ai/incident/438296) | The same kind of query on their largest table, helped by the same two-column index. Switching to a backup didn't help. Their outage began when an index build failed unnoticed, not because the table grew |
+| 012 | None found | No public report of an average that left out the days without data was found |
 
 Most of the wrong answers are invented too. Don't present them as what real teams believed.
 

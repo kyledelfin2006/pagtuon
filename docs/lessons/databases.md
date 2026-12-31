@@ -1,6 +1,6 @@
 # Databases module: roadmap and sources
 
-Status: **lessons 1 to 7 and four scenarios are built** (2026-12-30).
+Status: **lessons 1 to 7 and five scenarios are built** (2026-12-31).
 
 ## Why this module
 
@@ -20,7 +20,7 @@ is our own judgment. Design comes after querying, so that learners have joined g
 |---|---|---|---|---|
 | 1 | Reading the right rows | Unpaid charges are missing from a report | 008 | **Built** |
 | 2 | Joining tables | A join makes a store's sales total too big | 010 | **Built** |
-| 3 | Counting and summarizing | The parts of a sales report don't add up to the whole | None yet | **Built** |
+| 3 | Counting and summarizing | An average leaves out the days without sales | 012 | **Built** |
 | 4 | Designing your tables | A store that moved shows up in two cities | None yet | **Built** |
 | 5 | Changing data safely | An `UPDATE` without `WHERE` changes every account | 009 | **Built** |
 | 6 | Keeping bad data out | A product with no stock number, and one email with two accounts | None yet | **Built** |
@@ -36,6 +36,7 @@ Lesson 5 has a short warning about SQL injection until lesson 8 exists.
 | Databases comes before REST APIs in the list of lessons | Modules are sorted by name, and databases are the groundwork. The dashboard still suggests scenario 001 first |
 | Each module unlocks its scenarios by itself | A beginner scenario can't follow the advanced 007. Inserting one earlier would lock scenarios that learners have open |
 | Scenarios 010 and 011 come after 009, although lesson 2 comes before lesson 5 | An earlier place would lock 009 again for learners who have it open |
+| Scenario 012 comes after 011, although it belongs to lesson 3 | An earlier place would lock scenarios that learners have open |
 | Lesson 5 only recaps the conditional `UPDATE` | [Idempotency](../../content/backend/lessons/idempotency.md) and scenario 007 already teach it |
 | Lessons 3, 4 and 6 recap lessons 1, 2 and 5 briefly and link back | Those lessons already introduce keys, `NULL`, `GROUP BY` and the basic constraints |
 | All examples are for PostgreSQL | Pagtuon uses it, so every query could be run. The lessons say where other databases differ |
@@ -54,6 +55,7 @@ ideas and not a prediction. The other wrong answers are our own. No comparable s
   vary between runs: the query without an index took 26 to 32 ms with one worker.
 - The totals in scenario 010 and the query plan in 011 come from PostgreSQL 18.7 on 2026-12-28. The plan uses three million
   made-up rows and one worker. The paydays and the notes from Operations in 011 are invented.
+- The numbers in scenario 012, for the right and the wrong answers, were run on PostgreSQL 18.7 on 2026-12-31.
 - Every cited claim in the four lessons was compared with its source on 2026-12-28.
 - Every cited page was opened on 2026-12-27, and a script checked that each `#section` exists on it.
 - The new queries, results, plans and times of 2026-12-30 were also run on PostgreSQL 18.7. So was the example with two people
@@ -108,3 +110,4 @@ sources**: no claim in a lesson may rest on one. The closest match to the lesson
 | 2026-12-30 | All four lessons deepened: new sections, walkthroughs, comparisons, and two exercises each. The existing sentences stayed, because saved highlights depend on them |
 | 2026-12-30 | Lessons 3, 4 and 6 written. Changing data safely moved from 3 to 5 and Why is it slow? from 4 to 7. Rows above use the old numbers |
 | 2026-12-31 | Three videos added to the references of each lesson |
+| 2026-12-31 | Scenario 012 added |
