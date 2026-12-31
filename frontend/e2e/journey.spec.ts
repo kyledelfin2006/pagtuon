@@ -48,7 +48,7 @@ async function register(page: Page) {
   await page.keyboard.press('Tab')
   await page.keyboard.type('correct horse')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome aboard, <script>alert(1)</script>' })).toBeVisible()
 }
 
 test('a new user finishes scenario 001 with the keyboard, three hints and 50 XP', async ({ page }) => {
@@ -308,7 +308,7 @@ test('the lessons menu goes from a topic to a lesson with the keyboard, and fits
   await page.getByLabel('Email').fill('learner@pagtuon.test')
   await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /, Demo Learner$/ })).toBeVisible()
 
   await press(page, 'button', 'Lessons')
   const topic = page.getByRole('button', { name: /^REST APIs/ })
@@ -367,7 +367,7 @@ test('no lesson makes a small phone scroll sideways, and a wide table scrolls wi
   await page.getByLabel('Email').fill('learner@pagtuon.test')
   await page.getByRole('textbox', { name: 'Password' }).fill('demo-learner')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /, Demo Learner$/ })).toBeVisible()
   await page.goto('/lessons')
   const links = page.locator('main a[href^="/lessons/"]')
   await expect(links.first()).toBeVisible()

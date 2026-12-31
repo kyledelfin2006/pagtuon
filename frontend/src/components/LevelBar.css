@@ -13,3 +13,14 @@
 .level span {
   color: var(--color-muted);
 }
+
+.level-book {
+  display: flex;
+  flex: 0 1 var(--level-width);
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.level-book .level {
+  flex: 1;
+}

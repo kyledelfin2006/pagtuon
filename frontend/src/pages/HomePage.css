@@ -12,6 +12,23 @@
   gap: var(--space-16) var(--space-32);
 }
 
+/* A long name takes a second line, beside the level. */
+.dashboard-top > :first-child {
+  flex: 1 1 var(--form-width);
+  min-width: 0;
+}
+
+.dashboard h1 {
+  font-size: var(--text-hero);
+  overflow-wrap: anywhere;
+}
+
+.dashboard h1 + p {
+  margin-top: var(--space-8);
+  color: var(--color-muted);
+  font-size: var(--text-card);
+}
+
 .book-left .bubble {
   font-size: var(--text-card);
 }
@@ -44,15 +61,77 @@
   color: var(--color-muted);
 }
 
+.dashboard .contents-title p {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+.contents-toggle {
+  gap: var(--space-8);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+}
+
+.contents-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
+.contents-toggle svg {
+  width: var(--icon);
+}
+
+.contents-toggle.all svg {
+  rotate: 180deg;
+}
+
+/* Where the modules are in two columns, a last one without a neighbour takes both. */
+@media (min-width: 54rem) {
+  .dashboard .contents-module:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard .contents-module:last-child:nth-child(odd) ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-48);
+  }
+}
+
 @media (max-width: 40rem) {
   /* Keeps the main button on the first screen of a small phone. */
   .dashboard {
     gap: var(--space-16);
-    padding-top: var(--space-16);
+    padding-top: var(--space-12);
   }
 
-  .level {
-    flex-basis: 100%;
+  /* The level moves below the book. */
+  .dashboard-top {
+    display: contents;
+  }
+
+  .dashboard-top .level-book {
+    order: 1;
+  }
+
+  .dashboard > section:last-child {
+    order: 2;
+  }
+
+  .dashboard h1 {
+    font-size: var(--text-title);
+  }
+
+  .dashboard h1 + p {
+    margin-top: 0;
+    font-size: var(--text-body);
   }
 
   .book-left .bubble {

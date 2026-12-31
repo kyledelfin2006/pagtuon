@@ -12,17 +12,6 @@
   gap: var(--space-16) var(--space-32);
 }
 
-.progress-level {
-  display: flex;
-  flex: 0 1 var(--level-width);
-  align-items: center;
-  gap: var(--space-16);
-}
-
-.progress-level .level {
-  flex: 1;
-}
-
 .shelf {
   padding: var(--space-24);
   border: var(--border) solid var(--color-line);
@@ -87,7 +76,7 @@
     padding-top: var(--space-16);
   }
 
-  .progress-level {
+  .level-book {
     flex-basis: 100%;
   }
 

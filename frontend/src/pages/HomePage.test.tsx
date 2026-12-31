@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -35,6 +35,7 @@ const scenarios = [
 
 beforeEach(() => {
   vi.spyOn(api, 'progress').mockResolvedValue({ totalXp: 100, level: 1, completedScenarios: [], skills: [] })
+  vi.spyOn(api, 'profile').mockResolvedValue({ displayName: 'Dana', email: 'dana@example.com', role: 'USER', createdAt: '2026-12-01T08:00:00Z' })
   vi.spyOn(api, 'track').mockResolvedValue({ scenarios })
   vi.spyOn(api, 'scenario').mockResolvedValue(details({}))
 })
@@ -48,7 +49,8 @@ test('offers the next scenario, and shows which are done or locked', async () =>
   expect(screen.getByText('Help with Lost money')).toBeInTheDocument()
   expect(screen.getByText('6 questions, up to 100 XP')).toBeInTheDocument()
   expect(screen.getByText('200 XP to level 2')).toBeInTheDocument()
-  expect(screen.getByText('1 of 3 done')).toBeInTheDocument()
+  // Once for all scenarios, and once for their module.
+  expect(screen.getAllByText('1 of 3 done')).toHaveLength(2)
   expect(screen.getByRole('link', { name: 'Bad errors' })).toHaveAttribute('href', '/scenarios/s1')
   expect(screen.queryByRole('link', { name: /Slow page/ })).not.toBeInTheDocument()
 
@@ -56,6 +58,68 @@ test('offers the next scenario, and shows which are done or locked', async () =>
   expect(rows[0]).toHaveTextContent('Bad errors, DoneBeginner')
   expect(rows[1]).toHaveTextContent('Lost money, OpenIntermediate')
   expect(rows[2]).toHaveTextContent('Slow page, LockedAdvanced')
+})
+
+test('greets the learner by name, and works without the name', async () => {
+  open()
+  expect(await screen.findByRole('heading', { level: 1, name: "Let's get to work, Dana" })).toBeInTheDocument()
+  expect(screen.getByText('Aling Nena needs your help.')).toBeInTheDocument()
+  expect(document.title).toBe('Dashboard | Pagtuon')
+  cleanup()
+
+  vi.mocked(api.profile).mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Broken.'))
+  open()
+  expect(await screen.findByRole('heading', { level: 1, name: "Let's get to work" })).toBeInTheDocument()
+  cleanup()
+
+  vi.mocked(api.profile).mockReturnValue(new Promise(() => {}))
+  open()
+  expect(await screen.findByRole('heading', { level: 1, name: "Let's get to work" }, { timeout: 3000 })).toBeInTheDocument()
+})
+
+/** A module in which the first `done` scenarios are finished and the next one is open. */
+const longModule = (count: number, done: number) =>
+  Array.from({ length: count }, (_, index) =>
+    scenario(`m${index + 1}`, `Problem ${index + 1}`, index < done ? 'done' : index === done ? 'open' : 'locked', 'beginner'),
+  )
+const titles = () => screen.getAllByRole('listitem').map((row) => /Problem \d+/.exec(row.textContent)![0])
+
+test('shows four scenarios of a long module around the open one, and all of them on request', async () => {
+  vi.mocked(api.track).mockResolvedValue({ scenarios: longModule(9, 4) })
+  open()
+
+  const more = await screen.findByRole('button', { name: 'Show all 9 REST APIs scenarios' })
+  expect(titles()).toEqual(['Problem 4', 'Problem 5', 'Problem 6', 'Problem 7'])
+  expect(screen.getAllByText('4 of 9 done')).toHaveLength(2)
+
+  await userEvent.click(more)
+  expect(titles()).toHaveLength(9)
+  expect(screen.getByRole('link', { name: 'Problem 1' })).toBeInTheDocument()
+
+  const fewer = screen.getByRole('button', { name: 'Show fewer REST APIs scenarios' })
+  expect(fewer).toHaveFocus()
+  await userEvent.click(fewer)
+  expect(titles()).toHaveLength(4)
+})
+
+test.each([
+  [6, 0, ['Problem 1', 'Problem 2', 'Problem 3', 'Problem 4']],
+  [6, 5, ['Problem 3', 'Problem 4', 'Problem 5', 'Problem 6']],
+  [6, 6, ['Problem 3', 'Problem 4', 'Problem 5', 'Problem 6']],
+])('fills the four places of a module of %i when %i are done', async (count, done, expected) => {
+  vi.mocked(api.track).mockResolvedValue({ scenarios: longModule(count, done) })
+  open()
+
+  await screen.findByRole('button', { name: /^Show all/ })
+  expect(titles()).toEqual(expected)
+})
+
+test('does not hide a single scenario', async () => {
+  vi.mocked(api.track).mockResolvedValue({ scenarios: longModule(5, 0) })
+  open()
+
+  expect(await screen.findAllByRole('listitem')).toHaveLength(5)
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
 test('groups the scenarios by module, and every open one can be played', async () => {

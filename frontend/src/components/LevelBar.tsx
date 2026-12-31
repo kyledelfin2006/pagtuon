@@ -1,9 +1,12 @@
 import './LevelBar.css'
+import { LevelSprite } from './ProgressSprites'
 import { ProgressBar } from './ui/ProgressBar'
 
-const XP_PER_LEVEL = 300
+export const XP_PER_LEVEL = 300
 
-export function LevelBar({ totalXp, level }: { totalXp: number; level: number }) {
+type Props = { totalXp: number; level: number }
+
+export function LevelBar({ totalXp, level }: Props) {
   const intoLevel = totalXp % XP_PER_LEVEL
   return (
     <div className="level">
@@ -14,6 +17,16 @@ export function LevelBar({ totalXp, level }: { totalXp: number; level: number })
         </span>
       </p>
       <ProgressBar value={intoLevel} max={XP_PER_LEVEL} label={`Progress to level ${level + 1}`} />
+    </div>
+  )
+}
+
+/** The bar beside the book that gets thicker with every level. */
+export function LevelBook(props: Props) {
+  return (
+    <div className="level-book">
+      <LevelSprite level={props.level} />
+      <LevelBar {...props} />
     </div>
   )
 }
