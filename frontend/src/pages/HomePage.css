@@ -29,6 +29,29 @@
   font-size: var(--text-card);
 }
 
+/* As high as the page that follows, with a headline on one line, so that nothing jumps when it arrives. */
+.loading-headline {
+  max-width: var(--workspace-min);
+  height: calc(var(--text-hero) * var(--leading-heading) + var(--space-8) + var(--text-card) * var(--leading-body));
+  border-radius: var(--radius-card);
+  background: var(--color-line);
+}
+
+.loading .book > div {
+  min-height: calc(4.5 * var(--space-64));
+}
+
+.loading .contents-module {
+  min-height: calc(5 * var(--space-64));
+}
+
+/* The keyframes of LoadState. */
+@media (prefers-reduced-motion: no-preference) {
+  .loading-headline {
+    animation: skeleton 1.2s ease-in-out infinite alternate;
+  }
+}
+
 .book-left .bubble {
   font-size: var(--text-card);
 }
@@ -46,6 +69,37 @@
 .book-questions {
   display: grid;
   gap: var(--space-8);
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-12) var(--space-24);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.reading > div {
+  flex: 1;
+}
+
+.reading h2 {
+  font-size: var(--text-body);
+}
+
+.reading p {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+.reading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-weight: var(--weight-medium);
 }
 
 .contents-top {
@@ -121,7 +175,7 @@
     order: 1;
   }
 
-  .dashboard > section:last-child {
+  .dashboard > section:not(.book) {
     order: 2;
   }
 
@@ -129,9 +183,29 @@
     font-size: var(--text-title);
   }
 
+  .loading-headline {
+    height: calc(var(--text-title) * var(--leading-heading) + var(--text-body) * var(--leading-body));
+  }
+
+  .loading .book > .book-left {
+    min-height: calc(2.5 * var(--space-64));
+  }
+
+  .loading .book > .book-right {
+    min-height: calc(3.5 * var(--space-64));
+  }
+
   .dashboard h1 + p {
     margin-top: 0;
     font-size: var(--text-body);
+  }
+
+  .reading {
+    padding-inline: var(--space-16);
+  }
+
+  .reading a {
+    flex-basis: 100%;
   }
 
   .book-left .bubble {

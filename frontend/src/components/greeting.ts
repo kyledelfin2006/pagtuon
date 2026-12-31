@@ -11,6 +11,8 @@ type Input = {
   next: ScenarioSummary | undefined
   /** How far the learner is in it. Undefined when it was not started, or when that is not known. */
   position: Pick<Scenario, 'stepNumber' | 'stepCount' | 'requiredLessonId'> | undefined
+  /** The XP of a scenario that was finished just before the page opened. */
+  earned?: number | undefined
 }
 
 const READY = ["Let's get to work", 'Ready when you are', "Let's fix this one", 'Your turn']
@@ -25,27 +27,39 @@ export function greeting({ name, ...input }: Input) {
   return { headline: name ? `${headline}, ${name}` : headline, line }
 }
 
-function choose({ scenarios, progress, next, position }: Omit<Input, 'name'>): { headline: string; line: string } {
+function choose({ scenarios, progress, next, position, earned = 0 }: Omit<Input, 'name'>): { headline: string; line: string } {
   const done = scenarios.filter(({ status }) => status === 'done').length
-  if (!next) return { headline: 'Nothing left to fix', line: `You finished all ${scenarios.length} scenarios.` }
-  if (position) {
+  const won = earned > 0 ? `${whatWasWon(progress, earned)} ` : ''
+  if (!next) return { headline: 'Nothing left to fix', line: `${won}You finished all ${scenarios.length} scenarios.` }
+  if (position && !won) {
     const question = `question ${position.stepNumber} of ${position.stepCount}.`
     return {
       headline: STARTED[done % STARTED.length]!,
       line: position.requiredLessonId === null ? `You're on ${question}` : `Read the lesson, then answer ${question}`,
     }
   }
-  const help = `${next.opening.from} needs your help.`
-  if (done === 0) return { headline: 'Welcome aboard', line: help }
-
   const module = lastModule(scenarios, progress)
   if (module && scenarios.every((scenario) => scenario.module !== module || scenario.status === 'done')) {
-    return { headline: `That's ${moduleName(module)} done`, line: `Next up: ${moduleName(next.module)}.` }
+    return { headline: `That's ${moduleName(module)} done`, line: `${won}Next up: ${moduleName(next.module)}.` }
   }
+  const { from } = next.opening
+  if (won) {
+    return {
+      headline: done === 1 ? 'First one fixed' : 'Another one fixed',
+      line: `${won}${from} ${position ? 'still needs your help' : 'has a new problem'}.`,
+    }
+  }
+  const help = `${from} needs your help.`
+  if (done === 0) return { headline: 'Welcome aboard', line: help }
   if (XP_PER_LEVEL - (progress.totalXp % XP_PER_LEVEL) <= next.xp) {
     return { headline: `Level ${progress.level + 1} is close`, line: 'Finish this scenario without hints to reach it.' }
   }
   return { headline: READY[(done - 1) % READY.length]!, line: help }
+}
+
+function whatWasWon({ totalXp, level }: Progress, earned: number) {
+  const newLevel = earned > totalXp % XP_PER_LEVEL
+  return `You earned ${earned} XP${newLevel ? ` and reached level ${level}` : ''}.`
 }
 
 /** The module of the scenario that was finished last. */

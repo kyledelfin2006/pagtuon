@@ -224,7 +224,9 @@ function Finished({ xp, skill }: { xp: number; skill: string }) {
       </h2>
       <p>{xp > 0 ? `New skill: ${skill}` : 'Replays are for practice and earn no XP.'}</p>
       <div className="finished-links">
-        <ButtonLink to="/scenarios">Back to dashboard</ButtonLink>
+        <ButtonLink to="/scenarios" state={{ xpEarned: xp }}>
+          Back to dashboard
+        </ButtonLink>
         <ButtonLink variant="secondary" to="/progress">
           See your progress
         </ButtonLink>

@@ -1,7 +1,7 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api, ApiError } from '../api/client'
 import type { Difficulty, Scenario, ScenarioStatus, ScenarioSummary } from '../api/types'
 import { HomePage } from './HomePage'
@@ -33,12 +33,24 @@ const scenarios = [
   scenario('s3', 'Slow page', 'locked', 'advanced'),
 ]
 
+const lessons = [
+  {
+    module: 'databases',
+    lessons: [
+      { id: 'rows', title: 'Reading rows', goal: 'Find rows.', passed: true },
+      { id: 'tables', title: 'Designing tables', goal: 'Shape tables.', passed: false },
+    ],
+  },
+]
+
 beforeEach(() => {
   vi.spyOn(api, 'progress').mockResolvedValue({ totalXp: 100, level: 1, completedScenarios: [], skills: [] })
   vi.spyOn(api, 'profile').mockResolvedValue({ displayName: 'Dana', email: 'dana@example.com', role: 'USER', createdAt: '2026-12-01T08:00:00Z' })
   vi.spyOn(api, 'track').mockResolvedValue({ scenarios })
   vi.spyOn(api, 'scenario').mockResolvedValue(details({}))
+  vi.spyOn(api, 'lessons').mockResolvedValue(lessons)
 })
+afterEach(() => localStorage.clear())
 
 const open = () => render(<HomePage />, { wrapper: MemoryRouter })
 
@@ -120,6 +132,62 @@ test('does not hide a single scenario', async () => {
 
   expect(await screen.findAllByRole('listitem')).toHaveLength(5)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+/** Shows the state of the history entry, which a reload would keep. */
+function State() {
+  return <output>{JSON.stringify(useLocation().state)}</output>
+}
+
+test('celebrates a scenario that was just finished once, and moves the bar from the old XP to the new', async () => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/scenarios', state: { xpEarned: 75 } }]}>
+      <HomePage />
+      <State />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'First one fixed, Dana' })).toBeInTheDocument()
+  expect(screen.getByText('You earned 75 XP. Aling Nena has a new problem.')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('progressbar')).toHaveValue(100))
+  expect(screen.getByText('null')).toBeInTheDocument()
+})
+
+test.each([{ xpEarned: 0 }, { xpEarned: 'many' }, 'text', null])('greets as usual after %j', async (state) => {
+  render(<MemoryRouter initialEntries={[{ pathname: '/scenarios', state }]}><HomePage /></MemoryRouter>)
+  expect(await screen.findByRole('heading', { level: 1, name: "Let's get to work, Dana" })).toBeInTheDocument()
+})
+
+const savePlace = (lessonId: string, place: object) =>
+  localStorage.setItem(`lesson-place:2026-12-01T08:00:00Z:${lessonId}`, JSON.stringify(place))
+
+test('offers to continue a lesson at the saved place', async () => {
+  savePlace('tables', { section: 's', block: 1, details: { at: 1, title: 'Keys', number: 3, count: 5 } })
+  open()
+
+  const reading = await screen.findByRole('region', { name: 'Designing tables' })
+  expect(reading).toHaveTextContent('You stopped at “Keys”, section 3 of 5.')
+  expect(within(reading).getByRole('link', { name: 'Continue reading: Designing tables' })).toHaveAttribute('href', '/lessons/tables')
+  expect(api.profile).toHaveBeenCalledTimes(1)
+})
+
+test('offers no lesson when none was started', async () => {
+  open()
+  await screen.findByRole('link', { name: 'Start: Lost money' })
+  expect(screen.queryByText('Designing tables')).not.toBeInTheDocument()
+})
+
+test('works when the lessons fail or are slow', async () => {
+  savePlace('tables', { section: 's', block: 1 })
+  vi.mocked(api.lessons).mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Broken.'))
+  open()
+  expect(await screen.findByRole('link', { name: 'Start: Lost money' })).toBeInTheDocument()
+  cleanup()
+
+  vi.mocked(api.lessons).mockReturnValue(new Promise(() => {}))
+  open()
+  expect(await screen.findByRole('link', { name: 'Start: Lost money' }, { timeout: 3000 })).toBeInTheDocument()
+  expect(screen.queryByText('Designing tables')).not.toBeInTheDocument()
 })
 
 test('groups the scenarios by module, and every open one can be played', async () => {
@@ -204,7 +272,11 @@ test('shows that it is loading, and offers to try again after an error', async (
   open()
 
   expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+  // The shape of the page that is coming, so that nothing jumps.
+  expect(screen.getByRole('status').querySelector('.book')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   expect(await screen.findByRole('alert')).toHaveTextContent('Pagtuon cannot be reached.')
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('link', { name: 'Start: Lost money' })).toBeInTheDocument()

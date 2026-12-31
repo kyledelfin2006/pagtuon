@@ -81,6 +81,31 @@ test('celebrates a finished module until another scenario is finished', () => {
   expect(greeting({ ...input, progress: progress(310, 'a', 'b', 'x1') }).headline).toBe("Let's fix this one, Dana")
 })
 
+test('says what was earned right after a scenario, also when the next one was started before', () => {
+  const next = scenario('next', 'open')
+  const after = (count: number, totalXp: number, extra = {}) =>
+    greeting({ name: 'Dana', scenarios: [...done(count), next], progress: progress(totalXp, 'd0'), next, position: undefined, earned: 100, ...extra })
+  expect(after(1, 100)).toEqual({ headline: 'First one fixed, Dana', line: 'You earned 100 XP. Aling Nena has a new problem.' })
+  expect(after(2, 200).headline).toBe('Another one fixed, Dana')
+  expect(after(2, 200, { position: position(3) }).line).toBe('You earned 100 XP. Aling Nena still needs your help.')
+})
+
+test('says so when the XP just earned reached a level', () => {
+  const next = scenario('next', 'open')
+  const after = (totalXp: number) =>
+    greeting({ name: 'Dana', scenarios: [...done(3), next], progress: progress(totalXp, 'd0'), next, position: undefined, earned: 75 }).line
+  expect(after(374)).toBe('You earned 75 XP and reached level 2. Aling Nena has a new problem.')
+  expect(after(300)).toBe('You earned 75 XP and reached level 2. Aling Nena has a new problem.')
+  expect(after(375)).toBe('You earned 75 XP. Aling Nena has a new problem.')
+})
+
+test('adds what was earned to a finished module and to the very end', () => {
+  const next = scenario('x', 'open', 'databases')
+  const input = { name: 'Dana', scenarios: [scenario('a', 'done'), next], progress: progress(100, 'a'), position: undefined, earned: 100 }
+  expect(greeting({ ...input, next })).toEqual({ headline: "That's REST APIs done, Dana", line: 'You earned 100 XP. Next up: Databases.' })
+  expect(greeting({ ...input, scenarios: done(2), next: undefined }).line).toBe('You earned 100 XP. You finished all 2 scenarios.')
+})
+
 test('says so when nothing is left', () => {
   expect(greeting({ name: 'Dana', scenarios: done(3), progress: progress(300, 'd0', 'd1', 'd2'), next: undefined, position: undefined })).toEqual({
     headline: 'Nothing left to fix, Dana',
