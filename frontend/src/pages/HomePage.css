@@ -136,19 +136,6 @@
   rotate: 180deg;
 }
 
-/* Where the modules are in two columns, a last one without a neighbour takes both. */
-@media (min-width: 54rem) {
-  .dashboard .contents-module:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
-  .dashboard .contents-module:last-child:nth-child(odd) ol {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-48);
-  }
-}
-
 @media (max-width: 40rem) {
   /* Keeps the main button on the first screen of a small phone. */
   .dashboard {

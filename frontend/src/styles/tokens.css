@@ -96,6 +96,8 @@
   --menu-height: 22rem;
   --contents-min: 24rem;
   --book-slant: clamp(0.75rem, 2vw, 1.5rem);
+  /* The same slant for pages as wide as the window. */
+  --spread-slant: clamp(0.75rem, 2vw, 2.5rem);
   --badge-column: 7rem;
   --link-column: 8rem;
   --control-height: 2.75rem;

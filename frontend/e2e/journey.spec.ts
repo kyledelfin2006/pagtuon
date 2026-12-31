@@ -264,6 +264,27 @@ for (const [width, height] of [
   })
 }
 
+test('the end of the front page fills the window, and its text lines up with the page above', async ({ page }) => {
+  const left = (name: string) =>
+    page.getByRole('heading', { name }).evaluate((element) => Math.round(element.getBoundingClientRect().left))
+  await page.goto('/')
+  const end = page.getByRole('contentinfo')
+  for (const width of [320, 640, 800, 801, 1280, 1896]) {
+    await page.setViewportSize({ width, height: 800 })
+    const { visible, scrolls } = await page.evaluate(() => ({
+      visible: document.documentElement.clientWidth,
+      scrolls: document.documentElement.scrollWidth,
+    }))
+    const box = (await end.boundingBox())!
+    expect([box.x, box.width], `edges at ${width}`).toEqual([0, visible])
+    expect(scrolls, `scrolling at ${width}`).toBe(visible)
+    expect(await left('Your coworkers'), `text at ${width}`).toBe(await left('What you’ll work on'))
+  }
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expectAccessible(page)
+})
+
 test('the about page is reached from the front page, and fits a small phone', async ({ page }) => {
   await page.goto('/')
   await press(page, 'link', 'About Pagtuon')
