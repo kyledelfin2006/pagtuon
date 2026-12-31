@@ -1,0 +1,42 @@
+{
+  "id": "tests-that-fail-at-random",
+  "module": "testing",
+  "title": "Tests that fail at random",
+  "goal": "Find out why a test is unreliable, and keep trust in the rest.",
+  "order": 6,
+  "body": "tests-that-fail-at-random.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "What is a flaky test?",
+      "choices": [
+        "A test that is slow",
+        "A test that nobody runs",
+        "A test that passes and fails with the same code"
+      ],
+      "answer": 2,
+      "explanation": "Something changes between the runs that the test doesn't control, such as time or order."
+    },
+    {
+      "id": "q2",
+      "question": "A test failed, and the rerun is green. What do you know?",
+      "choices": ["It can pass, but not why it failed", "The code is fine", "The test is wrong"],
+      "answer": 0,
+      "explanation": "The failure may come from the test or from the product. The rerun doesn't tell you which."
+    },
+    {
+      "id": "q3",
+      "question": "A test fails when it runs at midnight. What takes control of the cause?",
+      "choices": ["Running it three times", "Setting the clock in the test", "A longer wait"],
+      "answer": 1,
+      "explanation": "With a clock that the test sets, every run happens at the same time, and you can test midnight on purpose."
+    },
+    {
+      "id": "q4",
+      "question": "You can't fix a flaky test today. What does it need when you put it aside?",
+      "choices": ["An owner and a deadline", "A new name", "More reruns"],
+      "answer": 0,
+      "explanation": "Without them it stays switched off, and what it guarded is no longer checked."
+    }
+  ]
+}

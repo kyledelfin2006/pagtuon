@@ -1,0 +1,50 @@
+{
+  "id": "fakes-and-mocks",
+  "module": "testing",
+  "title": "Fakes and mocks",
+  "goal": "Replace a part in a test without hiding a real failure.",
+  "order": 4,
+  "body": "fakes-and-mocks.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "In every test, the stand-in for the bank says yes. What can't the tests show?",
+      "choices": [
+        "What the app does when the bank refuses",
+        "What the app does when the bank approves",
+        "That the app calls the bank"
+      ],
+      "answer": 0,
+      "explanation": "No test ever brings about a refusal, so code that ignores the bank's answer still passes."
+    },
+    {
+      "id": "q2",
+      "question": "What is a fake?",
+      "choices": [
+        "An object that gives one prepared answer",
+        "An object that expects certain calls and checks them",
+        "A simple version that really works"
+      ],
+      "answer": 2,
+      "explanation": "A fake bank can keep a balance and refuse a charge. The first is a stub, and the second is a mock."
+    },
+    {
+      "id": "q3",
+      "question": "The bank doesn't answer in time. Which status should the payment get?",
+      "choices": ["Refused", "Unknown", "Paid"],
+      "answer": 1,
+      "explanation": "The bank may have charged the customer, and only the reply was lost. The app has to find out."
+    },
+    {
+      "id": "q4",
+      "question": "Your fake bank passes every test. Why compare it with the real service?",
+      "choices": [
+        "The fake may differ from the real one",
+        "The fake is too fast",
+        "Coverage doesn't count fakes"
+      ],
+      "answer": 0,
+      "explanation": "A double answers what its author believes. That can be wrong, or no longer true."
+    }
+  ]
+}

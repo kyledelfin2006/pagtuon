@@ -45,6 +45,11 @@ class RealContentTest {
                 .extracting(Lesson::id)
                 .containsExactly("reading-the-right-rows", "joining-tables", "counting-and-summarizing",
                         "designing-your-tables", "changing-data-safely", "keeping-bad-data-out", "why-is-it-slow");
+        assertThat(catalog.lessons()).filteredOn(lesson -> lesson.module().equals("testing"))
+                .extracting(Lesson::id)
+                .containsExactly("what-a-test-should-prove", "finding-the-cases-that-break",
+                        "unit-integration-or-end-to-end", "fakes-and-mocks", "fixing-a-bug-so-it-stays-fixed",
+                        "tests-that-fail-at-random");
         assertThat(catalog.lessons()).extracting(catalog::markdown)
                 .allSatisfy(text -> assertThat(text).contains("## The essentials", "## References"));
     }

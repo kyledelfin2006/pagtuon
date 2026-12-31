@@ -1,0 +1,42 @@
+{
+  "id": "finding-the-cases-that-break",
+  "module": "testing",
+  "title": "Finding the cases that break",
+  "goal": "Choose a few inputs that find the most mistakes.",
+  "order": 2,
+  "body": "finding-the-cases-that-break.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A payment may be at most 10,000.00 pesos. Which amounts test the edge?",
+      "choices": ["10,000.00 and 10,000.01", "5,000.00 and 6,000.00", "1.00 and 50,000.00"],
+      "answer": 0,
+      "explanation": "10,000.00 is the last amount that is allowed, and 10,000.01 is the first that is refused."
+    },
+    {
+      "id": "q2",
+      "question": "A test pays 5,000 pesos and passes. Why does it miss a < that should be <=?",
+      "choices": [
+        "The amount is too small to test",
+        "The test has no assertion",
+        "Both signs give the same answer for 5,000"
+      ],
+      "answer": 2,
+      "explanation": "The two signs differ only at exactly 10,000. A value from the middle can't tell them apart."
+    },
+    {
+      "id": "q3",
+      "question": "You test 100, 200 and 300 pesos. All are allowed. What is the problem?",
+      "choices": ["Three tests are too many", "They all come from the same group", "The amounts are too round"],
+      "answer": 1,
+      "explanation": "They should all be treated alike, so two of them add little. Take values from the other groups instead."
+    },
+    {
+      "id": "q4",
+      "question": "Which list belongs in the tests of almost every text field?",
+      "choices": ["Missing, empty and too long", "Short, medium and long", "Three typical texts"],
+      "answer": 0,
+      "explanation": "Those are the cases that people forget and that programs handle badly."
+    }
+  ]
+}
