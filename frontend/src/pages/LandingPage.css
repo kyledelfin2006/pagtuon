@@ -124,6 +124,12 @@
   color: inherit;
 }
 
+.landing-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
 /* Half a book is too narrow here for the message beside the phone. */
 @media (50rem < width <= 70rem) or (width <= 40rem) {
   .hero-scene {

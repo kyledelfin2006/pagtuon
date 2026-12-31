@@ -56,16 +56,6 @@
   font-size: var(--text-card);
 }
 
-.book-right {
-  background: var(--color-fill);
-  color: var(--color-on-fill);
-  clip-path: polygon(0 var(--book-slant), 100% 0, 100% calc(100% - var(--book-slant)), 0 100%);
-}
-
-.book h2 {
-  font-size: var(--text-title);
-}
-
 .book-questions {
   display: grid;
   gap: var(--space-8);
@@ -210,9 +200,5 @@
 
   .book-left .bubble {
     font-size: var(--text-body);
-  }
-
-  .book h2 {
-    font-size: var(--text-section);
   }
 }

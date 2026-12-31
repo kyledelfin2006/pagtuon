@@ -64,6 +64,9 @@ export function ProfilePage() {
             </ul>
           </section>
           <CursorSetting />
+          <Link to="/about" className="profile-about">
+            About Pagtuon
+          </Link>
         </>
       )}
     </div>

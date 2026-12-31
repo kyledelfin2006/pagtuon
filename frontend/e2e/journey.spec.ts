@@ -264,6 +264,22 @@ for (const [width, height] of [
   })
 }
 
+test('the about page is reached from the front page, and fits a small phone', async ({ page }) => {
+  await page.goto('/')
+  await press(page, 'link', 'About Pagtuon')
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(page.getByRole('heading', { name: 'Pagtuon means study' })).toBeVisible()
+  await expectAccessible(page)
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.reload()
+  await expect(page.locator('html[data-theme="dark"]')).toHaveCount(1)
+  await expectAccessible(page)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBe(0)
+})
+
 test('our cursors load under the policy, and give way to the system cursor', async ({ page }) => {
   const problems: string[] = []
   page.on('console', (message) => {

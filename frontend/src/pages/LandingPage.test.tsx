@@ -63,6 +63,15 @@ test('a visitor can find log in, create account and the way to start', () => {
   expect(screen.getByRole('figure', { name: 'Server log' })).toHaveTextContent(landingScenario.log)
   for (const link of screen.getAllByRole('link', { name: 'Start learning' })) expect(link).toHaveAttribute('href', '/register')
   expect(screen.getByRole('link', { name: 'Try the first problem' })).toHaveAttribute('href', '#try')
+  expect(screen.getByRole('link', { name: 'About Pagtuon' })).toHaveAttribute('href', '/about')
+})
+
+test('a visitor learns what the name means', () => {
+  vi.spyOn(api, 'progress').mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Log in first.'))
+  open()
+
+  expect(screen.getByRole('heading', { name: 'Pagtuon means study' })).toBeInTheDocument()
+  expect(screen.getByText(/Visayan word/)).toHaveTextContent('It’s a Visayan word, from tuon, to study or learn.')
 })
 
 test('someone who is still logged in goes straight to the scenarios', async () => {

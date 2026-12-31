@@ -26,6 +26,7 @@ test('shows the account and what was learned', async () => {
   expect(screen.getByText('390 XP in total')).toBeInTheDocument()
   expect(screen.getByText('1 of 2')).toBeInTheDocument()
   expect(screen.queryByText('Admin')).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'About Pagtuon' })).toHaveAttribute('href', '/about')
 })
 
 test('labels an admin', async () => {
