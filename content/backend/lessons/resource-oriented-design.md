@@ -10,7 +10,7 @@
 - filter, sort and paginate a collection
 - judge how "RESTful" an API really is
 
-**Before you start:** know what JSON looks like, and that an HTTP request has a method, a URI, headers and sometimes a body.
+**Before you start:** know what JSON looks like, and that an HTTP request has a method, a URI, headers and sometimes a body. [HTTP basics](/lessons/http-basics) explains both.
 
 ## The essentials
 

@@ -1,0 +1,118 @@
+{
+  "id": "backend-023",
+  "track": "backend",
+  "title": "The loudest line",
+  "skill": "Can follow one request through a busy log",
+  "difficulty": "beginner",
+  "lessonId": "reading-logs",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Nena", "role": "Customer", "text": "I tried to pay 850 pesos at the pharmacy. It says: \"Something went wrong. Reference 7f3a\"." },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "The same happened to two more people since yesterday. I only have the reference of Aling Nena." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "I opened the log and saw red: the bank doesn't answer! Should I call them?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "Other stores are selling without any trouble." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Wait with the call. Many customers write into this log at once. Take her reference and read only her lines." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Tue 09:14:02.101  INFO   ref=7f3a  payment started, 850 pesos, store s_20\nTue 09:14:02.140  INFO   ref=c81e  payout started, 12000 pesos, store s_07\nTue 09:14:02.188  WARN   ref=7f3a  store s_20 has no payout account\nTue 09:14:02.205  ERROR  ref=c81e  bank did not answer, will try again\nTue 09:14:02.231  ERROR  ref=7f3a  NullPointerException: Cannot invoke \"Account.id()\" because \"account\" is null\nTue 09:14:02.233  INFO   ref=7f3a  answered 500, nothing charged\nTue 09:14:03.260  INFO   ref=c81e  second try, payout accepted" },
+    { "type": "log", "content": "Search for s_20, Monday to Tuesday\nMon 16:05:31  ref=a410  payment to s_20, answered 201\nMon 16:40:12  ref=b09d  s_20 removed its payout account\nMon 17:12:45  ref=e277  payment to s_20, answered 500\nTue 08:51:09  ref=19cc  payment to s_20, answered 500\nTue 09:14:02  ref=7f3a  payment to s_20, answered 500" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Sir Ramon points at \"bank did not answer\". Is that why Aling Nena's payment failed?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Her reference is 7f3a. What does that line have?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, because it happened in the same second", "correct": false, "feedback": "Many things happen in one second. That line has the reference c81e, so it is about something else." },
+        { "id": "b", "text": "No, the line belongs to another request", "correct": true, "feedback": "Right. It has the reference c81e, a payout to another store. That one even worked at the second try." },
+        { "id": "c", "text": "Nobody can know, because the log has no names", "correct": false, "feedback": "It has something better. Every line carries a reference, and Aling Nena gave you hers." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "These are all the lines of her request. In which line do you first see that something is wrong?",
+      "lines": [
+        "INFO   ref=7f3a  payment started, 850 pesos, store s_20",
+        "WARN   ref=7f3a  store s_20 has no payout account",
+        "ERROR  ref=7f3a  NullPointerException: Cannot invoke \"Account.id()\" because \"account\" is null",
+        "INFO   ref=7f3a  answered 500, nothing charged"
+      ],
+      "correctLine": 2,
+      "feedback": {
+        "correct": "Yes. It is only a warning, but it comes first. The store has no account that the money could go to.",
+        "incorrect": "Read from the top and stop at the first line that isn't normal. It doesn't have to be marked as an error."
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Don't look for the loudest line. Look for the earliest one that surprises you." }
+      ],
+      "next": "chain"
+    },
+    "chain": {
+      "type": "choice",
+      "question": "What does the ERROR line with \"account\" is null tell you then?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The line before it says that there is no account. What does code find when it asks for one?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "It is a result: the code asked for an account that isn't there", "correct": true, "feedback": "Right. The missing account came first, and the crash followed 43 milliseconds later." },
+        { "id": "b", "text": "It is a second problem, and has nothing to do with the warning", "correct": false, "feedback": "Both lines are about the same account, in the same request. One leads to the other." },
+        { "id": "c", "text": "It is the cause, because ERROR is worse than WARN", "correct": false, "feedback": "The level says how loud a line is, not what came first. The warning is earlier." }
+      ],
+      "next": "changed"
+    },
+    "changed": {
+      "type": "choice",
+      "question": "Now look at the search for store s_20. What changed just before the first failure?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Find the last payment that worked and the first that didn't. What is between them?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Too many customers paid at once", "correct": false, "feedback": "The search shows only four payments since Monday afternoon." },
+        { "id": "b", "text": "A new version of the app went live", "correct": false, "feedback": "Nothing in the log says so, and the other stores have no trouble." },
+        { "id": "c", "text": "The store removed its payout account", "correct": true, "feedback": "Right. At 16:05 a payment worked. At 16:40 the account was removed. Since then, every payment has failed." }
+      ],
+      "next": "who"
+    },
+    "who": {
+      "type": "choice",
+      "question": "Ate Liza asks: \"Who else has this problem?\" What does the log say?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What do the three failed payments have in common? It isn't the customer." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Everyone who pays at store s_20, until it has an account again", "correct": true, "feedback": "Right. The three failures had three customers, but only one store. So you also know whom to call: the pharmacy." },
+        { "id": "b", "text": "Only Aling Nena, because we have only her reference", "correct": false, "feedback": "Two more payments failed in the same way. Nobody sent us their references, but the log has them." },
+        { "id": "c", "text": "Everyone who has paid since Monday", "correct": false, "feedback": "Only payments to s_20 failed. Ma'am Reyes says that the other stores are selling." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "What do you write to Aling Nena?",
+      "choices": [
+        { "id": "a", "text": "Reference 7f3a ended in a NullPointerException. We are looking into it.", "correct": false, "feedback": "She can't do anything with this, and she still wonders whether she has paid." },
+        { "id": "b", "text": "The bank had a problem this morning, and we are sorry for the trouble. Everything works again. Please try to pay once more.", "correct": false, "feedback": "The bank wasn't the reason. If she tries again, it will fail again." },
+        { "id": "c", "text": "You were not charged. This store can't take payments right now. Please pay in cash. We are calling the store.", "correct": true, "feedback": "Clear. She knows that her money is safe, what to do now, and that someone is on it." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Another customer says that her payment failed at 08:05 in the morning in Manila. This time the server writes its log in UTC, and Manila is eight hours ahead. Where do you look?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "When it is 08:05 in Manila, what time is it in UTC: earlier or later?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Around 08:05", "correct": false, "feedback": "At 08:05 in this log it was already 16:05 in Manila. You would read the wrong requests." },
+        { "id": "b", "text": "Around 00:05", "correct": true, "feedback": "Right. Take away the eight hours. Always ask which clock a log uses before you search by time." },
+        { "id": "c", "text": "Around 16:05", "correct": false, "feedback": "That is eight hours in the wrong direction. Manila is ahead, so UTC is earlier." }
+      ],
+      "next": null
+    }
+  }
+}

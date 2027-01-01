@@ -1,0 +1,46 @@
+{
+  "id": "logs-that-help",
+  "module": "running-software",
+  "title": "Logs that help",
+  "goal": "Write a line that answers the next question and leaks nothing.",
+  "order": 2,
+  "body": "logs-that-help.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "Which line helps most when a payment fails?",
+      "choices": [
+        "ERROR something went wrong",
+        "INFO the whole request, with every field",
+        "WARN payment refused ref=5d20 customer=c_12 reason=card_expired"
+      ],
+      "answer": 2,
+      "explanation": "It says which payment, whose and why. The first says nothing, and the second may hold secrets."
+    },
+    {
+      "id": "q2",
+      "question": "Which of these must never be in a log?",
+      "choices": ["A password", "The time", "The number of an order"],
+      "answer": 0,
+      "explanation": "Everyone who can read the log could log in as that person."
+    },
+    {
+      "id": "q3",
+      "question": "A key was written to a log by mistake. Deleting the line is not enough. Why?",
+      "choices": [
+        "The log file gets too short",
+        "Someone may have seen or copied it, and it still works",
+        "The program needs the line later"
+      ],
+      "answer": 1,
+      "explanation": "Make the key useless, by replacing it. Then it doesn't matter who has it."
+    },
+    {
+      "id": "q4",
+      "question": "A customer's card has expired, and your program says so politely. Which level fits?",
+      "choices": ["Not ERROR, because nothing of ours is broken", "ERROR, because the payment failed", "No line at all"],
+      "answer": 0,
+      "explanation": "The program did what it should. If every expired card is an ERROR, nobody notices the real ones."
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "backend-026",
+  "track": "backend",
+  "title": "The way back",
+  "skill": "Can release a change that old and new versions survive",
+  "difficulty": "intermediate",
+  "lessonId": "releasing-while-customers-use-it",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Cora", "role": "Customer", "text": "I can't open my payment history. It worked this morning! My sister has the same app, and hers is fine." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "At 10:00 we released version 4.0. It can put a payment on hold while we check it. At 11:00 we went back to 3.9." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "Version 3.9 ran for months without this problem. Why does it fail now?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "38 customers can't open their history. Everyone else can." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Going back was right, 4.0 was very slow. But look at what it left behind. A small release takes us ten minutes, if we need one." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "10:00:00  version 4.0 is live\n10:12:37  payment p_71  customer c_40  saved as ON_HOLD\n11:00:00  version 3.9 is live again\n11:01:15  GET /history  customer c_12  200\n11:02:08  GET /history  customer c_40  500\n          No enum constant PaymentStatus.ON_HOLD" },
+    { "type": "ticket", "content": "Payments saved between 10:00 and 11:00\nPAID      5,210\nFAILED       96\nON_HOLD      38   taken from the account, not yet with the store\n\nStatus that each version knows\n3.9   PAID, FAILED\n4.0   PAID, FAILED, ON_HOLD\n\nWhy we went back: 4.0 needed 3 seconds for each payment, not 0.3" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why can't Aling Cora open her history?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "She is customer c_40. What was saved for her at 10:12, and by which version?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Version 3.9 finds a status in her data that it doesn't know", "correct": true, "feedback": "Right. 4.0 wrote ON_HOLD. The old version is back, but the data is not." },
+        { "id": "b", "text": "Version 4.0 is still running on one of the servers", "correct": false, "feedback": "4.0 knows ON_HOLD, so it would show her history. The error comes from code that doesn't know it." },
+        { "id": "c", "text": "Her payments were lost when we went back", "correct": false, "feedback": "They are all there. One of them has a word that 3.9 can't read." }
+      ],
+      "next": "now"
+    },
+    "now": {
+      "type": "choice",
+      "question": "What do you do for the 38 customers now?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "For these 38 payments, the money has left the account. What may we tell the customers?" },
+        { "from": "Kuya Migs", "text": "Remember that a small release takes ten minutes." }
+      ],
+      "choices": [
+        { "id": "a", "text": "Change the 38 payments to FAILED, which 3.9 can read", "correct": false, "feedback": "The page would open, and it would lie. The money was taken, so some customers would pay a second time." },
+        { "id": "b", "text": "Put 4.0 back for everyone, because it can read all three", "correct": false, "feedback": "38 customers would see their history, and thousands would wait 3 seconds for every payment again." },
+        { "id": "c", "text": "Teach 3.9 to show ON_HOLD as \"We are checking this\", and release that", "correct": true, "feedback": "Right. It takes ten minutes, it tells the truth, and payments stay fast." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "This is version 3.9. Which line throws the error when it meets ON_HOLD?",
+      "lines": [
+        "String label(Row row) {",
+        "  String saved = row.text(\"status\");",
+        "  PaymentStatus status = PaymentStatus.valueOf(saved);",
+        "  return switch (status) {",
+        "    case PAID -> \"Paid\";",
+        "    case FAILED -> \"Failed\";",
+        "  };",
+        "}"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. valueOf knows only the words in the list, and throws an error for every other one. So a new word must be known everywhere before anyone writes it.",
+        "incorrect": "The error says: No enum constant PaymentStatus.ON_HOLD. Which line looks for a word in the list of PaymentStatus?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Reading the text from the table works with any word. What happens to it next?" }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "4.0 is fast now. How should ON_HOLD have been released from the start? Put the steps in order, so that you can go back at any point and no version meets a word that it can't read.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Reading and writing are two separate changes. Which one is harmless alone?" },
+        { "from": "Kuya Migs", "text": "One forgotten server with the old code is enough. Look before anyone writes ON_HOLD." }
+      ],
+      "items": [
+        { "id": "few", "text": "Let 5% of the payments use ON_HOLD, and watch them" },
+        { "id": "read", "text": "Release a version that can read ON_HOLD, but never writes it" },
+        { "id": "all", "text": "Let all payments use ON_HOLD" },
+        { "id": "servers", "text": "Check that every server runs that version" }
+      ],
+      "correctOrder": ["read", "servers", "few", "all"],
+      "feedback": {
+        "correct": "Exactly. If anything goes wrong now, the version before can read everything that is there.",
+        "incorrect": "Not yet. First every server learns to read the word. Then a few payments use it, and then all."
+      },
+      "next": "compare"
+    },
+    "compare": {
+      "type": "choice",
+      "question": "At 20:00, 5% of the payments use the new version. They take 0.5 seconds. How do you find out whether the new version is slower?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "At 20:00 many people pay at once. What should be the same on both sides of a fair comparison?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Compare with this morning, when a payment took 0.3 seconds", "correct": false, "feedback": "In the evening there is more to do. Perhaps the old version is slower at 20:00 as well." },
+        { "id": "b", "text": "Compare with the payments of the old version at the same time", "correct": true, "feedback": "Right. Both have the same hour and the same crowd. What is left is the difference between the versions." },
+        { "id": "c", "text": "Wait until all payments use it, because 5% is too little to see anything", "correct": false, "feedback": "Then everybody has the problem before you see it. 5% of our payments are hundreds every hour." }
+      ],
+      "next": "column"
+    },
+    "column": {
+      "type": "choice",
+      "question": "Next, the column amount should be called pesos. During a release, old and new code run side by side for some minutes. What is a safe first step?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The old code asks for amount, the new code for pesos. When do both find what they need?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Rename the column at night, just before the release", "correct": false, "feedback": "The old code still runs at that moment, and it asks for a column that is gone." },
+        { "id": "b", "text": "Release the new code first, and rename the column a little later", "correct": false, "feedback": "Until then the new code asks for a column that doesn't exist yet." },
+        { "id": "c", "text": "Add pesos next to amount, and write to both", "correct": true, "feedback": "Right. Both versions work. Copy the old values, let everyone read pesos, and remove amount at the very end." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "The history works again. What do you write to Aling Cora?",
+      "choices": [
+        { "id": "a", "text": "Your history opens again. We are still checking one payment from 10:12. Please don't pay it again. We will write to you by 17:00.", "correct": true, "feedback": "Clear. She can see her payments, she knows about the open one, and she won't pay twice." },
+        { "id": "b", "text": "We went back to version 3.9, and ON_HOLD wasn't in its list.", "correct": false, "feedback": "She doesn't know what a version is for. She wants to know what happened to her payment." },
+        { "id": "c", "text": "Everything is fine again, and your history opens as before. We are sorry for the trouble. Thank you for your patience.", "correct": false, "feedback": "Her payment is still on hold, and she would find that out by herself." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A new version of the phone app no longer asks the server for /old-history. A colleague wants to remove that address from the server today. What do you say?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "We decide when a server is updated. Who decides it for a phone?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, because nobody needs it any more", "correct": false, "feedback": "The new app doesn't need it. Everyone who hasn't updated yet does." },
+        { "id": "b", "text": "Not yet. Wait until hardly any app asks for it", "correct": true, "feedback": "Right. Old and new apps live side by side for weeks. The log shows when the old address falls silent." },
+        { "id": "c", "text": "Yes, and everyone who complains should update", "correct": false, "feedback": "They would notice it when they stand in a store and the page doesn't open." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "releasing-while-customers-use-it",
+  "module": "running-software",
+  "title": "Releasing while customers use it",
+  "goal": "Change code and tables so that the old and new versions both work.",
+  "order": 4,
+  "body": "releasing-while-customers-use-it.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "You replace the servers one after the other. What is true for some minutes?",
+      "choices": ["Nobody can use the app", "The old and the new version run side by side", "The database has two copies"],
+      "answer": 1,
+      "explanation": "Both use the same database. So each must cope with what the other one writes."
+    },
+    {
+      "id": "q2",
+      "question": "When is it safe to go back to the old version?",
+      "choices": [
+        "When it can read everything that the new one has written",
+        "Always, because it worked yesterday",
+        "Only at night"
+      ],
+      "answer": 0,
+      "explanation": "Going back changes the code, and not the data. Yesterday this data didn't exist."
+    },
+    {
+      "id": "q3",
+      "question": "You want to rename a column without stopping the app. What is the first step?",
+      "choices": ["Rename it", "Delete the old one", "Add the new one next to the old one"],
+      "answer": 2,
+      "explanation": "Both versions find what they need. The old column goes at the very end, when nobody uses it."
+    },
+    {
+      "id": "q4",
+      "question": "5% of the customers use the new version. What do you compare its errors with?",
+      "choices": ["With last week", "With the old version, at the same time", "With nothing, you wait for complaints"],
+      "answer": 1,
+      "explanation": "Then the hour and the conditions are the same for both. What is left is the version."
+    }
+  ]
+}

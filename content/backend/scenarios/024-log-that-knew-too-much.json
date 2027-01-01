@@ -1,0 +1,130 @@
+{
+  "id": "backend-024",
+  "track": "backend",
+  "title": "The log that knew too much",
+  "skill": "Can write a log line that helps and gives nothing away",
+  "difficulty": "beginner",
+  "lessonId": "logs-that-help",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Tomas", "role": "Customer", "text": "My payment of 300 pesos failed again. Can somebody please tell me why?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "I searched the log for him. It doesn't say why. But I can read his PIN! Should I be able to?" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "On Monday the team began to log whole requests, because \"payment failed\" told them nothing." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "The log is encrypted. So we are safe, right?" },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Ask two things: what is in the line, and who can read it?" }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Mon 08:30:00  INFO   version 3.1 is live\nTue 10:02:11  INFO   request {customer=c_88, pesos=300, pin=0000, store=s_20}\nTue 10:02:12  ERROR  payment failed" },
+    { "type": "ticket", "content": "About the payment log\nOn the disk: encrypted\nCan be read by: 24 engineers and 6 people in support\nCopies: the search tool, and an archive every night\nCustomers with a PIN in the log since Monday 08:30: 1,204\nSigns that anyone used a PIN: none found" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "What is the most serious problem here?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "How many people can open this log? The ticket says it." }
+      ],
+      "choices": [
+        { "id": "a", "text": "The disk with the log isn't encrypted", "correct": false, "feedback": "It is. But encryption only stops people who can't open the log, and 30 people can." },
+        { "id": "b", "text": "Ate Liza has searched the log without permission", "correct": false, "feedback": "Support is allowed to search it. She did the right thing when she told us." },
+        { "id": "c", "text": "30 people can read the PINs of customers", "correct": true, "feedback": "Right. A PIN is for one person only. For everyone who may open the log, it is plain text." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Here is the code from Monday. Which line writes the PIN into the log?",
+      "lines": [
+        "Receipt pay(PaymentRequest request) {",
+        "  log.info(\"request {}\", request);",
+        "  try {",
+        "    return bank.charge(request);",
+        "  } catch (BankException e) {",
+        "    log.error(\"payment failed\");",
+        "    throw e;",
+        "  }",
+        "}"
+      ],
+      "correctLine": 2,
+      "feedback": {
+        "correct": "Yes. It writes everything that the customer sent, and the PIN is part of it. A field that someone adds next year would be written too.",
+        "incorrect": "This line doesn't write the PIN. Compare the log with the code: which line makes \"request {customer=...\"?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which line hands over the whole request, and not only a part of it?" }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Put the clean-up in order. Lock the log first. Delete only when nothing new is written. Customers choose a new PIN last: that takes longest, and the deleting shouldn't wait for it.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "First stop people from reading it. Then stop the code from writing it." },
+        { "from": "Kuya Migs", "text": "If you delete before the new version is live, the next request puts a PIN back." }
+      ],
+      "items": [
+        { "id": "delete", "text": "Delete the PINs from the log, the search tool and the archive" },
+        { "id": "close", "text": "Take away everyone's access to the log" },
+        { "id": "change", "text": "Have the 1,204 customers choose a new PIN" },
+        { "id": "stop", "text": "Release a version that doesn't write the request" }
+      ],
+      "correctOrder": ["close", "stop", "delete", "change"],
+      "feedback": {
+        "correct": "Exactly. Nobody can read more, nothing new is written, the old lines are gone, and the PINs that leaked are worth nothing.",
+        "incorrect": "Not yet. Close the access, stop the writing, delete what is there, and only then let customers choose a new PIN."
+      },
+      "next": "changepin"
+    },
+    "changepin": {
+      "type": "choice",
+      "question": "Sir Ramon asks: \"The PINs are deleted, and nobody has used one. Why do customers still need a new PIN?\"",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Deleting changes the log. What does it change in someone's memory, or in a copy on a laptop?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Because we can't prove that nobody has read or copied one", "correct": true, "feedback": "Right. We found no sign of it, but that isn't proof. A new PIN makes the old one worthless, whoever knows it." },
+        { "id": "b", "text": "Because a PIN stops working when it is deleted from a log", "correct": false, "feedback": "The log was only a copy. The PINs still work, and that is the problem." },
+        { "id": "c", "text": "They don't. Deleting the lines is enough", "correct": false, "feedback": "Since Monday, 30 people could read them. Deleting the lines doesn't undo that." }
+      ],
+      "next": "better"
+    },
+    "better": {
+      "type": "choice",
+      "question": "\"payment failed\" was too little, and the whole request was too much. Which line do you write instead?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Mang Tomas asks why. Which line answers him, and which one could you show to all of us?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "ERROR  payment failed, please check the system", "correct": false, "feedback": "Which payment, and what should anyone check? It is longer than before, but it says no more." },
+        { "id": "b", "text": "WARN  ref=7f3a payment refused, customer=c_88 pesos=300 reason=daily_limit", "correct": true, "feedback": "Right. It says which payment, for whom, how much and why. Nothing in it opens an account." },
+        { "id": "c", "text": "WARN  payment of Mang Tomas refused, phone 0917 555 0142, card 4999 1234 5678 1205", "correct": false, "feedback": "The reason is missing, and his phone and card number don't belong here. The number c_88 is enough to find him." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "What do you write to the 1,204 customers?",
+      "choices": [
+        { "id": "a", "text": "For security reasons, we recommend that all customers change their PIN from time to time. You can do this in the app.", "correct": false, "feedback": "It hides what happened. People may ignore it, or take it for a trick by a thief." },
+        { "id": "b", "text": "Your PIN may have been stolen by hackers. Act now!", "correct": false, "feedback": "We have no sign that anyone broke in or used a PIN. This frightens people with something that we don't know." },
+        { "id": "c", "text": "By our mistake, some of our staff could see your PIN since Monday. We found no misuse. Please choose a new PIN in the app today.", "correct": true, "feedback": "Clear and honest. They know what happened, how serious it is, and what to do." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The log also writes the URL of every request. One line says: GET /reset-password?token=9f2c. Is that a problem?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What can you do when you have that link?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Yes, whoever reads it may be able to set a new password", "correct": true, "feedback": "Right. The token is as good as a key. Keep it out of the log, and let a link work once and only for a short time." },
+        { "id": "b", "text": "No, because a URL isn't a password", "correct": false, "feedback": "This one opens the door to an account, just like a password." },
+        { "id": "c", "text": "No, because the site uses https, which encrypts the URL", "correct": false, "feedback": "HTTPS protects the request on its way. The log is written after it has arrived." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -11,11 +11,32 @@ The sources of lessons 5 to 7 were also opened on 2026-12-30. A script requested
 words behind the main claims. The list queries of lesson 5 were run on PostgreSQL 18. The Java in lessons 5 to 7 was not
 compiled, and the status of these RFCs was not checked again.
 
+The sources of lesson 0 were opened on 2027-01-01.
+
 - **Standard:** published by the IETF. A lesson may say "must" or "should" because of it.
 - **Registry:** an official list kept by IANA.
 - **Origin:** the text that defined REST. Not a standard.
 - **Draft:** unfinished work that can change or disappear.
 - **Convention:** a company, project or author describing their own practice or advice.
+
+## Lesson 0: HTTP basics
+
+| Source | Kind | Supports |
+|---|---|---|
+| [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | Standard (Internet Standard) | Client and server as roles; parts of a URL and what is sent; methods and "safe"; a body in `GET`; header names; `Content-Type`, `Accept`, `Location` and `415`; what `https` protects; no secrets in a URL |
+| [RFC 9112, HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html) | Standard (Internet Standard) | The four parts of a message, the empty line, `Host`, and that the words after a status code don't count |
+| [RFC 3986, URI Generic Syntax](https://www.rfc-editor.org/rfc/rfc3986.html) | Standard (Internet Standard) | The names of the parts of a URL |
+| [RFC 5789, PATCH](https://www.rfc-editor.org/rfc/rfc5789.html) and [RFC 10008, QUERY](https://www.rfc-editor.org/rfc/rfc10008.html) | Standard (Proposed Standard) | What the two methods are for |
+| [RFC 10025, Cookies](https://www.rfc-editor.org/rfc/rfc10025.html) | Standard (Proposed Standard, December 2026) | `Set-Cookie` and `Cookie`. It replaces RFC 6265 |
+| [RFC 9849, Encrypted Client Hello](https://www.rfc-editor.org/rfc/rfc9849.html) | Standard (Proposed Standard) | The host can be seen while a connection is set up, unless this is used |
+| MDN: [fetch()](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch) and [Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) | Convention | `fetch` doesn't fail on `404`, sends text as plain text, and refuses a body in `GET`. All three were also run in Node.js |
+| [Chrome, Network panel](https://developer.chrome.com/docs/devtools/network/reference) | Convention | The names of the tabs |
+| [curl manual](https://curl.se/docs/manpage.html) | Convention | `-v`, `-d` and `--json` |
+| [37signals, 2005](https://signalvnoise.com/archives2/google_web_accelerator_hey_not_so_fast_an_alert_for_web_app_designers) | Convention (the company's own account) | Links that deleted pages. The post blames Google's tool. That `GET` must be safe comes from RFC 9110 |
+| [WalletConnect, 2023](https://status.walletconnect.com/incidents/gxx0g5nmjqwm) | Convention (the company's own account) | A wrong `Content-Type` caused the second outage of about an hour, and not the first one |
+
+No study of how beginners misread HTTP messages was found, so the lesson calls `Content-Type` and `Accept` "easy to mix up"
+and gives no number. The messages about payees are invented.
 
 ## Lesson 1: Resource-oriented design
 
@@ -161,7 +182,8 @@ Each lesson ends its references with two or three videos, for learners who like 
 sources**: no claim in a lesson may rest on one. The closest match to the lesson comes first, then the shorter ones.
 
 - The links, titles, channels and lengths were checked on YouTube on 2026-12-31. **Nobody has reviewed what the videos say
-  yet.** They were matched to the lessons by title and description.
+  yet.** They were matched to the lessons by title and description. The three of lesson 0 were checked the same way on
+  2027-01-01.
 - Two proposed videos were left out: a [Django pagination guide](https://www.youtube.com/watch?v=G4WqhQFHujY), because YouTube
   detects its speech as Telugu, and an [error handling guide](https://www.youtube.com/watch?v=G_HZtL8BpCA) about catching
   errors in React, while lesson 6 is about designing error responses.
@@ -171,7 +193,8 @@ sources**: no claim in a lesson may rest on one. The closest match to the lesson
 
 | What | Why |
 |---|---|
-| RFC 6265 and RFC 8725 | Both replacements were in the RFC Editor's queue |
+| RFC 6265 in lesson 3 | RFC 10025 replaced it in December 2026. Lesson 0 uses the new one |
+| RFC 8725 | Its replacement was in the RFC Editor's queue |
 | The Idempotency-Key draft | It can change, and expires on 2027-05-25 |
 | `QUERY` | Support in frameworks, proxies and browsers was not researched |
 | Company figures, such as token and key lifetimes and page sizes | They change without notice |

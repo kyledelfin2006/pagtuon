@@ -1,6 +1,6 @@
 # Scenarios: order, difficulty and sources
 
-Twenty-two scenarios are built (2026-12-31), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
+Twenty-eight scenarios are built (2027-01-01), and each earns up to 100 XP. A scenario belongs to the module of its lesson. Within
 a module, scenarios unlock in file order, from easy to hard. The first one of every module is always open.
 
 | File | Id | Story | Lesson | Difficulty |
@@ -27,9 +27,15 @@ a module, scenarios unlock in file order, from easy to hard. The first one of ev
 | `020-empty-wallet` | `backend-020` | A capital letter in an email opens a second account with a balance of 0 | Keeping bad data out | Intermediate |
 | `021-closed-on-sunday` | `backend-021` | A report puts early sales on the day before, because the server works in UTC | Reading the right rows | Intermediate |
 | `022-half-a-transfer` | `backend-022` | A transfer fails halfway, and the half that took the money is saved | Changing data safely | Intermediate |
+| `023-loudest-line` | `backend-023` | The most alarming line in the log belongs to another request | Reading logs | Beginner |
+| `024-log-that-knew-too-much` | `backend-024` | A developer logs whole requests to find a fault, and the PINs are in them | Logs that help | Beginner |
+| `025-renewed-but-not-in-use` | `backend-025` | A certificate was renewed, but the running program still shows the old one | Settings and secrets | Intermediate |
+| `026-way-back` | `backend-026` | Going back to the old version breaks a page, because it can't read a new status | Releasing while customers use it | Intermediate |
+| `027-backup-that-never-was` | `backend-027` | There has been no backup for three weeks, and the emails about it reached nobody | Knowing that it is broken | Intermediate |
+| `028-charged-twice-right-now` | `backend-028` | A feature is charging customers twice at this moment | When it breaks | Intermediate |
 
-Scenarios 001 to 007 belong to REST APIs, 008 to 013 and 020 to 022 to Databases, and 014 to 019
-to Testing.
+Scenarios 001 to 007 belong to REST APIs, 008 to 013 and 020 to 022 to Databases, 014 to 019
+to Testing, and 023 to 028 to Running software.
 
 The number in the file name sets the order. The id never changes, because progress is saved under it. That is why the
 two numbers differ for some scenarios.
@@ -77,6 +83,12 @@ never been on call. Score each factor from 0 to 2 and add them up.
 | 020 The empty wallet | 1 | 1 | 2 | 1 | 1 | 1 | 7 |
 | 021 Closed on Sunday | 1 | 1 | 1 | 1 | 0 | 1 | 5 |
 | 022 Half a transfer | 2 | 1 | 1 | 1 | 1 | 1 | 7 |
+| 023 The loudest line | 1 | 1 | 1 | 0 | 0 | 0 | 3 |
+| 024 The log that knew too much | 1 | 0 | 1 | 0 | 1 | 0 | 3 |
+| 025 Renewed, but not in use | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
+| 026 The way back | 1 | 2 | 1 | 1 | 1 | 1 | 7 |
+| 027 The backup that never was | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
+| 028 Charged twice, right now | 1 | 1 | 1 | 1 | 1 | 1 | 6 |
 
 **How far to trust this:** research on problem difficulty supports looking at things like
 [breadth of knowledge, complexity and structure](https://doi.org/10.7771/1541-5015.1080). The scale, equal weights,
@@ -87,7 +99,8 @@ there is usage data, compare the labels with how often learners answer correctly
 
 Every company, person, log and line of code is fictional. Some stories follow a real incident. The pages below were
 opened and checked on 2026-12-26. For 008 and 009, one web search each was made on 2026-12-27.
-The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 022 on 2026-12-31.
+The pages for 010 and 011 were opened on 2026-12-28, the ones for 013 to 022 on 2026-12-31, and
+the ones for 023 to 028 on 2027-01-01.
 
 | Scenario | Real case | What it shares with the story |
 |---|---|---|
@@ -114,6 +127,12 @@ The pages for 010 and 011 were opened on 2026-12-28, and the ones for 013 to 022
 | 020 | [Grafana, 2024](https://github.com/grafana/grafana/commit/0168a0129a407dcbb6a9b7abd0bd7f0cc29a59cf) and [Doctolib, 2022](https://dev.to/doctolib/could-not-create-unique-index-how-to-solve-duplication-errors-44j9) | Grafana changed all emails to small letters, but left an account alone when another one already had that email. Doctolib's article counts the duplicates, stops new ones and cleans up before it adds the unique index. Its duplicates were shopping carts, made by two requests at once. Neither describes a lost balance |
 | 021 | [Ubercart, 2010](https://classic.drupal.org/node/740296) and [Rollbar](https://rollbar.com/blog/daily-summary-email-bugfix/) | Sales reports of a shop module started each day at midnight GMT, so a shop's reports were eight hours off. Rollbar's daily emails counted too few errors, because a UTC time was treated as local time |
 | 022 | None found | No public report of money lost this way was found. [Spring's documentation](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html) describes the default that causes it |
+| 023 | None found | No company's own report that follows one request by its reference was found |
+| 024 | [Monzo, 2019](https://monzo.com/blog/2019/08/05/weve-fixed-an-issue-storing-some-customers-pins) | The PINs of some customers were written to encrypted logs that engineers could open. Monzo fixed the apps, deleted the logs and asked customers to change their PIN. It doesn't say how the PINs got there or for how long |
+| 025 | [GoCardless, 2020](https://gocardless.com/blog/incident-review-service-outage-on-25-october-2020/) | A certificate had been renewed, but the running program hadn't loaded it. The team first made another one. It doesn't say how many payments failed |
+| 026 | [Stripe, 2019](https://stripe.com/rcas/2019-07-10) | Going back to an older version clashed with a newer setting and caused a second outage. The status that old code can't read is ours, after [Amazon's advice](https://builder.aws.com/content/3F04j2yRAAMBuPSPs50xwXZqg01/ensuring-rollback-safety-during-deployments) |
+| 027 | [GitLab, 2017](https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/) | The backup tool had the wrong version and stopped each time. Its emails were refused, and nobody was responsible for testing the backups. It doesn't say how long the backups had been failing |
+| 028 | [GitHub, 2009](https://github.blog/news-insights/the-library/revenge-of-the-double-billing/) | Customers were charged twice. It is also the case behind 018. No public report that shows the first minutes of a double charge was found |
 
 Most of the wrong answers are invented too. Don't present them as what real teams believed.
 

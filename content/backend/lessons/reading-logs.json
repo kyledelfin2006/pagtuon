@@ -1,0 +1,42 @@
+{
+  "id": "reading-logs",
+  "module": "running-software",
+  "title": "Reading logs",
+  "goal": "Find out what happened to one request among thousands.",
+  "order": 1,
+  "body": "reading-logs.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "How do you find all the lines that belong to one request?",
+      "choices": ["Read everything from the same second", "Search for its reference", "Search for the word ERROR"],
+      "answer": 1,
+      "explanation": "Many requests share a second, and an ERROR may belong to any of them. The reference is the same in every line of one request."
+    },
+    {
+      "id": "q2",
+      "question": "One request has a warning first and two errors after it. Where do you start?",
+      "choices": ["At the warning", "At the last error", "At the longest line"],
+      "answer": 0,
+      "explanation": "The first line that isn't normal is often the reason for those after it."
+    },
+    {
+      "id": "q3",
+      "question": "A line says 06:30:00Z. Manila is 8 hours ahead of UTC. What time was it in Manila?",
+      "choices": ["22:30", "06:30", "14:30"],
+      "answer": 2,
+      "explanation": "Z means UTC. Manila is 8 hours ahead, so add 8."
+    },
+    {
+      "id": "q4",
+      "question": "The log says \"sent to the bank\", and no line about an answer follows. What does that tell you?",
+      "choices": [
+        "The bank accepted it",
+        "It may have got stuck while waiting for the bank",
+        "Nothing, because missing lines don't count"
+      ],
+      "answer": 1,
+      "explanation": "You know that the request reached this point. First make sure that an answer would normally be logged, and then look there."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "knowing-that-it-is-broken",
+  "module": "running-software",
+  "title": "Knowing that it is broken",
+  "goal": "Find out before your customers do, and wake someone only when it matters.",
+  "order": 5,
+  "body": "knowing-that-it-is-broken.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "A job makes a backup every night. Which alarm notices when the job never starts?",
+      "choices": ["One for each error in its log", "One for a full disk", "One for \"no good backup in the last 26 hours\""],
+      "answer": 2,
+      "explanation": "A job that doesn't run writes no error. Only the missing success can be noticed."
+    },
+    {
+      "id": "q2",
+      "question": "What may wake someone at 03:00?",
+      "choices": [
+        "Something that hurts customers now and that the person can act on",
+        "Everything that looks unusual",
+        "Every error in the log"
+      ],
+      "answer": 0,
+      "explanation": "Everything else can wait for the morning. People who are woken for nothing stop listening."
+    },
+    {
+      "id": "q3",
+      "question": "The average payment takes 0.2 seconds. What can this number hide?",
+      "choices": ["That most payments are fast", "That a few payments take 5 seconds", "How many payments there were"],
+      "answer": 1,
+      "explanation": "Many fast payments cover up the few slow ones. Look at the slow end as well."
+    },
+    {
+      "id": "q4",
+      "question": "When do you know that a backup is good?",
+      "choices": ["When the job has finished", "When the file is large enough", "When you have loaded it and looked at the data"],
+      "answer": 2,
+      "explanation": "A finished job and a big file prove only that something was written. Loading it proves that it can be used."
+    }
+  ]
+}

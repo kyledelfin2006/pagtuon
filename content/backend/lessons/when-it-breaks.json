@@ -1,0 +1,46 @@
+{
+  "id": "when-it-breaks",
+  "module": "running-software",
+  "title": "When it breaks",
+  "goal": "Stop the harm, keep the evidence and tell people.",
+  "order": 6,
+  "body": "when-it-breaks.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "Customers lose money every minute. What comes first?",
+      "choices": ["Stop the harm", "Find the cause", "Find out who did it"],
+      "answer": 0,
+      "explanation": "Often you can stop it without knowing the cause, for example by switching off what was changed last."
+    },
+    {
+      "id": "q2",
+      "question": "Why do you keep the logs of a bad evening?",
+      "choices": [
+        "Because deleting them is slow",
+        "So that the disk doesn't get empty",
+        "They show what happened, and who was affected"
+      ],
+      "answer": 2,
+      "explanation": "You need them to find the cause and to help each customer. Nobody can bring them back later."
+    },
+    {
+      "id": "q3",
+      "question": "You don't know the cause yet. What do you tell customers?",
+      "choices": [
+        "Nothing, until you know more",
+        "What you know, what they should do, and when you will write again",
+        "Your best guess about the cause"
+      ],
+      "answer": 1,
+      "explanation": "Silence makes people guess, and a wrong guess of yours has to be taken back. What you know is enough."
+    },
+    {
+      "id": "q4",
+      "question": "Five people help at the same time. What do they need most?",
+      "choices": ["One person who leads", "A faster server", "A list of everyone's mistakes"],
+      "answer": 0,
+      "explanation": "Someone has to know what is being changed, and by whom. Otherwise one person undoes the work of another."
+    }
+  ]
+}

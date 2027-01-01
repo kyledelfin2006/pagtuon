@@ -1,0 +1,38 @@
+{
+  "id": "http-basics",
+  "module": "rest-apis",
+  "title": "HTTP basics",
+  "goal": "Read a request and a response, and see which part is wrong.",
+  "order": 0,
+  "body": "http-basics.md",
+  "quickCheck": [
+    {
+      "id": "q1",
+      "question": "Which part of a request says what should be done?",
+      "choices": ["The Host header", "The method", "The empty line"],
+      "answer": 1,
+      "explanation": "The method, such as GET or POST, is the first word of the request. The URL says what it should be done to."
+    },
+    {
+      "id": "q2",
+      "question": "What does Content-Type: application/json in a request tell the server?",
+      "choices": ["The body of this request is JSON", "The client wants JSON back", "The server must store the data as JSON"],
+      "answer": 0,
+      "explanation": "Content-Type describes the body of the message that it is in. What the client would like back is in Accept."
+    },
+    {
+      "id": "q3",
+      "question": "The app gets 404 Not Found. What do you know for certain?",
+      "choices": ["The server is switched off", "The phone has no internet", "A server received the request and answered"],
+      "answer": 2,
+      "explanation": "A status code is always part of an answer. Without an answer, there would be no code at all."
+    },
+    {
+      "id": "q4",
+      "question": "Which request should never change anything that matters?",
+      "choices": ["GET /payees/7", "DELETE /payees/7", "POST /payees"],
+      "answer": 0,
+      "explanation": "GET asks to read. Browsers, previews and crawlers may send one without anybody clicking."
+    }
+  ]
+}

@@ -106,4 +106,23 @@ export const landingModules = [
       { title: 'Only before breakfast', skill: 'Can find the pattern behind an unreliable test', difficulty: 'Intermediate' },
     ],
   },
+  {
+    module: 'running-software',
+    scenarios: [
+      { title: 'The loudest line', skill: 'Can follow one request through a busy log', difficulty: 'Beginner' },
+      {
+        title: 'The log that knew too much',
+        skill: 'Can write a log line that helps and gives nothing away',
+        difficulty: 'Beginner',
+      },
+      { title: 'Renewed, but not in use', skill: 'Can tell a changed file from a setting in use', difficulty: 'Intermediate' },
+      { title: 'The way back', skill: 'Can release a change that old and new versions survive', difficulty: 'Intermediate' },
+      { title: 'The backup that never was', skill: 'Can set an alarm for what did not happen', difficulty: 'Intermediate' },
+      {
+        title: 'Charged twice, right now',
+        skill: 'Can stop the harm before looking for the cause',
+        difficulty: 'Intermediate',
+      },
+    ],
+  },
 ]
