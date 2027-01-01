@@ -140,6 +140,8 @@ Most of the wrong answers are invented too. Don't present them as what real team
 
 - Give each question one right answer and explain every choice, right or wrong.
 - A false lead must be believable, and the evidence shown must rule it out.
+- From intermediate on, ask once why the mistake could happen or why nobody caught it. Keep three things apart: what
+  started it, what was wrong, and what let it through. "Someone wasn't careful" is never the right answer.
 - Don't let the right answer stand out. Vary its position, and don't make it the longest choice every time.
 - Number it so that the scenarios of its module go from easy to hard. `RealContentTest` fails when a harder one comes before
   an easier one in the same module.
