@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useSkipWhenLoggedIn } from '../api/useSkipWhenLoggedIn'
 import '../components/Book.css'
-import { Brand } from '../components/Brand'
 import { ChatMessage } from '../components/ChatMessage'
 import { CustomerScreen } from '../components/landing/CustomerScreen'
 import { ScenarioList } from '../components/landing/ScenarioList'
 import { TryScenario } from '../components/landing/TryScenario'
-import { DESCRIPTION } from '../components/pitch'
+import { NameOrigin } from '../components/NameOrigin'
+import { DESCRIPTION, SOURCE_CODE } from '../components/pitch'
 import { PageSprite } from '../components/ProgressSprites'
 import { PublicHeader } from '../components/PublicHeader'
 import { ButtonLink } from '../components/ui/Button'
@@ -75,16 +76,26 @@ export function LandingPage() {
           <p>Each scenario is a problem at work, and finishing it gives you a skill you can name.</p>
           <ScenarioList />
         </section>
-        <section className="closing">
-          <div className="container">
-            <h2>Your coworkers have a problem for you.</h2>
-            <ButtonLink variant="inverse" to="/register">Start learning</ButtonLink>
-          </div>
-        </section>
       </main>
-      <footer className="container landing-footer">
-        <Brand />
-        <p>Software engineering, learned on workplace problems.</p>
+      <footer className="spread">
+        <div className="spread-start">
+          <h2>Your coworkers have a problem for you.</h2>
+          <ButtonLink variant="inverse" to="/register">Start learning</ButtonLink>
+        </div>
+        <div className="spread-about">
+          <h2>Pagtuon means study</h2>
+          <p>
+            <NameOrigin /> Here you study by fixing problems like the ones at work.
+          </p>
+          <ul>
+            <li>
+              <Link to="/about">About Pagtuon</Link>
+            </li>
+            <li>
+              <a href={SOURCE_CODE}>Source code</a>
+            </li>
+          </ul>
+        </div>
       </footer>
     </div>
   )

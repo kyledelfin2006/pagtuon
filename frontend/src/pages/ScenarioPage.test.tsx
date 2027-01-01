@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { api, ApiError } from '../api/client'
 import type { Scenario, Step } from '../api/types'
@@ -37,11 +37,17 @@ beforeEach(() => {
   vi.spyOn(api, 'scenario').mockResolvedValue(scenario)
 })
 
+/** Stands for the dashboard, and shows what the link told it. */
+function DashboardState() {
+  return <p>Dashboard got {JSON.stringify(useLocation().state)}</p>
+}
+
 async function open() {
   render(
     <MemoryRouter initialEntries={['/scenarios/s1']}>
       <Routes>
         <Route path="/scenarios/:id" element={<ScenarioPage />} />
+        <Route path="/scenarios" element={<DashboardState />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -140,6 +146,9 @@ test.each([
 
   expect(await screen.findByRole('heading', { name: message })).toHaveFocus()
   expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }))
+  expect(screen.getByText(`Dashboard got {"xpEarned":${xpEarned}}`)).toBeInTheDocument()
 })
 
 test('errors are shown and the page catches up with the server', async () => {

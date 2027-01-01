@@ -2,9 +2,9 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Progress, ScenarioSummary } from '../api/types'
 import { useLoad } from '../api/useLoad'
-import { LevelBar } from '../components/LevelBar'
+import { LevelBook } from '../components/LevelBar'
 import { moduleName } from '../components/moduleName'
-import { BookSprite, LevelSprite, PageSprite } from '../components/ProgressSprites'
+import { BookSprite, PageSprite } from '../components/ProgressSprites'
 import { LoadState } from '../components/ui/LoadState'
 import './ProgressPage.css'
 
@@ -22,12 +22,7 @@ export function ProgressPage() {
       <title>Progress | Pagtuon</title>
       <div className="progress-top">
         <h1>Your progress</h1>
-        {data && (
-          <div className="progress-level">
-            <LevelSprite level={data.progress.level} />
-            <LevelBar totalXp={data.progress.totalXp} level={data.progress.level} />
-          </div>
-        )}
+        {data && <LevelBook totalXp={data.progress.totalXp} level={data.progress.level} />}
       </div>
       {!data ? (
         <LoadState error={error} onRetry={reload} />

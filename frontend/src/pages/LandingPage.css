@@ -90,38 +90,91 @@
   margin-top: var(--space-8);
 }
 
-/* The right page of the book again, for the same next step. */
-.closing {
+/* The open book again, as wide as the window. Its text stays in line with the page above. */
+.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.spread > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding-block: calc(var(--space-64) + var(--spread-slant)) var(--space-64);
+}
+
+.spread > .spread-start {
+  gap: var(--space-32);
+  padding-inline: max(var(--page-padding), 100% + var(--space-4) - var(--page-width) / 2 + var(--page-padding)) var(--space-48);
   background: var(--color-fill);
   color: var(--color-on-fill);
+  clip-path: polygon(0 0, 100% var(--spread-slant), 100% 100%, 0 100%);
 }
 
-.closing .container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-24);
-  padding-block: var(--space-48);
+.spread > .spread-about {
+  padding-inline: var(--space-64) max(var(--page-padding), 100% + var(--space-4) - var(--page-width) / 2 + var(--page-padding));
+  background: var(--color-ground);
+  clip-path: polygon(0 var(--spread-slant), 100% 0, 100% 100%, 0 100%);
 }
 
-.closing h2 {
+.spread-start h2 {
+  font-size: var(--text-hero);
+  font-weight: var(--weight-strong);
+}
+
+.spread-about h2 {
+  /* The top of its letters is level with the larger heading beside it. */
+  padding-top: calc((var(--text-hero) - var(--text-title)) / 2);
   font-size: var(--text-title);
 }
 
-.landing-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  padding-block: var(--space-24);
+.spread-about p {
+  max-width: var(--form-width);
   color: var(--color-muted);
+  font-size: var(--text-card);
+  text-wrap: pretty;
 }
 
-/* The quiet version, in the one colour of the footer. */
-.landing-footer .brand {
-  color: inherit;
+/* At the bottom of the page, level with the button. */
+.spread-about ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-32);
+  margin-top: auto;
+}
+
+.spread-about a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-weight: var(--weight-medium);
+}
+
+/* One page above the other. The first one slants towards the fold at its lower edge too. */
+@media (max-width: 50rem) {
+  .spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .spread > .spread-start {
+    padding: calc(var(--space-48) + var(--spread-slant)) var(--page-padding);
+    clip-path: polygon(0 0, 100% var(--spread-slant), 100% calc(100% - var(--spread-slant)), 0 100%);
+  }
+
+  .spread > .spread-about {
+    /* Reaches under the slanted edge above it. */
+    margin-top: calc(-1 * var(--spread-slant));
+    padding: calc(var(--space-32) + var(--spread-slant)) var(--page-padding) var(--space-48);
+    clip-path: none;
+  }
+
+  .spread-about h2 {
+    padding-top: 0;
+    font-size: var(--text-section);
+  }
 }
 
 /* Half a book is too narrow here for the message beside the phone. */

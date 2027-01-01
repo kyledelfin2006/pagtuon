@@ -57,6 +57,19 @@
   border-bottom: var(--border-strong) dotted var(--color-line);
 }
 
+/* Where the modules are in two columns, a last one without a neighbour takes both. */
+@media (min-width: 54rem) {
+  .contents-module:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .contents-module:last-child:nth-child(odd) ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-48);
+  }
+}
+
 @media (max-width: 40rem) {
   .contents-module {
     padding-inline: var(--space-16);

@@ -62,6 +62,13 @@
   min-height: var(--control-height);
 }
 
+.profile-about {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--control-height);
+}
+
 @media (max-width: 40rem) {
   .profile-page {
     padding-top: var(--space-16);

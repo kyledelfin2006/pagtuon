@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import { setSignedOutHandler } from './api/client'
 import { Layout } from './components/Layout'
+import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { HomePage } from './pages/HomePage'
 import { LandingPage } from './pages/LandingPage'
@@ -13,7 +14,7 @@ import { ProgressPage } from './pages/ProgressPage'
 import { ScenarioPage } from './pages/ScenarioPage'
 
 /** These pages work without an account, so they never send the visitor to log in. */
-const PUBLIC_PAGES = ['/', '/login', '/register']
+const PUBLIC_PAGES = ['/', '/login', '/register', '/about']
 
 export function App() {
   const navigate = useNavigate()
@@ -33,6 +34,7 @@ export function App() {
       <Route index element={<LandingPage />} />
       <Route path="/login" element={<AccountPage key="login" mode="login" />} />
       <Route path="/register" element={<AccountPage key="register" mode="register" />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route element={<Layout />}>
         <Route path="/scenarios" element={<HomePage />} />
         <Route path="/scenarios/:id" element={<ScenarioPage />} />

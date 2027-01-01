@@ -65,6 +65,28 @@ test('a visitor can find log in, create account and the way to start', () => {
   expect(screen.getByRole('link', { name: 'Try the first problem' })).toHaveAttribute('href', '#try')
 })
 
+test('a visitor learns what the name means', () => {
+  vi.spyOn(api, 'progress').mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Log in first.'))
+  open()
+
+  expect(screen.getByRole('heading', { name: 'Pagtuon means study' })).toBeInTheDocument()
+  expect(screen.getByText(/Visayan word/)).toHaveTextContent('It’s a Visayan word, from tuon, to study or learn.')
+})
+
+test('the page ends with one thing to do and where to read more', () => {
+  vi.spyOn(api, 'progress').mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Log in first.'))
+  open()
+
+  const end = within(screen.getByRole('contentinfo'))
+  expect(end.getByRole('heading', { name: 'Your coworkers have a problem for you.' })).toBeInTheDocument()
+  expect(end.getByRole('heading', { name: 'Pagtuon means study' })).toBeInTheDocument()
+  expect(end.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Start learning', '/register'],
+    ['About Pagtuon', '/about'],
+    ['Source code', 'https://github.com/kyledelfin2006/Pagtuon'],
+  ])
+})
+
 test('someone who is still logged in goes straight to the scenarios', async () => {
   vi.spyOn(api, 'progress').mockResolvedValue({ totalXp: 0, level: 1, completedScenarios: [], skills: [] })
   open()
