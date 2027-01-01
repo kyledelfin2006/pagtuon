@@ -1,0 +1,141 @@
+{
+  "id": "backend-027",
+  "track": "backend",
+  "title": "The backup that never was",
+  "skill": "Can set an alarm for what did not happen",
+  "difficulty": "intermediate",
+  "lessonId": "knowing-that-it-is-broken",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Ben", "role": "Store Owner", "text": "My list of saved payees is empty. I had 60 suppliers in there!" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "At 14:05 the table payees was emptied on the wrong server during a repair. It can happen to anyone. We have a backup every night, don't we?" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "Payments work normally. Only the saved payees are gone, for every customer." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "If the backup were broken, we would have got an email. I have seen none." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "The backup folder has nothing newer than 12 December. Before we do anything else, find out why." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "12 Dec 02:00:00  backup  started\n12 Dec 02:06:41  backup  finished, 4.1 GB\n12 Dec 22:00:00  database updated from version 17 to 18\n13 Dec 02:00:00  backup  started\n13 Dec 02:00:01  backup  stopped: server version mismatch\n13 Dec 02:00:01  mail    \"Backup failed\" refused, sender not accepted\n... the same three lines every night until today, 5 Jan" },
+    { "type": "ticket", "content": "What we have, 5 January 15:00\nDisk of the database: 61% full\nAlarms in the last 30 days: 0\nCopies of the database\n  12 December 02:00   the last backup\n  today 09:00         made by Ana to try something out, complete\nNew since 09:00 today\n  6,300 payments, and 12 new payees" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why did nobody know that there were no backups?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Read the night of 13 December. What happened to the backup, and what happened to the email?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The disk was full, so the warning couldn't be saved", "correct": false, "feedback": "The disk is 61% full. The log gives another reason: the versions don't match." },
+        { "id": "b", "text": "The backup failed every night, and so did the warnings", "correct": true, "feedback": "Right. Two things were broken, and one hid the other. To everyone it looked like a quiet month." },
+        { "id": "c", "text": "Someone saw the emails and ignored them", "correct": false, "feedback": "No email ever arrived. The log says that each one was refused." }
+      ],
+      "next": "now"
+    },
+    "now": {
+      "type": "choice",
+      "question": "How do you bring the payees back?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which copy is the newest? And what has happened since then that nobody wants to lose?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Replace the whole database with the copy from 09:00", "correct": false, "feedback": "The payees would be back, but the 6,300 payments since 09:00 would be gone." },
+        { "id": "b", "text": "Ask all customers to type in their payees again", "correct": false, "feedback": "We have a complete copy from this morning. Mang Ben alone would have to type 60 names." },
+        { "id": "c", "text": "Load the copy from 09:00 elsewhere, and bring over only the payees", "correct": true, "feedback": "Right. The payments stay as they are. Only what was added to payees between 09:00 and 14:05 is missing." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Now the nightly backup. Put the steps in order, and end with the proof that it can be used.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "A file of 4 GB isn't a proof. When do you know that it can be read?" }
+      ],
+      "items": [
+        { "id": "count", "text": "Compare the number of rows with the live database" },
+        { "id": "run", "text": "Run the backup once by hand" },
+        { "id": "tool", "text": "Update the backup program to version 18" },
+        { "id": "restore", "text": "Load the new backup into an empty database" }
+      ],
+      "correctOrder": ["tool", "run", "restore", "count"],
+      "feedback": {
+        "correct": "Exactly. A backup that nobody has ever loaded is only a hope.",
+        "incorrect": "Not yet. Repair the program, make a backup, load it somewhere else, and then look whether everything is in it."
+      },
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Ana writes an alarm that warns us when there has been no good backup for 26 hours. She tries it with the log from December, and it stays silent. Which line is the reason?",
+      "lines": [
+        "void checkEveryHour() {",
+        "  Instant now = clock.instant();",
+        "  Duration limit = Duration.ofHours(26);",
+        "  Instant last = backups.lastStarted();",
+        "  if (Duration.between(last, now).compareTo(limit) > 0) {",
+        "    alerts.send(\"No good backup for more than 26 hours\");",
+        "  }",
+        "}"
+      ],
+      "correctLine": 4,
+      "feedback": {
+        "correct": "Yes. The backup started every night, and failed a second later. Ask for the last one that finished.",
+        "incorrect": "This line is right. Look at the log: what did happen every night, although there was no backup?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Put the night of 13 December into the code. Which value does last get?" }
+      ],
+      "next": "design"
+    },
+    "design": {
+      "type": "choice",
+      "question": "Sir Ramon asks: \"Why not simply repair the emails?\" Why is Ana's alarm better than an email when the backup fails?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Imagine that the server with the backup job is switched off. Who sends the email?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "It also rings when the job never starts", "correct": true, "feedback": "Right. A job that doesn't run can't report that it failed. But a missing success can be noticed." },
+        { "id": "b", "text": "A phone call is always better than an email", "correct": false, "feedback": "Only when someone has to act at once. Here the question matters more: what does the alarm look at?" },
+        { "id": "c", "text": "It makes sure that the backup no longer fails", "correct": false, "feedback": "An alarm repairs nothing. It makes sure that someone knows." }
+      ],
+      "next": "wake"
+    },
+    "wake": {
+      "type": "choice",
+      "question": "The team now wants alarms for everything. Which one may wake someone at 03:00?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Two questions: are customers hurt right now, and can the person do something about it?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The disk of the database is 61% full", "correct": false, "feedback": "That can wait until the morning. Whoever is woken for this will soon stop listening." },
+        { "id": "b", "text": "One in ten payments has failed for the last five minutes", "correct": true, "feedback": "Right. Customers are hurt now, and someone can act." },
+        { "id": "c", "text": "One customer typed a wrong password three times", "correct": false, "feedback": "This happens all night long, and nobody can do anything about it." }
+      ],
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "The payees are back. What do you write to the customers?",
+      "choices": [
+        { "id": "a", "text": "We have improved your list of payees, and all your saved names are in it. Enjoy the new version, and thank you for using our app!", "correct": false, "feedback": "Nothing was improved. Customers who missed their list this afternoon will stop believing us." },
+        { "id": "b", "text": "Due to a server version mismatch, the table payees was restored from a copy.", "correct": false, "feedback": "They don't know what this means for them, or whether they have to do anything." },
+        { "id": "c", "text": "Your saved payees are back. If you added or changed one today between 09:00 and 14:05, please check it. Your payments were not affected.", "correct": true, "feedback": "Clear. Most people have to do nothing, and the few who have to know exactly what." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "Every night a job sends the stores their sales money. This morning its log has 0 errors, but no store has been paid. What is the most likely reason that no alarm rang?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "0 errors. And how many successes?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The job never ran, and the alarm counts only errors", "correct": true, "feedback": "Right. Silence looks like success. Set an alarm for \"no payout finished by 05:00\"." },
+        { "id": "b", "text": "Everything worked, and the banks are slow", "correct": false, "feedback": "Possible, but then the log would show payouts that were sent. Look for them first." },
+        { "id": "c", "text": "The errors were too small to be counted", "correct": false, "feedback": "An error is counted or not, whatever its size. Here there was nothing to count." }
+      ],
+      "next": null
+    }
+  }
+}

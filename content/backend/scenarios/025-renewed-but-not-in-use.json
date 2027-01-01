@@ -1,0 +1,142 @@
+{
+  "id": "backend-025",
+  "track": "backend",
+  "title": "Renewed, but not in use",
+  "skill": "Can tell a changed file from a setting in use",
+  "difficulty": "intermediate",
+  "lessonId": "settings-and-secrets",
+  "lessonAfterStep": "diagnose",
+  "xp": 100,
+  "messages": [
+    { "from": "Aling Rosa", "role": "Store Owner", "text": "Since 07:22 nobody can pay in my store. The app says that the connection isn't safe!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "It is every store, and every payment. My phone doesn't stop ringing." },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "A certificate shows the app that it is really talking to us. Ours was due to run out today, so a job renews it." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "I see that the job ran yesterday and was green. So it can't be the certificate." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "Nobody released anything today. Compare what is in the file with what our server really shows." }
+  ],
+  "evidence": [
+    { "type": "log", "content": "Sat 02:00:03  renewal job   new certificate saved to /certs/pay.pem\nSat 02:00:03  renewal job   finished, 0 errors\nSun 07:21:58  pay-api       POST /payments  201\nSun 07:22:01  app           pay-api refused: certificate has expired\nSun 07:22:02  app           pay-api refused: certificate has expired" },
+    { "type": "ticket", "content": "Checks by Ana, Sunday 07:31\nThe file /certs/pay.pem     valid until 23 March\nWhat pay-api shows the app  valid until Sunday 07:22\npay-api is running since    3 December\nServers                     pay-1 and pay-2, the same on both\nA restart takes 20 seconds" }
+  ],
+  "start": "diagnose",
+  "steps": {
+    "diagnose": {
+      "type": "choice",
+      "question": "Why does the app refuse the connection?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Ana's first two checks don't say the same. Which one does the app see?" },
+        { "from": "Kuya Migs", "text": "pay-api started on 3 December. Which file was there on that day?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The renewal job failed on Saturday without telling anyone", "correct": false, "feedback": "The new file is there, and it is valid until 23 March. The job did its work." },
+        { "id": "b", "text": "The clock in the phones is wrong", "correct": false, "feedback": "All stores fail since the same moment, 07:22. That is when the old certificate ran out." },
+        { "id": "c", "text": "pay-api still uses the certificate that it read in December", "correct": true, "feedback": "Right. The file is new, but the running program has never looked at it." }
+      ],
+      "next": "now"
+    },
+    "now": {
+      "type": "choice",
+      "question": "Every payment fails. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "We have a good certificate already. How do we get the program to read it?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Restart pay-api on both servers, one after the other", "correct": true, "feedback": "Right. It takes 20 seconds each, and at the start the program reads the new file." },
+        { "id": "b", "text": "Run the renewal job again", "correct": false, "feedback": "You would get a second good file, and pay-api wouldn't read that one either." },
+        { "id": "c", "text": "Let the app accept expired certificates for today", "correct": false, "feedback": "Then the app could no longer tell us from someone who pretends to be us. And it would take a new version on every phone." }
+      ],
+      "next": "proof"
+    },
+    "proof": {
+      "type": "choice",
+      "question": "Both servers are restarted. Which check shows best that the customers are helped?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Which of these would have been green at 07:30 this morning, while nobody could pay?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Look at the date in the file /certs/pay.pem again", "correct": false, "feedback": "The file was right the whole time, also while every payment failed." },
+        { "id": "b", "text": "Connect to each server and read the date that it shows", "correct": true, "feedback": "Right. That is what the app sees. Ask pay-1 and pay-2, because one of them could still have the old one." },
+        { "id": "c", "text": "Look whether the renewal job of this night is green", "correct": false, "feedback": "It was green yesterday. It only says that a file was written." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Next time nobody should have to restart anything by hand. Which line makes the program keep the old certificate?",
+      "lines": [
+        "class SafeConnection {",
+        "  private final Certificate certificate = CertificateFile.read(\"/certs/pay.pem\");",
+        "",
+        "  Certificate forNewConnection() {",
+        "    return certificate;",
+        "  }",
+        "}"
+      ],
+      "correctLine": 2,
+      "feedback": {
+        "correct": "Yes. It reads the file once, when the program starts, and keeps the result. Read it again when the file changes, or let the job restart the program.",
+        "incorrect": "This line only passes on what the program already has. Where does it get the certificate from, and how often?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "How often does each line run: once, or for every connection?" }
+      ],
+      "next": "alarm"
+    },
+    "alarm": {
+      "type": "choice",
+      "question": "You want to hear about this before the customers do. Which alarm do you set up?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Yesterday the job was fine and the file was fine. What wasn't?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "When the renewal job ends with an error, or takes too long", "correct": false, "feedback": "It didn't fail. This alarm would have been silent." },
+        { "id": "b", "text": "A note in the calendar of the team, every three months", "correct": false, "feedback": "It depends on one person remembering, and it doesn't look at the server at all." },
+        { "id": "c", "text": "When the certificate that a server shows has under 14 days left", "correct": true, "feedback": "Right. It looks at what the customers get. It notices a failed job, a wrong file and a program that didn't read it. Let the job renew a month before the end, so that the alarm is silent when all is well." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "In the hurry, the private key of the new certificate was put into our public code. Whoever has it can pretend to be us. Put the work in order, so that the leaked certificate is declared invalid and payments keep running.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Deleting the file from the code doesn't help. It is still in the history, and someone may have a copy." },
+        { "from": "Kuya Migs", "text": "If you declare the old one invalid before the new one is in use, nobody can pay." }
+      ],
+      "items": [
+        { "id": "revoke", "text": "Have the leaked certificate declared invalid" },
+        { "id": "load", "text": "Save them on both servers and restart pay-api" },
+        { "id": "new", "text": "Make a new key and a new certificate" },
+        { "id": "check", "text": "Read from each server which certificate it shows" }
+      ],
+      "correctOrder": ["new", "load", "check", "revoke"],
+      "feedback": {
+        "correct": "Exactly. No store noticed. Don't wait with the last step: it can take a day until the word has spread, and not every app checks it.",
+        "incorrect": "Not yet. Make the new one, load it, see that it is in use, and then declare the old one invalid."
+      },
+      "next": "message"
+    },
+    "message": {
+      "type": "choice",
+      "question": "Payments have worked again since 07:40. What do you write to the stores?",
+      "choices": [
+        { "id": "a", "text": "Customers can pay again. From 07:22 to 07:40 our system refused every payment, by our mistake. Nobody was charged in that time.", "correct": true, "feedback": "Clear. They know that they can sell, how long it lasted, and that nobody has paid for nothing." },
+        { "id": "b", "text": "pay-api had loaded an old certificate from /certs/pay.pem.", "correct": false, "feedback": "That is for the team. A store owner wants to know whether customers can pay, and whether anyone lost money." },
+        { "id": "c", "text": "There was a short problem with the internet this morning. Please check the connection in your store, and try again.", "correct": false, "feedback": "Their internet was fine. The mistake was ours, and some will now look for a fault in their store." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "The next day someone changes the daily limit in a settings file from 5,000 to 10,000 pesos. The app still refuses 6,000. What do you check first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "You have seen this before. What is the difference between the file and the program?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Whether the customer has enough money", "correct": false, "feedback": "Possible, but the change is the first suspect. It was made today, and it should have had an effect." },
+        { "id": "b", "text": "Which limit the running program uses", "correct": true, "feedback": "Right. The file says 10,000. The program may have read it before the change." },
+        { "id": "c", "text": "Whether 10,000 was typed correctly, and then type it again", "correct": false, "feedback": "Look once, but typing it again changes nothing for a program that doesn't read the file." }
+      ],
+      "next": null
+    }
+  }
+}

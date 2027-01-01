@@ -1,0 +1,147 @@
+{
+  "id": "backend-028",
+  "track": "backend",
+  "title": "Charged twice, right now",
+  "skill": "Can stop the harm before looking for the cause",
+  "difficulty": "intermediate",
+  "lessonId": "when-it-breaks",
+  "lessonAfterStep": "first",
+  "xp": 100,
+  "messages": [
+    { "from": "Mang Tomas", "role": "Customer", "text": "I paid 640 pesos for groceries, and you took it twice! Ten minutes ago!" },
+    { "from": "Ate Liza", "role": "Customer Support", "text": "He isn't the only one. New messages come in every minute." },
+    { "from": "Sir Ramon", "role": "CEO", "text": "How could this happen? I want to know who did it and why, now!" },
+    { "from": "Ma'am Reyes", "role": "Product Manager", "text": "At 18:00 we switched on \"try again\": when the bank is slow, the app sends the payment once more. It can be switched off at any time. Then a slow payment shows \"We are checking this\"." },
+    { "from": "Kuya Migs", "role": "Senior Developer", "text": "It is 18:16, and money is being taken right now. You decide, I do. What first?" }
+  ],
+  "evidence": [
+    { "type": "log", "content": "18:00:00  switch try-again: ON\n18:06:11  ref=91b2  charge 640 pesos  key=k-501  bank: no answer after 5 s\n18:06:16  ref=91b2  charge 640 pesos  key=k-502  bank: paid\n18:06:19  ref=91b2  late answer for key=k-501    bank: paid" },
+    { "type": "ticket", "content": "Customers charged twice today\nbefore 18:00     0\nuntil 18:05      9\nuntil 18:10     51\nuntil 18:15    104   and rising\n\nPayments that the bank answers in time are fine.\nAll servers run normally." }
+  ],
+  "start": "first",
+  "steps": {
+    "first": {
+      "type": "choice",
+      "question": "It is 18:16. What do you do first?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "How many customers are charged twice in the ten minutes that you spend reading code?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Read the code until you know why it happens", "correct": false, "feedback": "About ten more customers pay twice every minute. You can look for the cause when it has stopped." },
+        { "id": "b", "text": "Restart all servers", "correct": false, "feedback": "They run normally. After the restart, \"try again\" is still on, and it goes on charging." },
+        { "id": "c", "text": "Switch off \"try again\"", "correct": true, "feedback": "Right. It began right after the switch was turned on, and turning it off takes seconds. You don't need to know the cause to stop the harm." }
+      ],
+      "next": "stopped"
+    },
+    "stopped": {
+      "type": "choice",
+      "question": "\"Try again\" is off since 18:17. How do you find out whether the harm has really stopped?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "We guessed that the switch is the reason. Which number shows that we were right?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Look whether the switch says OFF on all servers", "correct": false, "feedback": "That shows what you did, not what it changed. Perhaps the reason is another one." },
+        { "id": "b", "text": "Count the double charges made after 18:17", "correct": true, "feedback": "Right. If the number stays at zero, you have stopped it. If not, you go on looking." },
+        { "id": "c", "text": "Wait until no more customers complain", "correct": false, "feedback": "People who paid at 18:10 may write tomorrow. Complaints come late." }
+      ],
+      "next": "evidence"
+    },
+    "evidence": {
+      "type": "choice",
+      "question": "There has been no new double charge since 18:17. In all, 126 customers paid twice. A colleague wants to clear the logs and start fresh. What do you say?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "126 customers want their money back, and we don't know the cause yet. What helps us with both?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "No. Save a copy of the logs from 17:30 on", "correct": true, "feedback": "Right. They show what happened, and to whom. You need them for the cause and for the refunds." },
+        { "id": "b", "text": "Yes, because the old errors only confuse us", "correct": false, "feedback": "They show what our own program did, and nobody can bring them back." },
+        { "id": "c", "text": "Yes, but write down the number 126 first", "correct": false, "feedback": "A number has no names, and it doesn't show what went wrong." }
+      ],
+      "next": "tell"
+    },
+    "tell": {
+      "type": "choice",
+      "question": "It is 18:25. You don't know the cause yet. What should customers read in the app?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "What do we know for certain, what should they do, and when do they hear from us again?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Nothing yet. First we want to know the cause", "correct": false, "feedback": "Until then, more than a hundred people guess, and some pay again. You can say what you know without the cause." },
+        { "id": "b", "text": "We are having technical difficulties with some of our services. Our team is working hard to solve them. We are sorry, and we thank you for your patience.", "correct": false, "feedback": "Was I charged twice? Do I get it back? Should I pay again? It answers none of that." },
+        { "id": "c", "text": "Between 18:00 and 18:17 some payments were charged twice. We have stopped it, and you will get the money back. Please don't pay again. Next news at 19:00.", "correct": true, "feedback": "Right. It says what happened, what we do, what they should do, and when they hear more. It promises no more than we know." }
+      ],
+      "next": "spot"
+    },
+    "spot": {
+      "type": "spot_bug",
+      "question": "Now there is time for the cause. The bank takes a payment only once for each key. Which line makes it take the money twice?",
+      "lines": [
+        "Receipt pay(int pesos) {",
+        "  for (int attempt = 1; attempt <= 3; attempt++) {",
+        "    String key = UUID.randomUUID().toString();",
+        "    Optional<Receipt> answer = bank.charge(key, pesos);",
+        "    if (answer.isPresent()) {",
+        "      return answer.get();",
+        "    }",
+        "  }",
+        "  throw new NoAnswerException();",
+        "}"
+      ],
+      "correctLine": 3,
+      "feedback": {
+        "correct": "Yes. Every attempt gets a new key, so the bank sees a new payment each time. Make the key once, before the loop.",
+        "incorrect": "Trying again is fine, as long as the bank can tell that it is the same payment. How would it know?"
+      },
+      "hints": [
+        { "from": "Kuya Migs", "text": "Compare the keys in the log: k-501 and k-502. They belong to one payment." }
+      ],
+      "next": "order"
+    },
+    "order": {
+      "type": "order_steps",
+      "question": "Now the refunds. Support has already paid some customers back by hand. Put the work in order, so that everyone gets the money back exactly once.",
+      "hints": [
+        { "from": "Kuya Migs", "text": "The bank knows best what was charged. Start with its list." },
+        { "from": "Kuya Migs", "text": "Before you send money, take out everyone who already has it." }
+      ],
+      "items": [
+        { "id": "send", "text": "Send one refund to each customer who is left" },
+        { "id": "list", "text": "Get the list of double charges from the bank" },
+        { "id": "tell", "text": "Write to the customers that the money is on its way" },
+        { "id": "remove", "text": "Take out everyone who already has a refund" }
+      ],
+      "correctOrder": ["list", "remove", "send", "tell"],
+      "feedback": {
+        "correct": "Exactly. Nobody is forgotten, nobody is paid twice, and the message is true when it arrives.",
+        "incorrect": "Not yet. First the full list, then take out those who have been paid, then send, and then write."
+      },
+      "next": "handover"
+    },
+    "handover": {
+      "type": "choice",
+      "question": "At 22:00 Ana takes over from you. Which note helps her most?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "She wasn't here. What must she know to do the right thing at 23:00?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "\"Try again\" is off since 18:17 and must stay off. No new double charges. 114 of 126 refunds are sent. The other 12 are in ticket 301.", "correct": true, "feedback": "Right. It says how things are now, what is done, what is open, and what comes next." },
+        { "id": "b", "text": "All under control, and it was a long evening! Most of the customers have their money back. Call me if anything happens.", "correct": false, "feedback": "She doesn't know what is open, or that the switch must stay off." },
+        { "id": "c", "text": "Here are all 340 messages of the group chat since 18:00. Everything that we did and said is in there.", "correct": false, "feedback": "It is all in there, and she needs an hour to find it. Write the few things that count." }
+      ],
+      "next": "transfer"
+    },
+    "transfer": {
+      "type": "choice",
+      "question": "A week later nobody can log in. Four developers start at once: one restarts servers, one changes settings, two read code. Nobody knows what the others do. What is missing?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "If logging in works again in five minutes, who can say why?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "More developers, so that it goes faster", "correct": false, "feedback": "With six people who don't talk, it only gets harder to say what changed." },
+        { "id": "b", "text": "One person who leads and decides what is changed", "correct": true, "feedback": "Right. Then one thing is changed at a time, someone tells the customers, and nobody undoes the work of another." },
+        { "id": "c", "text": "The name of the person who caused it", "correct": false, "feedback": "It helps nobody to log in, and people will hide their next mistake." }
+      ],
+      "next": null
+    }
+  }
+}

@@ -182,7 +182,7 @@ The first digit tells you who has to act:
 | Code | Meaning | Who acts |
 |---|---|---|
 | `2xx` | It worked | Nobody |
-| `3xx` | Look somewhere else | The client follows, often by itself |
+| `3xx` | One more step: go to another address, or use the copy that you have | The client, often by itself |
 | `4xx` | Something is wrong with the request | The client changes something |
 | `5xx` | The server failed | The server's team |
 
@@ -324,7 +324,7 @@ These two look the same to a customer. To you, they are different problems:
 > [!caution]
 > No answer doesn't mean that nothing happened. The server may have done the work, and [only the reply got lost][9110-idempotent]. So don't simply send a payment again.
 
-In the browser, `fetch` fails only when there is no answer. A `404` or a `500` [counts as a success][mdn-fetch] for it, so you have to look:
+In the browser, `fetch` doesn't fail because of a bad status code. A `404` or a `500` [counts as a success][mdn-fetch] for it. It fails when no answer came, but also when the browser [may not show the answer to your page][mdn-cors]. The console says why. So check the status yourself:
 
 > [!compare]
 > Show a payee on a page.
@@ -403,6 +403,12 @@ One option surprises many people. `-d` sends data, but [as a form, not as JSON][
 
 ```text
 curl --json '{"name":"Ana"}' https://api.example.com/payees
+```
+
+The older PowerShell and the Windows command prompt lose the quotes inside. There, save the JSON in a file, and send the file:
+
+```text
+curl.exe --json "@payee.json" https://api.example.com/payees
 ```
 
 > [!caution]
@@ -521,6 +527,7 @@ Another way into the same topic. The lesson does not rely on them, and where the
 [10008]: https://www.rfc-editor.org/rfc/rfc10008.html#section-1
 [10025]: https://www.rfc-editor.org/rfc/rfc10025.html
 [9849]: https://www.rfc-editor.org/rfc/rfc9849.html#section-1
+[mdn-cors]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
 [mdn-fetch]: https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
 [mdn-using]: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
 [chrome-network]: https://developer.chrome.com/docs/devtools/network/reference
