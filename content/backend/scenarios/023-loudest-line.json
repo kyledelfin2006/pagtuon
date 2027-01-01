@@ -99,6 +99,19 @@
         { "id": "b", "text": "The bank had a problem this morning, and we are sorry for the trouble. Everything works again. Please try to pay once more.", "correct": false, "feedback": "The bank wasn't the reason. If she tries again, it will fail again." },
         { "id": "c", "text": "You were not charged. This store can't take payments right now. Please pay in cash. We are calling the store.", "correct": true, "feedback": "Clear. She knows that her money is safe, what to do now, and that someone is on it." }
       ],
+      "next": "allowed"
+    },
+    "allowed": {
+      "type": "choice",
+      "question": "The pharmacy has an account again, and payments work. But other stores will remove their accounts too. What let this problem reach our customers?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "You can't stop stores from removing an account. Which part is ours?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "Our app lets customers pay a store that has no account", "correct": true, "feedback": "Right. Removing the account started it, and the code crashed on it. But our app should never have offered the payment." },
+        { "id": "b", "text": "The pharmacy removed its account without asking us first", "correct": false, "feedback": "That started it, but a store may do that. Ask why customers could still try to pay there." },
+        { "id": "c", "text": "The log has too many lines", "correct": false, "feedback": "That made the search slower. No payment failed because of it." }
+      ],
       "next": "transfer"
     },
     "transfer": {

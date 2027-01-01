@@ -128,6 +128,19 @@
         { "id": "b", "text": "All under control, and it was a long evening! Most of the customers have their money back. Call me if anything happens.", "correct": false, "feedback": "She doesn't know what is open, or that the switch must stay off." },
         { "id": "c", "text": "Here are all 340 messages of the group chat since 18:00. Everything that we did and said is in there.", "correct": false, "feedback": "It is all in there, and she needs an hour to find it. Write the few things that count." }
       ],
+      "next": "missed"
+    },
+    "missed": {
+      "type": "choice",
+      "question": "The next morning, the team looks back. \"Try again\" had passed all its tests. In them, the bank answered at once or never. What let the mistake through?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Look at the log. When did the first answer from the bank arrive?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The person who turned the switch on wasn't careful", "correct": false, "feedback": "All tests were green. The next person would have turned it on too. Look for what the tests left out." },
+        { "id": "b", "text": "No test had an answer that came late", "correct": true, "feedback": "Right. The slow bank started it, the new key took the money twice, and the missing test let it go live. So we add that test." },
+        { "id": "c", "text": "The bank needed more than five seconds", "correct": false, "feedback": "That started it, but banks are slow sometimes. Our code has to cope with it." }
+      ],
       "next": "transfer"
     },
     "transfer": {

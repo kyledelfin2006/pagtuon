@@ -118,6 +118,19 @@
         "correct": "Exactly. No sale falls into a gap, and you compare the numbers before a store owner sees them.",
         "incorrect": "Not yet. New sales must save their fee before you fill in the old ones, or some are missed. The owners see the result last."
       },
+      "next": "missed"
+    },
+    "missed": {
+      "type": "choice",
+      "question": "Every month, Operations compares the new statements with the money taken, at 06:00 on the first day. They always matched. Why did nobody see the mistake?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Compare two times in the notes from Operations." }
+      ],
+      "choices": [
+        { "id": "a", "text": "A fee had never changed before", "correct": false, "feedback": "Look at the letters. The fee of Mabini Mart also changed on 1 November." },
+        { "id": "b", "text": "Operations didn't compare carefully enough", "correct": false, "feedback": "They did. At that hour the numbers really were the same." },
+        { "id": "c", "text": "At 06:00 the new fee isn't entered yet", "correct": true, "feedback": "Right. The new fee comes at 09:00. Only an old statement, opened again after that, shows the mistake. So that is what we check from now on." }
+      ],
       "next": "transfer"
     },
     "transfer": {

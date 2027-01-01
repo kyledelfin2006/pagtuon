@@ -93,6 +93,19 @@
         { "id": "b", "text": "Look for failed logins since this morning", "correct": false, "feedback": "Nobody needed to log in as someone else. The wrong answers went to normal sessions." },
         { "id": "c", "text": "Look in the CDN log for HITs on personal addresses", "correct": true, "feedback": "Right. A HIT there may be another customer's answer. Check /payments and /profile too." }
       ],
+      "next": "missed"
+    },
+    "missed": {
+      "type": "choice",
+      "question": "Before the CDN went live, one test customer opened every page twice. All answers were right, and the second ones were fast. Why didn't this test show the mistake?",
+      "hints": [
+        { "from": "Kuya Migs", "text": "Whose balance was in the copy, and who read it?" }
+      ],
+      "choices": [
+        { "id": "a", "text": "The CDN wasn't used in the test", "correct": false, "feedback": "The second answers were fast because they were copies. The CDN was working." },
+        { "id": "b", "text": "One customer only gets their own copies", "correct": true, "feedback": "Right. Our header allowed the copies, the CDN handed them out, and a test with one customer couldn't show it. Test with two." },
+        { "id": "c", "text": "The test should have opened more pages", "correct": false, "feedback": "It opened every page. Think about who opened them." }
+      ],
       "next": "transfer"
     },
     "transfer": {
