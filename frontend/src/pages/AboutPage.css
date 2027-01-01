@@ -2,8 +2,17 @@
   padding-block: var(--space-48) var(--section-gap);
 }
 
+/* Both pages start at the top and end with their buttons on one line. */
 .about .book > * {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding-block: var(--space-64);
+}
+
+.about .book-left .btn,
+.about-actions {
+  margin-top: auto;
 }
 
 .about h1 {
@@ -16,43 +25,71 @@
   text-wrap: pretty;
 }
 
-/* Like the credits in a printed book, with the dots of its contents page. */
-.credits {
-  width: 100%;
-  margin: 0;
+/* The first line is level with the larger title on the other page. */
+.about h2 {
+  padding-top: calc((var(--text-hero) - var(--text-title)) / 2);
 }
 
-.credits > div {
+/* A message is made for a light page, and this one is filled. */
+.about .avatar {
+  width: var(--control-height);
+  height: var(--control-height);
+  background: var(--color-on-fill);
+  color: var(--color-fill);
+  font-size: var(--text-card);
+}
+
+/* The name is a signature, with the role on a line of its own. */
+.about .sender {
+  margin-bottom: var(--space-8);
+  line-height: var(--leading-heading);
+}
+
+.about .sender strong {
+  display: block;
+  margin-bottom: var(--space-4);
+  font-family: var(--font-heading);
+  font-size: var(--text-card);
+  font-weight: var(--weight-heading);
+}
+
+.about .sender span {
+  color: color-mix(in srgb, var(--color-on-fill) 80%, var(--color-fill));
+}
+
+.about .bubble {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-card);
+  text-wrap: pretty;
+}
+
+.about-actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-12);
-  min-height: var(--space-48);
 }
 
-.credits > div::before {
-  content: '';
-  flex: 1;
-  order: 1;
-  min-width: var(--space-12);
-  border-bottom: var(--border-strong) dotted currentColor;
-  opacity: 0.45;
-}
-
-.credits dd {
-  order: 2;
-  margin: 0;
-  font-weight: var(--weight-medium);
-}
-
-.credits a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
+.about .book-right a {
   color: inherit;
 }
 
-.credits a:focus-visible {
+.about-actions .btn {
+  border-color: currentColor;
+}
+
+.about-actions .btn:hover {
+  background: color-mix(in srgb, var(--color-on-fill) 12%, transparent);
+}
+
+.about .book-right a:focus-visible {
   outline-color: currentColor;
+}
+
+@media (max-width: 50rem) {
+  .about h2 {
+    padding-top: 0;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -64,7 +101,8 @@
     padding-block: var(--space-32);
   }
 
-  .about .book-left p {
+  .about .book-left p,
+  .about .bubble {
     font-size: var(--text-body);
   }
 }

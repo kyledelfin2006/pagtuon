@@ -16,17 +16,20 @@ afterEach(() => vi.unstubAllGlobals())
 
 const open = () => render(<MemoryRouter initialEntries={['/about']}><App /></MemoryRouter>)
 
-test('says what the goal is and who makes it, without asking the server', () => {
+test('says what the goal is, who built it and why, without asking the server', () => {
   open()
 
   expect(screen.getByRole('heading', { level: 1, name: 'Pagtuon means study' })).toBeInTheDocument()
   expect(screen.getByText(/Visayan word/)).toHaveTextContent('It’s a Visayan word, from tuon, to study or learn.')
   expect(screen.getByText(/get you ready for the job, not just the exam/)).toBeInTheDocument()
-  const credits = within(screen.getByRole('region', { name: 'Who makes it' }))
+  const credits = within(screen.getByRole('region', { name: 'Why I built it' }))
+  expect(credits.getByText('Kyle Delfin')).toBeInTheDocument()
   expect(credits.getByText('Owner and developer')).toBeInTheDocument()
-  expect(credits.getByRole('link', { name: 'Kyle' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006')
-  expect(credits.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006/Pagtuon')
-  expect(credits.getByRole('link', { name: 'MIT' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006/Pagtuon/blob/main/LICENSE')
+  expect(credits.getByText(/free tool for my fellow students/)).toHaveTextContent('nothing to pay')
+  expect(credits.getByText(/on GitHub, where everyone can see it/)).toBeInTheDocument()
+  expect(credits.getByRole('link', { name: 'Report a problem' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006/Pagtuon/issues/new')
+  expect(credits.getByRole('link', { name: 'Read the code' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006/Pagtuon')
+  expect(credits.getByRole('link', { name: 'MIT License' })).toHaveAttribute('href', 'https://github.com/kyledelfin2006/Pagtuon/blob/main/LICENSE')
   expect(screen.getByRole('link', { name: 'Start learning' })).toHaveAttribute('href', '/register')
   expect(server).not.toHaveBeenCalled()
 })

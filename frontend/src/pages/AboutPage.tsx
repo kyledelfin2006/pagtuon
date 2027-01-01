@@ -1,4 +1,5 @@
 import '../components/Book.css'
+import { ChatMessage } from '../components/ChatMessage'
 import { NameOrigin } from '../components/NameOrigin'
 import { SOURCE_CODE } from '../components/pitch'
 import { PublicHeader } from '../components/PublicHeader'
@@ -29,27 +30,24 @@ export function AboutPage() {
             <ButtonLink to="/register">Start learning</ButtonLink>
           </div>
           <section className="book-right" aria-labelledby="credits-title">
-            <h2 id="credits-title">Who makes it</h2>
-            <dl className="credits">
-              <div>
-                <dt>Owner and developer</dt>
-                <dd>
-                  <a href="https://github.com/kyledelfin2006">Kyle</a>
-                </dd>
-              </div>
-              <div>
-                <dt>Source code</dt>
-                <dd>
-                  <a href={SOURCE_CODE}>GitHub</a>
-                </dd>
-              </div>
-              <div>
-                <dt>License</dt>
-                <dd>
-                  <a href={`${SOURCE_CODE}/blob/main/LICENSE`}>MIT</a>
-                </dd>
-              </div>
-            </dl>
+            <h2 id="credits-title">Why I built it</h2>
+            <ChatMessage
+              from="Kyle Delfin"
+              role="Owner and developer"
+              text="I built Pagtuon as a free tool for my fellow students. There’s nothing to pay before you can learn."
+            />
+            <p>
+              The code is open source, under the <a href={`${SOURCE_CODE}/blob/main/LICENSE`}>MIT License</a>. Found a
+              mistake? Report it on GitHub, where everyone can see it.
+            </p>
+            <div className="about-actions">
+              <ButtonLink variant="secondary" to={`${SOURCE_CODE}/issues/new`}>
+                Report a problem
+              </ButtonLink>
+              <ButtonLink variant="secondary" to={SOURCE_CODE}>
+                Read the code
+              </ButtonLink>
+            </div>
           </section>
         </div>
       </main>
