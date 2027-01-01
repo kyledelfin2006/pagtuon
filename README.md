@@ -8,6 +8,21 @@
 
 <p align="center">
   <a href="https://github.com/kyledelfin2006/Pagtuon/actions/workflows/ci.yml"><img src="https://github.com/kyledelfin2006/Pagtuon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status of the main branch"></a>
+  <img src="https://img.shields.io/badge/Java-25-0b2a6f?logo=openjdk&amp;logoColor=white" alt="Java 25">
+  <img src="https://img.shields.io/badge/Spring_Boot-4-0b2a6f?logo=springboot&amp;logoColor=white" alt="Spring Boot 4">
+  <img src="https://img.shields.io/badge/Spring_Security-7-0b2a6f?logo=springsecurity&amp;logoColor=white" alt="Spring Security 7">
+  <img src="https://img.shields.io/badge/Hibernate-7-0b2a6f?logo=hibernate&amp;logoColor=white" alt="Hibernate 7">
+  <img src="https://img.shields.io/badge/Flyway-12-0b2a6f?logo=flyway&amp;logoColor=white" alt="Flyway 12">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-0b2a6f?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 18">
+  <img src="https://img.shields.io/badge/React-19-0b2a6f?logo=react&amp;logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-7-0b2a6f?logo=typescript&amp;logoColor=white" alt="TypeScript 7">
+  <img src="https://img.shields.io/badge/Vite-8-0b2a6f?logo=vite&amp;logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/nginx-1.30-0b2a6f?logo=nginx&amp;logoColor=white" alt="nginx 1.30">
+  <img src="https://img.shields.io/badge/Caddy-2-0b2a6f?logo=caddy&amp;logoColor=white" alt="Caddy 2">
+  <img src="https://img.shields.io/badge/JUnit-6-0b2a6f" alt="JUnit 6">
+  <img src="https://img.shields.io/badge/Testcontainers-2-0b2a6f" alt="Testcontainers 2">
+  <img src="https://img.shields.io/badge/Vitest-5-0b2a6f?logo=vitest&amp;logoColor=white" alt="Vitest 5">
+  <img src="https://img.shields.io/badge/Playwright-1-0b2a6f" alt="Playwright 1">
 </p>
 
 Pagtuon teaches backend engineering through workplace incidents. A customer's payment fails, the CEO is worried, and the
