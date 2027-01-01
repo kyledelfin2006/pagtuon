@@ -24,3 +24,6 @@ buildNumber.properties
 # Front end
 node_modules/
 dist/
+
+# Promotional video: prompt and working files, kept on this computer only
+/promo/
