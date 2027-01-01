@@ -1,36 +1,15 @@
 # REST APIs module: roadmap and plan
 
-Status: **lessons 1 to 7 and seven scenarios are built** (2026-12-30). The sources are in
+Status: **lessons 0 to 7 and seven scenarios are built** (2027-01-01). The sources are in
 [rest-apis-sources.md](rest-apis-sources.md).
 
-## 1. Where the module stood before
-
-This section describes the module before this project.
-
-- A lesson is a JSON file (id, module, title, order, quick check) plus a Markdown file in `content/backend/lessons`.
-- The API reads and validates both at startup. The web app renders the Markdown, then the quick check.
-- The module had one lesson, `http-status-codes`: 17 lines and two questions. Scenario 001 required it after its first step.
-
-**What that lesson covered:** 2xx, 4xx and 5xx, eight codes, one error body, and naming expected errors.
-
-**What it lacked:** 1xx and 3xx, the confusing pairs, related headers, Problem Details, a way to choose a code, full
-request and response examples, sources, and explanations for its questions.
-
-**What the app could not do:**
-
-| Gap | Effect on these lessons |
-|---|---|
-| Markdown tables were not supported | Method and status code comparisons would have shown as raw text |
-| The quick check never explained an answer | "Questions with explained answers" was not possible |
-| The lesson list showed titles only | Learners could not see the recommended order |
-
-## 2. Roadmap
+## 1. Roadmap
 
 Lessons 1 to 4 were the first project. 5 to 7 were added later, and then 0. The rest are proposals. The topics come from comparing the
 [Microsoft](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design),
 [Google](https://google.aip.dev/general) and [Zalando](https://opensource.zalando.com/restful-api-guidelines/) API
 guidelines, the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) and the IETF
-documents in section 6. The order is our own judgment.
+documents in section 4. The order is our own judgment.
 
 | # | Lesson | Needs | Status |
 |---|---|---|---|
@@ -52,7 +31,7 @@ documents in section 6. The order is our own judgment.
 
 Lesson 0 has order 0, so the other lessons kept their numbers here. The app counts from 1, and shows each lesson one higher.
 
-## 3. The lessons
+## 2. The lessons
 
 Every lesson follows the same shape: objectives and prerequisites, a realistic problem, concepts from basic to advanced,
 worked HTTP examples, trade-offs, common mistakes and edge cases, summary, exercises with explained answers,
@@ -159,26 +138,7 @@ These three lessons have no scenario.
 Seven scenarios use lessons 1 to 4, and each of those has at least one. Their order, difficulty and sources are in
 [scenarios.md](../scenarios.md).
 
-## 4. Changes to the code
-
-| Files | Change |
-|---|---|
-| `content/backend/lessons/` | Three new JSON and Markdown pairs; `http-status-codes` rewritten and moved to order 2 |
-| `content/backend/scenarios/` | Six new scenarios, `002` to `007`. Scenario 001 has two more steps |
-| `Scenario.java`, `Difficulty.java`, `ContentValidator.java`, `TrackController.java`, `HomePage.tsx` | A required difficulty for each scenario, shown in the list |
-| `frontend/package.json`, `Markdown.tsx`, `styles.css` | Add `remark-gfm` for tables, with styles that work on phones. The sanitizer stays |
-| `QuizQuestion.java`, `ContentValidator.java` | A required `explanation` for each question |
-| `QuizResult.java`, `LessonService.java`, `types.ts`, `QuickCheck.tsx` | Show explanations **only after passing**. A failed attempt still says only which answers are wrong |
-| `LessonsPage.tsx` | Number the lessons in each module |
-| `HowItWorks.tsx` | "A short lesson" stopped being true, so it was reworded |
-| `App.tsx`, `App.test.tsx` | Not planned: a fix for a log in bug that testing found (see the changelog) |
-| Java tests and fixtures, `journey.spec.ts` | Add `explanation` to fixtures and update hard-coded quiz answers. New tests for tables, explanations and leaks |
-| `docs/architecture.md`, `README.md` | Update the lesson model and link to this folder |
-| `docs/lessons/` | This file, plus `rest-apis-sources.md` with a source log per lesson |
-
-No database change is needed. Lesson ids stay the same, so learners who passed `http-status-codes` keep their pass.
-
-## 5. Decisions
+## 3. Decisions
 
 | Decision | Reason |
 |---|---|
@@ -196,7 +156,7 @@ No database change is needed. Lesson ids stay the same, so learners who passed `
 | Give each lesson two research passes: standards, then practice | It keeps what a standard requires apart from what companies do |
 | Write the lessons directly from the research notes | The research tool can also write a separate report, which would only have repeated them |
 
-## 6. Research
+## 4. Research
 
 Each lesson gets its own research pass, including status codes. Every cited page is opened and read. Each lesson says
 whether a point is **required by a standard**, **recommended**, or **only convention**.
@@ -220,7 +180,7 @@ Status checked with the RFC Editor, IANA and the IETF Datatracker on 2026-12-26:
 
 Two details that older material gets wrong: `QUERY` is now a published RFC, while `Idempotency-Key` is still a draft.
 
-## 7. Verification
+## 5. Verification
 
 All of these passed on 2026-12-26.
 
@@ -233,15 +193,7 @@ All of these passed on 2026-12-26.
    rules are checked by hand against the RFC.
 6. **Claims:** a final pass compares every statement about a standard with the cited section.
 
-## 8. Order of work
-
-1. Tables and explanations in the app, with tests
-2. For each lesson in order: research, source log, writing, claim check
-3. Exercises and quick checks, then a consistency pass across all four
-4. The scenarios, using only what their lessons teach
-5. Full verification, then the documentation and changelog
-
-## 9. Changelog
+## 6. Changelog
 
 | Date | Change |
 |---|---|
