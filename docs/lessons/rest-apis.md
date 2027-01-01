@@ -26,7 +26,7 @@ request and response examples, sources, and explanations for its questions.
 
 ## 2. Roadmap
 
-Lessons 1 to 4 were the first project, and 5 to 7 were added later. The rest are proposals. The topics come from comparing the
+Lessons 1 to 4 were the first project. 5 to 7 were added later, and then 0. The rest are proposals. The topics come from comparing the
 [Microsoft](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design),
 [Google](https://google.aip.dev/general) and [Zalando](https://opensource.zalando.com/restful-api-guidelines/) API
 guidelines, the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) and the IETF
@@ -34,7 +34,7 @@ documents in section 6. The order is our own judgment.
 
 | # | Lesson | Needs | Status |
 |---|---|---|---|
-| 0 | HTTP basics: messages, methods, headers | None | Proposed |
+| 0 | HTTP basics: messages, methods, headers | None | **Built** |
 | 1 | Resource-oriented design | Basic HTTP and JSON | **Built** |
 | 2 | HTTP status codes | 1 | **Built** (rewritten) |
 | 3 | Statelessness | 1, 2 | **Built** |
@@ -50,13 +50,30 @@ documents in section 6. The order is our own judgment.
 | 13 | Versioning and retiring APIs | 1, 2 | Proposed |
 | 14 | Describing and testing APIs with OpenAPI | 1, 2 | Proposed |
 
-Until lesson 0 exists, lesson 1 says what a reader should know about HTTP before starting.
+Lesson 0 has order 0, so the other lessons kept their numbers here. The app counts from 1, and shows each lesson one higher.
 
 ## 3. The lessons
 
 Every lesson follows the same shape: objectives and prerequisites, a realistic problem, concepts from basic to advanced,
 worked HTTP examples, trade-offs, common mistakes and edge cases, summary, exercises with explained answers,
 references. The examples share one payments API, matching the story in scenario 001.
+
+### Lesson 0: HTTP basics (`http-basics`)
+
+**Objectives:** read a request and a response; take a URL apart; pick a method; say what the common headers are for; tell an
+error from no answer.
+
+1. Client and server as roles
+2. The parts of a URL, and what never reaches the server
+3. A request and a response, line by line
+4. Methods, and why `GET` must not change anything
+5. Headers, with `Content-Type` against `Accept`
+6. An error status against no answer
+7. What HTTPS hides, and what it doesn't
+8. Looking at real messages in the browser and with `curl`
+
+It leaves status codes to lesson 2, repeats to lesson 4 and logins to lessons 3 and 7. It has no scenario. Scenario 001 stays the
+first one, because a scenario before it would lock it for learners who have it open.
 
 ### Lesson 1: Resource-oriented design (`resource-oriented-design`)
 
@@ -245,3 +262,4 @@ All of these passed on 2026-12-26.
 | 2026-12-30 | Lessons 1, 2 and 4 deepened in the same way: two new sections and two exercises each, with walkthroughs and comparisons |
 | 2026-12-30 | Lessons 5 to 7 added: lists, errors and access. Proposed lessons renumbered |
 | 2026-12-31 | Two or three videos added to the references of each lesson |
+| 2027-01-01 | Lesson 0 added, HTTP basics |

@@ -33,4 +33,5 @@ reported with its file name.
 The REST APIs module has a [roadmap and plan](lessons/rest-apis.md) and a
 [source log](lessons/rest-apis-sources.md). The Databases module has a
 [roadmap with its sources](lessons/databases.md). The Testing module has a
-[roadmap with its sources](lessons/testing.md) too.
+[roadmap with its sources](lessons/testing.md) too. A fourth module, Running software, is
+[proposed](lessons/running-software.md).

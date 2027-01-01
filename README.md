@@ -54,7 +54,7 @@ repository, but there is no public site yet.
 
 - **Work through 22 scenarios** in three modules: REST APIs, Databases and Testing. You choose answers, find the faulty
   line of code, and put steps in order.
-- **Read 20 lessons**, each with a quick check. You can highlight text and add notes.
+- **Read 21 lessons**, each with a quick check. You can highlight text and add notes.
 - **Ask for help like at work.** Hints arrive as personal messages from a colleague, and cost some of the XP.
 - **Follow your progress** with XP, levels and the skills you have earned.
 - **Use only the keyboard** if you prefer. There is a light and a dark theme, and layouts for small screens.
